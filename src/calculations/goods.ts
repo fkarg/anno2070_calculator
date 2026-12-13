@@ -176,3 +176,18 @@ export const FUEL_CONSUMPTION: Partial<Record<BuildingId, readonly InputRate[]>>
   coalPowerStation: [{ goodId: coalGood, rate: excavatorRate }],
   nuclearPowerPlant: [{ goodId: 'fuelElementFactory', rate: 1 }],
 };
+
+// Reverse index for navigating from a good to the buildings that use it.
+const consumersByGood = new Map<GoodId, BuildingId[]>();
+for (const [buildingId, inputs] of [
+  ...CONSUMPTION,
+  ...Object.entries(FUEL_CONSUMPTION) as [BuildingId, readonly InputRate[]][],
+]) {
+  for (const { goodId } of inputs) {
+    const consumers = consumersByGood.get(goodId) ?? [];
+    if (!consumers.includes(buildingId)) consumers.push(buildingId);
+    consumersByGood.set(goodId, consumers);
+  }
+}
+
+export const CONSUMERS: ReadonlyMap<GoodId, readonly BuildingId[]> = consumersByGood;

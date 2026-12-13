@@ -1458,3 +1458,16 @@ main > footer a { color: #8fc9f6; }
   border: 1px solid var(--line-strong);
   border-radius: 4px;
 }
+
+.island-chain__toggle { margin-inline-start: .45rem; padding: .15rem .35rem; font-size: .68rem; }
+.island-chain__toggle[aria-expanded="true"] { border-color: var(--select); }
+.island-chain { display: grid; gap: .55rem; padding: .35rem 0; font-size: .78rem; }
+.island-chain p, .island-chain h5, .island-chain ul { margin: 0; }
+.island-chain h5 { margin-bottom: .3rem; }
+.island-chain small { color: var(--text-muted); }
+.island-chain ul { padding-inline-start: 1rem; }
+.island-chain li { padding: .2rem 0; }
+.island-chain li > small, .island-chain__action { display: block; margin-top: .15rem; }
+.island-chain__consumer + .island-chain__consumer { margin-top: .5rem; }
+.island-chain__consumer-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; }
+.island-chain button { padding: .15rem .35rem; font-size: .72rem; }

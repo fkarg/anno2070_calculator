@@ -136,6 +136,40 @@ describe('islands section', () => {
     expect(fish.querySelector('.island-card__coverage-result')).toHaveTextContent(/%/);
   });
 
+  test('an owned Flavor Lab reveals its factory and sibling input before any local demand exists', async () => {
+    renderApp();
+    addIsland();
+    openConfiguration('Island 1');
+    fireEvent.click(buttonWithLabel('Island 1 Vegetable: not present'));
+    const island = within(byTestId('island-0'));
+    const showAll = island.getByRole('button', { name: 'Include locked or unverified' });
+    fireEvent.click(showAll);
+    addBuilding(0, 'flavorLab');
+    fireEvent.click(showAll);
+
+    fireEvent.click(island.getByRole('button', { name: 'Show chain for Flavor lab' }));
+    const chain = within(byTestId('island-0-chain-flavorLab'));
+    expect(chain.getByText('Local capacity 1 · demand 0')).toBeInTheDocument();
+    expect(chain.getByText('Food supply factory')).toBeInTheDocument();
+    expect(chain.getByText('Meat')).toBeInTheDocument();
+    expect(chain.getByText('Meat factory · Locked or unverified')).toBeInTheDocument();
+    expect(chain.queryByRole('button', { name: 'Add one Food supply factory on Island 1' })).toBeNull();
+    expect(byTestId('island-0-balance-flavorLab').querySelector('.island-card__coverage-demand')).toHaveTextContent(/^0$/);
+
+    fireEvent.click(showAll);
+    fireEvent.click(chain.getByRole('button', { name: 'Add one Food supply factory on Island 1' }));
+    expect(input('island-0-owned-foodSupplyFactory')).toHaveValue('1');
+    expect(chain.getByText('Local capacity 1 · demand 1')).toBeInTheDocument();
+    fireEvent.click(chain.getByRole('button', { name: 'Add one Meat factory on Island 1' }));
+    expect(input('island-0-owned-meatFactory')).toHaveValue('1');
+
+    addIsland();
+    openConfiguration('Island 2');
+    fireEvent.click(buttonWithLabel('Tycoon Employees', byTestId('island-1')));
+    await setIslandHouses(1, 'tycoon', '30');
+    expect(chain.getByText('Empire demand 0.63')).toBeInTheDocument();
+  });
+
   test('build-next suggestions add a buildable producer for the biggest deficit', async () => {
     renderApp();
     addIsland();

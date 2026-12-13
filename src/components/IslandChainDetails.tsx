@@ -1,0 +1,88 @@
+import { BUILDINGS, type BuildingId } from '../calculations/building-data';
+import { goodLabel } from '../calculations/good-labels';
+import { CONSUMERS, CONSUMPTION, FUEL_CONSUMPTION, GOODS, producedGood, type GoodId } from '../calculations/goods';
+import type { IslandBalances } from '../calculations/island-balance';
+import { formatRequirement } from '../calculations/production';
+import { canBuildOn, type IslandState } from '../island';
+
+type Props = {
+  island: IslandState;
+  buildingId: BuildingId;
+  balances: IslandBalances;
+  empire: IslandBalances;
+  availableBuildings: ReadonlySet<BuildingId> | null;
+  onAdd: (buildingId: BuildingId) => void;
+};
+
+export function IslandChainDetails({ island, buildingId, balances, empire, availableBuildings, onAdd }: Props) {
+  const output = producedGood(buildingId);
+  const consumers = output === null ? [] : CONSUMERS.get(output) ?? [];
+  const amount = (value: number | null | undefined) => value === null ? '—' : formatRequirement(value ?? 0);
+  const localSupply = (goodId: GoodId) => (
+    <small>Local capacity {amount(balances[goodId]?.capacity)} · demand {amount(balances[goodId]?.demand)}</small>
+  );
+  const empireDemand = (goodId: GoodId) => {
+    const demand = empire[goodId] === undefined ? 0 : empire[goodId].demand;
+    const localDemand = balances[goodId] === undefined ? 0 : balances[goodId].demand;
+    return demand !== localDemand && <small>Empire demand {amount(demand)}</small>;
+  };
+
+  const addAction = (id: BuildingId, showName = true) => {
+    const label = BUILDINGS[id].label;
+    const owned = (island.owned[id]?.value ?? 0) > 0;
+    const name = showName ? `${label} · ` : '';
+    if (!canBuildOn(island, id)) return <small>{name}Check placement or resources in Configure</small>;
+    if (!owned && availableBuildings !== null && !availableBuildings.has(id)) {
+      return <small>{name}Locked or unverified</small>;
+    }
+    return <button type="button" aria-label={`Add one ${label} on ${island.name}`} onClick={() => onAdd(id)}>
+      +1 {label}
+    </button>;
+  };
+
+  const inputList = (id: BuildingId, omitActionsFor: GoodId | null = null) => {
+    const inputs = [...(CONSUMPTION.get(id) ?? []), ...(FUEL_CONSUMPTION[id] ?? [])];
+    if (inputs.length === 0) return null;
+    return <ul>
+      {inputs.map(({ goodId, rate }) => <li key={goodId}>
+        <strong>{goodLabel(goodId)}</strong>
+        <small>{formatRequirement(rate)} producer equivalents per building at 100%</small>
+        {goodId !== omitActionsFor && <>
+          {localSupply(goodId)}
+          {GOODS.get(goodId)?.producers.map((producer) => <span className="island-chain__action" key={producer.buildingId}>
+            {addAction(producer.buildingId)}
+          </span>)}
+        </>}
+      </li>)}
+    </ul>;
+  };
+
+  return <div className="island-chain">
+    {output !== null && <p className="island-chain__consumer-heading">
+      <strong>{goodLabel(output)}</strong>
+      {localSupply(output)}
+      {empireDemand(output)}
+    </p>}
+    {(CONSUMPTION.has(buildingId) || FUEL_CONSUMPTION[buildingId] !== undefined) && <section>
+      <h5>Inputs</h5>
+      {inputList(buildingId)}
+    </section>}
+    {consumers.length > 0 && <section>
+      <h5>Uses this output</h5>
+      {consumers.map((consumer) => {
+        const consumerOutput = producedGood(consumer);
+        return <div className="island-chain__consumer" key={consumer}>
+          <div className="island-chain__consumer-heading">
+            <strong>{BUILDINGS[consumer].label}</strong>
+            {addAction(consumer, false)}
+            {consumerOutput !== null && <>
+              {localSupply(consumerOutput)}
+              {empireDemand(consumerOutput)}
+            </>}
+          </div>
+          {inputList(consumer, output)}
+        </div>;
+      })}
+    </section>}
+  </div>;
+}

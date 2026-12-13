@@ -19,7 +19,7 @@ import {
 } from '../calculations/island-balance';
 import { goodLabel } from '../calculations/good-labels';
 import type { IgnoredDemandSource } from '../calculations/demand-policy';
-import { GOODS, STOCKPILE_GOODS, producedGood, type GoodId } from '../calculations/goods';
+import { CONSUMERS, CONSUMPTION, FUEL_CONSUMPTION, GOODS, STOCKPILE_GOODS, producedGood, type GoodId } from '../calculations/goods';
 import { islandOperatingImpact } from '../calculations/operating-impact';
 import type { Faction } from '../calculations/population';
 import { formatRequirement } from '../calculations/production';
@@ -40,6 +40,7 @@ import {
   resolveHouses,
   type EditableNumber,
 } from '../model';
+import { IslandChainDetails } from './IslandChainDetails';
 import { FertilityPicker } from './FertilityPicker';
 import { NumericInput } from './NumericInput';
 import { OperatingImpactValues } from './OperatingImpactValues';
@@ -307,6 +308,7 @@ function BuildingLedger({
   onChange: IslandChange;
 }) {
   const [showAllBuildings, setShowAllBuildings] = useState(false);
+  const [expandedChain, setExpandedChain] = useState<BuildingId | null>(null);
   // Only buildings physically on this island; the chips and the add-list are
   // the entry points for everything else. Stable chain/tier order: no jumping.
   const rows = (Object.keys(island.owned) as BuildingId[])
@@ -417,6 +419,10 @@ function BuildingLedger({
             const entry = island.owned[buildingId];
             const goodId = producedGood(buildingId);
             const productivity = island.productivity[buildingId];
+            const hasChain = CONSUMPTION.has(buildingId) || FUEL_CONSUMPTION[buildingId] !== undefined
+              || (goodId !== null && CONSUMERS.has(goodId));
+            const chainOpen = expandedChain === buildingId;
+            const chainId = `${idPrefix}chain-${buildingId}`;
             // Category divider rows keep supply-chain buildings visually
             // separate from power/eco/material support once both appear.
             const startsGroup = mixedCategories
@@ -434,6 +440,14 @@ function BuildingLedger({
                       <img src={`/assets/${building.image}`} alt="" width="22" height="22" />
                       <span>{building.label}{building.note !== undefined && '*'}</span>
                     </span>
+                    {hasChain && <button
+                      type="button"
+                      className="island-chain__toggle"
+                      aria-label={`${chainOpen ? 'Hide' : 'Show'} chain for ${building.label}`}
+                      aria-expanded={chainOpen}
+                      aria-controls={chainOpen ? chainId : undefined}
+                      onClick={() => setExpandedChain(chainOpen ? null : buildingId)}
+                    >Chain</button>}
                   </th>
                   <td className="island-card__stepper">
                     <button
@@ -474,6 +488,18 @@ function BuildingLedger({
                     )}
                   </td>
                 </tr>
+                {chainOpen && <tr className="island-card__ledger-expansion" id={chainId} data-testid={chainId}>
+                  <td colSpan={3}>
+                    <IslandChainDetails
+                      island={island}
+                      buildingId={buildingId}
+                      balances={balances}
+                      empire={empire}
+                      availableBuildings={showAllBuildings ? null : availableBuildings}
+                      onAdd={(id) => step(id, 1)}
+                    />
+                  </td>
+                </tr>}
               </Fragment>
             );
           })}
