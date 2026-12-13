@@ -66,7 +66,7 @@ test('separates actual shortages from parallel faction growth steps', async () =
   expect(baseline).toHaveTextContent('Aquafarm');
   expect(eco).toHaveTextContent('Changed in this step');
   expect(engineers.querySelector(':scope > summary')).toHaveTextContent(
-    /\d+ gaps · \d+ changed here · \d+ carried/,
+    /\d+ full-supply gaps · \d+ changed here · \d+ carried/,
   );
   expect(carried).not.toBeNull();
   expect(carried).toHaveTextContent('Carried gaps');

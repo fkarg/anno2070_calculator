@@ -1,5 +1,9 @@
+import type { ReactNode } from 'react';
+
 import type { BuildingId } from '../calculations/building-data';
 import type { IgnoredDemandSource } from '../calculations/demand-policy';
+import { goodLabel } from '../calculations/good-labels';
+import { demandUnlocks } from '../calculations/progression';
 import {
   growthGapIntroducedAmount,
   growthGapIntroducedHere,
@@ -22,6 +26,7 @@ const EPSILON = 1e-9;
 type Props = {
   planning: GrowthPlanningResult | null;
   islands: readonly IslandState[];
+  engineerHousingCapacity: number | null;
   onApplyBuilding: (islandId: string, buildingId: BuildingId) => void;
   onIgnoreDemand: (source: IgnoredDemandSource) => void;
 };
@@ -33,6 +38,8 @@ type MilestoneDetailsProps = {
   gaps: readonly GrowthGap[];
   carriedSubtitle: string;
   baseline?: boolean;
+  progression?: ReactNode;
+  promotionBlocked?: boolean;
   open: boolean;
   state: 'current' | 'future' | 'complete';
   islands: readonly IslandState[];
@@ -59,10 +66,15 @@ function MilestoneDetails(props: MilestoneDetailsProps) {
     open={props.open}
   >
     <summary><span>{props.title}</span><small>{props.summary}</small></summary>
-    {props.gaps.length > 0 && <div className="growth-milestone__gaps">
-      {props.baseline
-        ? props.gaps.map((gap) => card(gap, props.carriedSubtitle))
-        : <>
+    {props.progression}
+    {props.baseline ? (
+      props.gaps.length > 0 && <div className="growth-milestone__gaps">
+        {props.gaps.map((gap) => card(gap, props.carriedSubtitle))}
+      </div>
+    ) : (
+      <details className="growth-milestone__full-supply">
+        <summary>{props.promotionBlocked ? 'Full supply before promotion' : 'Full supply'}{props.gaps.length > 0 ? ` · ${props.gaps.length} gaps` : ' · covered'}</summary>
+        <div className="growth-milestone__gaps">
           {changed.length > 0 && <section>
             <h5 className="growth-milestone__group-title">Changed in this step</h5>
             {changed.map((gap) => card(
@@ -79,17 +91,51 @@ function MilestoneDetails(props: MilestoneDetailsProps) {
                 : props.carriedSubtitle,
             ))}
           </details>}
-        </>}
-    </div>}
+        </div>
+      </details>
+    )}
   </details>;
+}
+
+function MilestoneProgression({ milestone, actualPopulation, engineerHousingCapacity }: {
+  milestone: GrowthMilestone;
+  actualPopulation: readonly number[] | null;
+  engineerHousingCapacity: number | null;
+}) {
+  const { faction, tier, gate } = milestone;
+  const labels = FACTION_CONFIGS[faction].tierLabels;
+  const tycoonEngineers = faction === 'tycoon' && tier === 3;
+  const population = milestone.populationAfter[faction][tier - 1];
+  const moveInGoods = tycoonEngineers ? demandUnlocks(faction, tier)
+    .filter((unlock) => unlock.population <= population)
+    .map(({ goodId }) => goodLabel(goodId)) : [];
+
+  return <section className="growth-milestone__progression">
+    <h5>Progression</h5>
+    {gate && <>
+      <p><strong>Population gate</strong> · {gate.required.toLocaleString('en-US')} {labels[tier - 2]} required</p>
+      <p>{actualPopulation?.[tier - 2].toLocaleString('en-US') ?? '—'} {labels[tier - 2]} recorded now · {gate.available.toLocaleString('en-US')} planned before promotion</p>
+      <p><strong>Before promoting</strong> · Check {tycoonEngineers
+        ? 'Employee needs, including Convenience Food and Plastics, and Ministry of Truth coverage'
+        : 'current-tier needs and civic coverage'}. Check taxes, ascension rights, and upgrade materials in game.</p>
+    </>}
+    {gate?.met !== false && (
+      <p><strong>Planned population</strong> · {population.toLocaleString('en-US')} {labels[tier - 1]}</p>
+    )}
+    {tycoonEngineers && milestone.checkpointPopulation === null && gate?.met !== false
+      && engineerHousingCapacity !== null && (
+      <p><strong>Housing capacity at full occupancy</strong> · {engineerHousingCapacity.toLocaleString('en-US')} Engineers</p>
+    )}
+    {moveInGoods.length > 0 && <p><strong>Move-in requirement unverified</strong> · {moveInGoods.join(', ')}</p>}
+  </section>;
 }
 
 function milestoneSummary(milestone: GrowthMilestone): string {
   const changed = milestone.gaps.filter(growthGapIntroducedHere).length;
   const carried = milestone.gaps.length - changed;
-  const coverage = milestone.complete
-    ? 'covered'
-    : `${milestone.gaps.length} gaps · ${changed} changed here · ${carried} carried`;
+  const coverage = milestone.gaps.length === 0
+    ? 'full supply covered'
+    : `${milestone.gaps.length} full-supply gaps · ${changed} changed here · ${carried} carried`;
   return `${growthMilestonePopulationSummary(milestone)} · ${coverage}`;
 }
 
@@ -98,9 +144,9 @@ function milestoneState(milestone: GrowthMilestone): 'current' | 'future' | 'com
   return milestone.current ? 'current' : 'future';
 }
 
-export function GrowthMilestones({ planning, islands, onApplyBuilding, onIgnoreDemand }: Props) {
+export function GrowthMilestones({ planning, islands, engineerHousingCapacity, onApplyBuilding, onIgnoreDemand }: Props) {
   if (planning === null) {
-    return <section className="growth-milestones"><h3>Full-supply milestones</h3><p>Planning unavailable while a target or actual value is invalid.</p></section>;
+    return <section className="growth-milestones"><h3>Growth milestones</h3><p>Planning unavailable while a target or actual value is invalid.</p></section>;
   }
   const hasMilestones = FACTIONS.some((faction) => planning.sequences[faction].length > 0);
   const actualPopulations = sumIslandPopulations(islands);
@@ -118,13 +164,13 @@ export function GrowthMilestones({ planning, islands, onApplyBuilding, onIgnoreD
     }];
   });
   if (planning.baseline.complete && !hasMilestones) {
-    return <section className="growth-milestones"><h3>Full-supply milestones</h3><p>No population growth steps remain for these targets.</p></section>;
+    return <section className="growth-milestones"><h3>Growth milestones</h3><p>No population growth steps remain for these targets.</p></section>;
   }
 
   return <section className="growth-milestones">
     <header>
-      <h3>Full-supply milestones</h3>
-      <p>Current supply comes first; faction plans progress independently.</p>
+      <h3>Growth milestones</h3>
+      <p>Population checkpoints and full supply for each faction</p>
     </header>
     {baselineFactions.map(({ faction, tier, gaps }) => <MilestoneDetails
       key={faction}
@@ -153,6 +199,12 @@ export function GrowthMilestones({ planning, islands, onApplyBuilding, onIgnoreD
           title={growthMilestoneTitle(milestone)}
           summary={milestoneSummary(milestone)}
           gaps={milestone.gaps}
+          progression={<MilestoneProgression
+            milestone={milestone}
+            actualPopulation={actualPopulations[faction]}
+            engineerHousingCapacity={engineerHousingCapacity}
+          />}
+          promotionBlocked={milestone.gate?.met === false}
           carriedSubtitle={index === 0
             ? 'Already required by current population'
             : `Still required from the previous ${FACTION_CONFIGS[faction].label} step`}

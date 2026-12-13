@@ -60,3 +60,19 @@
 @media (max-width: 1050px) {
   .growth-milestones__branches { grid-template-columns: 1fr; }
 }
+
+.growth-milestone__progression {
+  margin: 0 .65rem .5rem;
+  padding: .5rem .6rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+}
+
+.growth-milestone__progression h5 { margin: 0 0 .3rem; }
+.growth-milestone__progression p { margin: .25rem 0 0; font-size: .75rem; }
+.growth-milestone__full-supply > summary {
+  padding: .3rem .65rem .5rem;
+  cursor: pointer;
+  font-size: .75rem;
+  color: var(--text-muted);
+}

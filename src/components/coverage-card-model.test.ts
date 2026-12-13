@@ -33,7 +33,8 @@ describe('Coverage card models', () => {
     expect(copper.breadcrumb.at(0)).toBe('Copper mine');
     expect(copper.breadcrumb.at(-1)).toMatch(/Tech: \+.* planned/);
     expect(copper.why.some((reason) => reason.kind === 'changed')).toBe(true);
-    expect(copper.title).toMatch(/ missing$/);
+    expect(copper.title).toMatch(/ missing for full supply$/);
+    expect(copper.outcome).toBeUndefined();
   });
 
   test('omits purely carried gaps from milestone cards', () => {

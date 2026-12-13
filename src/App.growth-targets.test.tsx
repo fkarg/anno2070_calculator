@@ -5,6 +5,30 @@ import { addIsland, buttonWithLabel, byTestId, input, renderApp, replaceInput, s
 
 beforeEach(() => localStorage.clear());
 
+test('separates the Engineer promotion gate and move-in guidance from full supply', async () => {
+  renderApp();
+  selectWorkspace('Growth');
+  fireEvent.click(buttonWithLabel('Target Tycoon by population'));
+  fireEvent.click(buttonWithLabel('Tycoon Engineers target tier'));
+  await replaceInput(input('growth-tycoon-population-target'), '3000');
+
+  const promotion = byTestId('growth-milestone-tycoon-3-ascend-at-1');
+  expect(promotion).toHaveTextContent('0 Employees recorded now');
+  expect(promotion).toHaveTextContent('750 Employees required');
+  expect(promotion).toHaveTextContent('Convenience Food and Plastics');
+  expect(promotion).toHaveTextContent('Ministry of Truth');
+
+  const target = byTestId('growth-milestone-tycoon-3-expand');
+  expect(target).toHaveTextContent('Housing capacity at full occupancy · 3,000 Engineers');
+  expect(target).toHaveTextContent('Move-in requirement unverified');
+  expect(target.querySelector('.growth-milestone__full-supply')).toHaveTextContent('Full supply');
+  expect(target.querySelector('.growth-milestone__full-supply')).toHaveTextContent('Champagne cellar');
+
+  await replaceInput(input('growth-tycoon-population-2'), '2400');
+  expect(target).toHaveTextContent('Planned population · 2,400 Engineers');
+  expect(target).toHaveTextContent('Housing capacity at full occupancy · 3,000 Engineers');
+});
+
 test('sets a population-driven target in Growth and projects it into the residence overview', async () => {
   renderApp();
   selectWorkspace('Growth');

@@ -23,5 +23,35 @@ type Props = {
 };
 
 export function GrowthSection({ state, targets, planning, islands, actualPopulations, onFactionChange, onApplyBuilding, onIgnoreDemand, onRestoreDemand, onRestoreAllDemands }: Props) {
-  return <section className="calculator-section growth-section"><div className="calculator-section__heading"><h2>Growth</h2><p>Set population targets; full-supply milestones follow below</p></div><div className="growth-targets">{FACTIONS.map((faction) => <GrowthTargetFaction key={faction} faction={faction} state={state.factions[faction]} resolved={targets[faction]} onChange={(next) => onFactionChange(faction, next)} />)}</div><IgnoredDemandManager ignored={state.ignoredDemands} actualPopulations={actualPopulations} onRestore={onRestoreDemand} onRestoreAll={onRestoreAllDemands} /><GrowthMilestones planning={planning} islands={islands} onApplyBuilding={onApplyBuilding} onIgnoreDemand={onIgnoreDemand} /></section>;
+  const tycoonTarget = targets.tycoon;
+  const engineerHousingCapacity = tycoonTarget?.maxTier === 3 ? tycoonTarget.normalPopulations[2] : null;
+
+  return <section className="calculator-section growth-section">
+    <div className="calculator-section__heading">
+      <h2>Growth</h2>
+      <p>Set population targets and see progression and full supply for each milestone</p>
+    </div>
+    <div className="growth-targets">
+      {FACTIONS.map((faction) => <GrowthTargetFaction
+        key={faction}
+        faction={faction}
+        state={state.factions[faction]}
+        resolved={targets[faction]}
+        onChange={(next) => onFactionChange(faction, next)}
+      />)}
+    </div>
+    <IgnoredDemandManager
+      ignored={state.ignoredDemands}
+      actualPopulations={actualPopulations}
+      onRestore={onRestoreDemand}
+      onRestoreAll={onRestoreAllDemands}
+    />
+    <GrowthMilestones
+      planning={planning}
+      islands={islands}
+      engineerHousingCapacity={engineerHousingCapacity}
+      onApplyBuilding={onApplyBuilding}
+      onIgnoreDemand={onIgnoreDemand}
+    />
+  </section>;
 }

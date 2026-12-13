@@ -25,7 +25,7 @@ export function CoverageBottleneckCard({ card, rank, islands, sources, onIgnoreD
     {card.breadcrumb.length > 0 && <p className="bottleneck-card__breadcrumb">
       {card.breadcrumb.join(' → ')}
     </p>}
-    <p className="bottleneck-card__outcome">{card.outcome}</p>
+    {card.outcome && <p className="bottleneck-card__outcome">{card.outcome}</p>}
     <ProducerActions
       goodId={card.actionGoodId}
       islands={islands}

@@ -173,7 +173,7 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
         <div>
           <h2>Coverage &amp; bottlenecks</h2>
         </div>
-        <p>What limits you now, and what solving it unlocks</p>
+        <p>Current bottlenecks and full-supply gaps at growth milestones</p>
       </div>
 
       <div className="coverage-contexts" role="tablist" aria-label="Coverage context">

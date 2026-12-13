@@ -31,7 +31,7 @@ export type CoverageCardModel = Readonly<{
   title: string;
   requirement: string;
   breadcrumb: readonly string[];
-  outcome: string;
+  outcome?: string;
   why: readonly CoverageReason[];
 }>;
 
@@ -118,21 +118,17 @@ export function currentCoverageView(
 
 export function milestoneCoverageCards(milestone: GrowthMilestone): CoverageCardModel[] {
   const introducedGaps = milestone.gaps.filter(growthGapIntroducedHere);
-  return introducedGaps.map((gap, index): CoverageCardModel => {
+  return introducedGaps.map((gap): CoverageCardModel => {
     const chain = breadcrumbChain(gap);
-    const successor = introducedGaps[index + 1];
     return {
       id: `${milestone.id}-${gap.goodId}`,
       goodId: gap.goodId,
       actionGoodId: gap.goodId,
-      title: `${buildingLabel(gap.goodId)} · ${formatRequirement(gap.remaining)} missing`,
-      requirement: `${formatRequirement(gap.capacity)} actual effective capacity vs ${formatRequirement(gap.required)} scenario demand`,
+      title: `${buildingLabel(gap.goodId)} · ${formatRequirement(gap.remaining)} missing for full supply`,
+      requirement: `${formatRequirement(gap.capacity)} actual effective capacity vs ${formatRequirement(gap.required)} full demand at this milestone`,
       breadcrumb: chain
         ? chainPathLabels(chain).reverse().concat(milestoneEndpoint(milestone))
         : [],
-      outcome: successor
-        ? `Covering this unlocks the next supply step: ${buildingLabel(successor.goodId)}.`
-        : 'Covering this contributes the final missing capacity toward this full-demand scenario.',
       why: gap.chains.map((item) => ({
         label: reasonLabel(item),
         amount: item.required,
