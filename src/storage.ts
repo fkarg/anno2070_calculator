@@ -280,6 +280,9 @@ function sanitizeIsland(value: unknown, loss: Loss): IslandState | null {
   return {
     id: value.id,
     name: value.name,
+    ...(value.preferredColumn === 'left' || value.preferredColumn === 'right'
+      ? { preferredColumn: value.preferredColumn }
+      : {}),
     settled: value.settled,
     underwater: typeof value.underwater === 'boolean'
       ? value.underwater

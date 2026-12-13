@@ -43,6 +43,67 @@ function addableBuildings(islandIndex: number): string[] {
 }
 
 describe('islands section', () => {
+  test('dragging a collapsed card reorders it and saves its preferred column', () => {
+    const page = renderApp();
+    addIsland();
+    addIsland();
+    addIsland();
+    const first = byTestId('island-0');
+    const second = byTestId('island-1');
+    const third = byTestId('island-2');
+    fireEvent.click(buttonWithLabel('Collapse island Island 3'));
+    openConfiguration('Island 2');
+
+    const grid = first.parentElement!;
+    grid.style.gridTemplateColumns = '400px 400px';
+    const bounds = [
+      vi.spyOn(grid, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600)),
+      vi.spyOn(first, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 400, 400)),
+      vi.spyOn(second, 'getBoundingClientRect').mockReturnValue(new DOMRect(400, 0, 400, 600)),
+    ];
+    let payload = '';
+    const dataTransfer = {
+      setData: (_type: string, value: string) => { payload = value; },
+      getData: () => payload,
+    };
+    const dragTo = (target: HTMLElement, clientX: number, clientY: number, indicator: string) => {
+      fireEvent.dragStart(third.querySelector('[data-island-drag-handle]')!, { dataTransfer });
+      for (const type of ['dragover', 'drop']) {
+        const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY });
+        Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
+        fireEvent(target, event);
+        if (type === 'dragover') expect(target).toHaveAttribute('data-drop-position', indicator);
+      }
+    };
+    try {
+      dragTo(second, 450, 40, 'before');
+      expect([...grid.children]).toEqual([first, third, second]);
+      expect(third).toHaveClass('island-card--collapsed');
+      expect(second).toHaveClass('island-card--configuring');
+      expect(third).toHaveAttribute('data-preferred-column', 'right');
+
+      dragTo(first, 50, 360, 'after');
+      expect([...grid.children]).toEqual([first, second, third]);
+      expect(third).toHaveAttribute('data-preferred-column', 'left');
+      dragTo(second, 450, 40, 'before');
+    } finally {
+      for (const mock of bounds) mock.mockRestore();
+    }
+
+    page.unmount();
+    renderApp();
+    const restored = byTestId('island-1');
+    expect(restored.querySelector('h3')).toHaveTextContent('Island 3');
+    expect(restored).toHaveAttribute('data-preferred-column', 'right');
+    expect(byTestId('island-2').querySelector('h3')).toHaveTextContent('Island 2');
+
+    fireEvent.click(restored.querySelector('summary[data-island-drag-handle]')!);
+    fireEvent.click(within(restored).getByRole('button', { name: 'Automatic side' }));
+    expect(restored).not.toHaveAttribute('data-preferred-column');
+    fireEvent.click(within(restored).getByRole('button', { name: 'Move earlier' }));
+    expect(byTestId('island-0')).toBe(restored);
+  });
+
   test('updates card spans when an island collapses without changing island order', () => {
     let reportSizes!: ResizeObserverCallback;
     vi.stubGlobal('ResizeObserver', class {

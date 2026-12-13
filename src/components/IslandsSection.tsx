@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useState, type MouseEvent, type ReactNode } from 'react';
 
 import { estimatedAvailableBuildings } from '../calculations/building-availability';
 import {
@@ -41,6 +41,7 @@ import {
   resolveHouses,
   type EditableNumber,
 } from '../model';
+import { IslandCardGrid, type IslandDrop } from './IslandCardGrid';
 import { IslandChainDetails } from './IslandChainDetails';
 import { FertilityPicker } from './FertilityPicker';
 import { NumericInput } from './NumericInput';
@@ -139,17 +140,19 @@ function buildSuggestions(
   return local.slice(0, 4);
 }
 
-function IslandPlaque({ island, index, editing, collapsed, operatingLoad, onToggleEdit, onToggleCollapse }: {
+function IslandPlaque({ island, index, editing, collapsed, operatingLoad, reorderControl, onToggleEdit, onToggleCollapse }: {
   island: IslandState;
   index: number;
   editing: boolean;
   collapsed: boolean;
   operatingLoad: OperatingImpact | null;
+  reorderControl: ReactNode;
   onToggleEdit: () => void;
   onToggleCollapse: () => void;
 }) {
   return (
     <header className="island-card__plaque">
+      {reorderControl}
       <div className="island-card__plaque-name">
         <h3>{island.name}</h3>
         {island.underwater && <span className="island-card__badge">underwater</span>}
@@ -720,28 +723,18 @@ function IslandConfiguration({ island, index, idPrefix, onChange, onRemove }: {
 export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: IslandsSectionProps) {
   const [configuring, setConfiguring] = useState<ReadonlySet<string>>(new Set());
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
-  const cards = useRef<HTMLDivElement>(null);
-  const islandIds = islands.map(({ id }) => id).join(',');
-  useLayoutEffect(() => {
-    const grid = cards.current;
-    if (grid === null || typeof ResizeObserver === 'undefined') return;
-
-    // Reserve only the measured height plus a gutter so the next card can
-    // fit below the shorter column without moving elements in the DOM.
-    const observer = new ResizeObserver((entries) => {
-      const style = getComputedStyle(grid);
-      const rowSize = parseFloat(style.getPropertyValue('--island-card-row-size'));
-      const gutter = parseFloat(style.columnGap);
-      for (const { target, borderBoxSize } of entries) {
-        const height = borderBoxSize[0].blockSize;
-        const rows = Math.max(1, Math.ceil((height + gutter) / rowSize));
-        (target as HTMLElement).style.setProperty('--island-card-rows', String(rows));
-      }
-      grid.dataset.packed = '';
-    });
-    for (const card of grid.children) observer.observe(card, { box: 'border-box' });
-    return () => observer.disconnect();
-  }, [islandIds]);
+  const moveIsland = (id: string, placement: IslandDrop) => onIslandsChange((current) => {
+    const from = current.findIndex((island) => island.id === id);
+    if (from === -1) return [...current];
+    const moved = [...current];
+    const [island] = moved.splice(from, 1);
+    const target = moved.findIndex((candidate) => candidate.id === placement.targetId);
+    const to = target === -1 ? from : target + (placement.position === 'after' ? 1 : 0);
+    moved.splice(to, 0, placement.preferredColumn === undefined
+      ? island
+      : { ...island, preferredColumn: placement.preferredColumn ?? undefined });
+    return moved;
+  });
   const empire = aggregateBalances(islands, ignoredDemands);
   const unlockPopulations = sumIslandPopulations(islands);
   const availableBuildings = estimatedAvailableBuildings(unlockPopulations);
@@ -794,7 +787,7 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
         </div>
       </div>
 
-      <div className="islands-section__cards" ref={cards}>
+      <IslandCardGrid islands={islands} onMove={moveIsland}>
         {islands.map((island, index) => {
           const idPrefix = `island-${index}-`;
           const balances = calculateIslandBalance(island, unlockPopulations, ignoredDemands);
@@ -803,10 +796,17 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
           const onChange: IslandChange = (updater) => onIslandsChange((current) =>
             current.map((candidate) => candidate.id === island.id ? updater(candidate) : candidate));
           const isCollapsed = collapsed.has(island.id);
+          const moveFromMenu = (event: MouseEvent<HTMLButtonElement>, placement: IslandDrop) => {
+            const handle = event.currentTarget.closest('details')?.querySelector('summary');
+            moveIsland(island.id, placement);
+            requestAnimationFrame(() => handle?.focus());
+          };
           return (
             <section
               key={island.id}
               className={`island-card${configuring.has(island.id) ? ' island-card--configuring' : ''}${isCollapsed ? ' island-card--collapsed' : ''}`}
+              data-island-id={island.id}
+              data-preferred-column={island.preferredColumn}
               data-testid={`island-${index}`}
             >
               <IslandPlaque
@@ -815,6 +815,25 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
                 editing={configuring.has(island.id)}
                 collapsed={isCollapsed}
                 operatingLoad={operatingLoad}
+                reorderControl={<details className="island-card__reorder">
+                  <summary draggable data-island-drag-handle aria-label={`Move ${island.name}`} title="Drag to move or click for move options">⠿</summary>
+                  <div>
+                    <button type="button" disabled={index === 0} onClick={(event) => moveFromMenu(event, {
+                      targetId: islands[index - 1].id, position: 'before',
+                    })}>Move earlier</button>
+                    <button type="button" disabled={index === islands.length - 1} onClick={(event) => moveFromMenu(event, {
+                      targetId: islands[index + 1].id, position: 'after',
+                    })}>Move later</button>
+                    {(['left', 'right', null] as const).map((side) => <button
+                      key={side ?? 'automatic'}
+                      type="button"
+                      aria-pressed={side === (island.preferredColumn ?? null)}
+                      onClick={(event) => moveFromMenu(event, {
+                        targetId: null, position: 'before', preferredColumn: side,
+                      })}
+                    >{side === null ? 'Automatic side' : `Prefer ${side}`}</button>)}
+                  </div>
+                </details>}
                 onToggleEdit={() => toggleConfigure(island.id)}
                 onToggleCollapse={() => toggleCollapsed(island.id)}
               />
@@ -879,7 +898,7 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
             </section>
           );
         })}
-      </div>
+      </IslandCardGrid>
     </section>
   );
 }

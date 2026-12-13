@@ -21,6 +21,7 @@ export type IslandFactionState = FactionState & { recyclingCoverage: boolean };
 export type IslandState = {
   id: string;
   name: string;
+  preferredColumn?: 'left' | 'right';
   settled: boolean;
   underwater: boolean;
   // Present fertility/deposit ids, plus OPEN_FERTILITY_SLOT when the island

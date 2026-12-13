@@ -77,7 +77,7 @@ export async function setIslandHouses(islandIndex: number, faction: string, valu
   const card = byTestId(`island-${islandIndex}`);
   const configInput = () => document.getElementById(`island-${islandIndex}-config-${faction}-houses`);
   const toggle = () => requiredElement(
-    card.querySelector<HTMLButtonElement>('.island-card__plaque button'),
+    card.querySelector<HTMLButtonElement>('.island-card__plaque > button'),
     `configure toggle for island ${islandIndex}`,
   );
   const wasOpen = configInput() !== null;
