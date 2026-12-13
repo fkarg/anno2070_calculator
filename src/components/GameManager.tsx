@@ -1,16 +1,28 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { createGame, exportGame, importGame, type Game, type GameLibrary } from '../game-storage';
 import { createInitialAppState } from '../island';
 
 const BLANK_GAME = JSON.stringify(createInitialAppState());
 const SAVE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'long' });
+const SAVE_AGE = new Intl.RelativeTimeFormat(undefined, { numeric: 'always' });
 
-function LastSaved({ game, label }: { game: Game; label: string }) {
+function formatSaveAge(savedAt: number, now: number): string {
+  const minutes = Math.floor((now - savedAt) / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return SAVE_AGE.format(-minutes, 'minute');
+  if (minutes < 1_440) return SAVE_AGE.format(-Math.floor(minutes / 60), 'hour');
+  return SAVE_AGE.format(-Math.floor(minutes / 1_440), 'day');
+}
+
+function LastSaved({ game, label, now }: { game: Game; label: string; now: number }) {
   return <p className="game-manager__last-saved">
     {label} {game.lastSavedAt === null
       ? <span>Unknown</span>
-      : <time dateTime={new Date(game.lastSavedAt).toISOString()}>{SAVE_TIME.format(game.lastSavedAt)}</time>}
+      : <time dateTime={new Date(game.lastSavedAt).toISOString()}>
+        {SAVE_TIME.format(game.lastSavedAt)}
+        <small>{formatSaveAge(game.lastSavedAt, now)}</small>
+      </time>}
   </p>;
 }
 
@@ -24,6 +36,11 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
   const [selectedId, setSelectedId] = useState('');
   const [transferText, setTransferText] = useState('');
   const [error, setError] = useState('');
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const { games } = library;
   const selected = games.find(({ id }) => id === selectedId);
 
@@ -64,7 +81,7 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
     <details className="game-manager">
       <summary><span>Games</span> <small>{active.name ?? 'Unnamed game'}</small></summary>
       <div className="game-manager__panel">
-        <LastSaved game={active} label="Active game last saved" />
+        <LastSaved game={active} label="Active game last saved" now={now} />
         <div className="game-manager__actions">
           <button type="button" onClick={() => {
             setError('');
@@ -91,13 +108,14 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
           <button type="button" disabled={selected === undefined || selected.id === active.id} onClick={() => {
             setError('');
             if (selected === undefined) return;
-            const timestamp = selected.lastSavedAt === null ? 'Last saved: unknown.' : `Last saved: ${SAVE_TIME.format(selected.lastSavedAt)}.`;
+            const timestamp = selected.lastSavedAt === null ? 'Last saved: unknown.'
+              : `Last saved: ${SAVE_TIME.format(selected.lastSavedAt)} (${formatSaveAge(selected.lastSavedAt, Date.now())}).`;
             if (window.confirm(`Load “${selected.name}”?\n${timestamp}\nThis switches the active game.`)) {
               switchGame(selected, true);
             }
           }}>Load game</button>
         </div>
-        {selected && <LastSaved game={selected} label="Selected game last saved" />}
+        {selected && <LastSaved game={selected} label="Selected game last saved" now={now} />}
         <label>
           Game export / import text
           <textarea

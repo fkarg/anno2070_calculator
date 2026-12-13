@@ -1,4 +1,5 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { createGame, loadGameLibrary } from './game-storage';
 import { createInitialAppState } from './island';
 import { saveAppState, STORAGE_KEY } from './storage';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -22,6 +23,26 @@ function openGames() {
 }
 
 describe('saved calculator state', () => {
+  test('updates the relative save time without changing the exact timestamp', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2026-12-13T19:00:00Z'));
+    try {
+      const { save } = loadGameLibrary();
+      const game = createGame('Boomtown');
+      save!({ activeId: game.id, games: [game] });
+      const page = renderApp();
+      const saved = openGames().getByText('Active game last saved').querySelector('time');
+      expect(saved).toHaveTextContent('just now');
+
+      act(() => vi.advanceTimersByTime(5 * 60_000));
+      expect(saved).toHaveTextContent('5 minutes ago');
+      expect(saved).toHaveAttribute('datetime', '2026-12-13T19:00:00.000Z');
+      page.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test('restores manual values and other user inputs after a reload', async () => {
     const firstPage = renderApp();
 
