@@ -402,7 +402,7 @@ describe('islands section', () => {
 
     const modules = byTestId('island-0-balance-smelter');
     expect(modules.querySelector('.island-card__coverage-capacity')).toHaveTextContent('1');
-    expect(modules.querySelector('.island-card__coverage-demand')).toHaveTextContent('—');
+    expect(modules.querySelector('.island-card__coverage-demand')).toBeNull();
     expect(modules.querySelector('.island-card__coverage-balance')).toHaveTextContent('—');
     expect(modules.querySelector('.island-card__coverage-result')).toHaveTextContent('stockpile');
 
@@ -437,33 +437,36 @@ describe('islands section', () => {
     expect(addableBuildings(0)).toContain('uraniumMine');
   });
 
-  test('local shortfalls sourced elsewhere read import, with the empire ratio when short', async () => {
+  test('the import bar and label show the same coverage, with an explicit local balance', async () => {
     renderApp();
     addIsland();
     addIsland();
     addBuilding(0, 'fishery');
     await replaceInput(input('island-0-owned-fishery'), '2');
+    openConfiguration('Island 1');
+    fireEvent.click(buttonWithLabel('Eco Workers', byTestId('island-0')));
+    await setIslandHouses(0, 'eco', '25');
     openConfiguration('Island 2');
     fireEvent.click(buttonWithLabel('Eco Workers', byTestId('island-1')));
     fireEvent.click(buttonWithLabel('Finish configuring island Island 2'));
-    await setIslandHouses(1, 'eco', '100');
+    await setIslandHouses(1, 'eco', '125');
 
-    // 800 workers demand 3.2 fish; the empire produces 2 -> import at 63%.
-    const cell = () => byTestId('island-1-balance-fishery')
-      .querySelector('.island-card__coverage-cell')!;
-    expect(cell()).toHaveTextContent('import 63%');
+    // The supplier makes 2 and uses 0.8. The importer can cover 1.2 of 4.
+    const row = byTestId('island-1-balance-fishery');
+    const cell = () => row.querySelector('.island-card__coverage-cell')!;
+    expect(within(byTestId('island-1')).getByRole('columnheader', { name: 'Local balance' })).toBeInTheDocument();
+    expect(row).toHaveTextContent('0 made here · 4 needed');
+    expect(cell()).toHaveTextContent('30% covered via imports');
+    expect(cell().querySelector('.coverage-bar__fill--import')).toHaveStyle({ width: '30%' });
 
     // Genuinely short empire-wide: still worth suggesting locally.
     expect(byTestId('island-1-suggestions')
       .querySelector('[aria-label="Build one Fishery on Island 2"]')).not.toBeNull();
 
-    // Fully covered empire-wide: the plain import label, and the negative
-    // balance number drops the shortfall alarm color.
-    await replaceInput(input('island-0-owned-fishery'), '4');
-    expect(byTestId('island-0-balance-fishery').querySelector('.island-card__coverage-result'))
-      .toHaveTextContent('export');
-    expect(cell().textContent).toContain('import');
-    expect(cell().textContent).not.toContain('%');
+    // Fully covered empire-wide, with the local deficit still visible.
+    await replaceInput(input('island-0-owned-fishery'), '5');
+    expect(cell()).toHaveTextContent('100% covered via imports');
+    expect(cell().querySelector('.coverage-bar__fill--import')).toHaveStyle({ width: '100%' });
     const balanceCell = byTestId('island-1-balance-fishery')
       .querySelector('.island-card__coverage-balance')!;
     expect(balanceCell.classList.contains('balance--import')).toBe(true);
@@ -471,6 +474,18 @@ describe('islands section', () => {
     // Imported goods leave Build next — they need a route, not a building.
     expect(byTestId('island-1')
       .querySelector('[aria-label="Build one Fishery on Island 2"]')).toBeNull();
+
+    // With two importers, 5 units against 8.8 needed describes the empire,
+    // and does not promise that amount to either island.
+    addIsland();
+    openConfiguration('Island 3');
+    fireEvent.click(buttonWithLabel('Eco Workers', byTestId('island-2')));
+    await setIslandHouses(2, 'eco', '125');
+    for (const index of [1, 2]) {
+      const coverage = byTestId(`island-${index}-balance-fishery`).querySelector('.island-card__coverage-cell')!;
+      expect(coverage).toHaveTextContent('57% empire coverage');
+      expect(coverage.querySelector('.coverage-bar__fill--import')).toHaveStyle({ width: '57%' });
+    }
   });
 
   test('underwater islands show no ecobalance in the operating load', () => {

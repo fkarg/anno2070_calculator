@@ -16,6 +16,7 @@ import {
   transferNeeds,
   type GoodBalance,
   type IslandBalances,
+  type TransferNeed,
 } from '../calculations/island-balance';
 import { goodLabel } from '../calculations/good-labels';
 import type { IgnoredDemandSource } from '../calculations/demand-policy';
@@ -513,35 +514,40 @@ function BuildingLedger({
 function coverageCell(
   balance: GoodBalance,
   empire: GoodBalance | undefined,
-  transferred: boolean,
+  transfer: TransferNeed | undefined,
+  islandId: string,
 ): { text: string; ratio: number | null; imported: boolean } {
   if (balance.capacity === null || balance.demand === null) return { text: '—', ratio: null, imported: false };
   if (balance.demand === 0) {
     if (balance.capacity <= BALANCE_EPSILON) return { text: '—', ratio: null, imported: false };
     return {
-      text: transferred ? 'export' : 'available',
+      text: transfer?.surpluses.some((surplus) => surplus.islandId === islandId) ? 'export' : 'available',
       ratio: null,
       imported: false,
     };
   }
   const ratio = balance.capacity / balance.demand;
-  // A local shortfall sourced from other islands is an import, not an alarm.
-  // When the empire itself is short, still say import but carry the empire's
-  // coverage — "0%" would wrongly claim nothing is available anywhere.
-  if (ratio < 1 && empire !== undefined
-    && empire.capacity !== null && empire.demand !== null && empire.balance !== null
-    && empire.capacity > BALANCE_EPSILON) {
-    if (empire.balance >= -DISPLAY_EPSILON) return { text: 'import', ratio, imported: true };
-    return { text: `import ${Math.round((empire.capacity / empire.demand) * 100)}%`, ratio, imported: false };
+  if (transfer?.surpluses.length && transfer.deficits.some((deficit) => deficit.islandId === islandId)
+    && empire?.capacity != null && empire.demand != null && empire.demand > 0) {
+    // A sole importer can use all other islands' surplus. With more than one,
+    // the empire ratio describes shared supply without assuming a route.
+    const shared = transfer.deficits.length > 1;
+    const covered = shared
+      ? empire.capacity / empire.demand
+      : (balance.capacity + transfer.surpluses.reduce((sum, surplus) => sum + surplus.amount, 0)) / balance.demand;
+    const importRatio = Math.min(1, covered);
+    const label = shared ? 'empire coverage' : 'covered via imports';
+    return { text: `${Math.round(importRatio * 100)}% ${label}`, ratio: importRatio, imported: true };
   }
   return { text: `${Math.round(Math.min(1, ratio) * 100)}%${ratio > 1 ? ' +' : ''}`, ratio, imported: false };
 }
 
-function LocalBalanceTable({ balances: islandBalances, idPrefix, empire, transferredGoods }: {
+function LocalBalanceTable({ balances: islandBalances, idPrefix, islandId, empire, transfers }: {
   balances: IslandBalances;
   idPrefix: string;
+  islandId: string;
   empire: IslandBalances;
-  transferredGoods: ReadonlySet<GoodId>;
+  transfers: ReadonlyMap<GoodId, TransferNeed>;
 }) {
   const balances = (Object.entries(islandBalances) as [GoodId, GoodBalance][])
     // Owned-at-zero entries create all-zero rows; only goods this island
@@ -554,14 +560,14 @@ function LocalBalanceTable({ balances: islandBalances, idPrefix, empire, transfe
   return (
     <table className="island-card__balance-table">
       <thead>
-        <tr><th>Good</th><th>Balance</th><th>Coverage</th></tr>
+        <tr><th>Good</th><th>Local balance</th><th>Coverage</th></tr>
       </thead>
       <tbody>
         {balances.map(([goodId, balance]) => {
           const stockpile = STOCKPILE_GOODS.has(goodId);
           const coverage = stockpile
             ? { text: 'stockpile', ratio: null, imported: false }
-            : coverageCell(balance, empire[goodId], transferredGoods.has(goodId));
+            : coverageCell(balance, empire[goodId], transfers.get(goodId), islandId);
           return (
             <tr key={goodId} data-testid={`${idPrefix}balance-${goodId}`}>
               <th scope="row">
@@ -570,24 +576,23 @@ function LocalBalanceTable({ balances: islandBalances, idPrefix, empire, transfe
                   <span>
                     <strong>{goodLabel(goodId)}</strong>
                     <small>
-                      <span className="visually-hidden">Capacity </span>
-                      <span className="island-card__coverage-capacity">{cell(balance.capacity)}</span>
-                      <span aria-hidden="true"> / </span>
-                      <span className="visually-hidden">Demand </span>
-                      <span className="island-card__coverage-demand">{stockpile ? '—' : cell(balance.demand)}</span>
+                      <span className="island-card__coverage-capacity">{cell(balance.capacity)}</span> made here
+                      {!stockpile && <> · <span className="island-card__coverage-demand">{cell(balance.demand)}</span> needed</>}
                     </small>
                   </span>
                 </span>
               </th>
               {/* A deficit fully covered from elsewhere is routine, not an alarm. */}
-              <td className={`island-card__coverage-balance ${stockpile ? '' : coverage.imported ? 'balance--import' : balanceClass(balance.balance)}`}>
+              <td className={`island-card__coverage-balance ${stockpile ? '' : coverage.imported && coverage.ratio === 1 ? 'balance--import' : balanceClass(balance.balance)}`}>
                 {stockpile ? '—' : cell(balance.balance)}
               </td>
-              <td className="island-card__coverage-cell island-card__coverage-result">
+              <td className={`island-card__coverage-cell island-card__coverage-result${coverage.imported ? ' island-card__coverage-cell--import' : ''}`}>
                 {coverage.ratio !== null && (
                   <span className="coverage-bar" aria-hidden="true">
                     <span
-                      className={`coverage-bar__fill${coverage.ratio < 1 ? ' coverage-bar__fill--short' : ''}`}
+                      className={`coverage-bar__fill${coverage.imported
+                        ? ' coverage-bar__fill--import'
+                        : coverage.ratio < 1 ? ' coverage-bar__fill--short' : ''}`}
                       style={{ width: `${Math.round(Math.min(1, coverage.ratio) * 100)}%` }}
                     />
                   </span>
@@ -740,7 +745,7 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
   const empire = aggregateBalances(islands, ignoredDemands);
   const unlockPopulations = sumIslandPopulations(islands);
   const availableBuildings = estimatedAvailableBuildings(unlockPopulations);
-  const transferredGoods = new Set(transferNeeds(islands, ignoredDemands).map((need) => need.goodId));
+  const transfers = new Map(transferNeeds(islands, ignoredDemands).map((need) => [need.goodId, need]));
 
   const toggleConfigure = (islandId: string) => {
     const opening = !configuring.has(islandId);
@@ -865,8 +870,9 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
                   <LocalBalanceTable
                     balances={balances}
                     idPrefix={idPrefix}
+                    islandId={island.id}
                     empire={empire}
-                    transferredGoods={transferredGoods}
+                    transfers={transfers}
                   />
                 </details>
               </div>}

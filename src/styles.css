@@ -1233,6 +1233,9 @@ main > footer a { color: #8fc9f6; }
 }
 .coverage-bar__fill { display: block; height: 100%; background: var(--success); }
 .coverage-bar__fill--short { background: var(--deficit); }
+.coverage-bar__fill--import { background: var(--info); }
+.island-card__coverage-cell--import { white-space: normal; }
+.island-card__coverage-cell--import .coverage-bar { display: block; margin: 0 0 .2rem auto; }
 
 /* Coverage & bottlenecks section */
 
@@ -1402,7 +1405,7 @@ main > footer a { color: #8fc9f6; }
   padding: .25rem .45rem;
   font-size: .78rem;
 }
-.balance--import { color: #8fb8d9; }
+.balance--import { color: var(--info); }
 
 /* Header row and two-column impact cell */
 
