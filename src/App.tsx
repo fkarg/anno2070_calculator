@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 import type { Faction } from './calculations/population';
 import { resolvePopulationTarget } from './calculations/population-target';
@@ -29,15 +29,29 @@ export function App() {
   const [library, setLibrary] = useState(initial.library);
   const currentLibrary = useRef(library);
   const [saved, setSaved] = useState(initial.save !== null);
+  const [saveNotice, setSaveNotice] = useState(0);
   const [workspace, setWorkspace] = useState<'islands' | 'production' | 'growth'>('islands');
   const active = library.games.find(({ id }) => id === library.activeId)!;
   const state = active.state;
 
-  const changeLibrary = (next: GameLibrary) => {
+  useEffect(() => {
+    if (saveNotice === 0) return;
+    const timer = window.setTimeout(() => setSaveNotice(0), 3_000);
+    return () => window.clearTimeout(timer);
+  }, [saveNotice]);
+
+  const changeLibrary = (next: GameLibrary, source: 'manual' | 'autosave' = 'manual') => {
     const persisted = initial.save?.(next) ?? null;
     currentLibrary.current = persisted ?? next;
     setLibrary(currentLibrary.current);
     setSaved(persisted !== null);
+    if (source === 'autosave' && persisted !== null) {
+      console.info('[Anno 2070] Autosave succeeded.');
+      setSaveNotice((count) => count + 1);
+    } else {
+      setSaveNotice(0);
+      if (source === 'autosave') console.warn('[Anno 2070] Autosave failed.');
+    }
   };
 
   const update = (updater: (current: AppState) => AppState) => {
@@ -47,7 +61,7 @@ export function App() {
       games: current.games.map((game) => game.id === current.activeId
         ? { ...game, state: updater(game.state) }
         : game),
-    });
+    }, 'autosave');
   };
   const updatePlan = (updater: (current: CalculatorState) => CalculatorState) =>
     update((current) => ({ ...current, plan: updater(current.plan) }));
@@ -156,6 +170,9 @@ export function App() {
         <GameManager library={library} active={active} onChange={changeLibrary} />
       </header>
       {!saved && <p role="status">Changes could not be saved in this browser. Export your work before leaving this page.</p>}
+      <div role="status">
+        {saveNotice > 0 && <span className="autosave-toast">Autosaved to this browser</span>}
+      </div>
 
       <PopulationSection
         actualHouses={islandHouses}

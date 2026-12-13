@@ -88,6 +88,20 @@ h1, h2, h3, p { margin-top: 0; }
 h1 { margin-bottom: .1rem; font-size: clamp(1.35rem, 3vw, 2rem); letter-spacing: .02em; }
 main > header p { margin: 0; color: var(--text-muted); }
 
+.autosave-toast {
+  position: fixed;
+  z-index: 3;
+  inset-inline-end: 1rem;
+  inset-block-end: 1rem;
+  padding: .45rem .7rem;
+  border: 1px solid var(--success);
+  border-radius: 6px;
+  background: var(--surface-panel);
+  color: var(--success);
+  font-size: .8rem;
+  pointer-events: none;
+}
+
 .calculator-section {
   margin-bottom: 1rem;
   border: 1px solid var(--line-strong);
