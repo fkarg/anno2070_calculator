@@ -24,6 +24,19 @@ import {
 } from './model';
 import { loadGameLibrary, type GameLibrary } from './game-storage';
 
+function AutosaveToast() {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setSeconds((elapsed) => elapsed + 1), 1_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return <span className="autosave-toast">
+    Autosaved to this browser
+    <small aria-hidden="true">{seconds === 0 ? 'just now' : `${seconds} sec ago`}</small>
+  </span>;
+}
+
 export function App() {
   const [initial] = useState(loadGameLibrary);
   const [library, setLibrary] = useState(initial.library);
@@ -171,7 +184,7 @@ export function App() {
       </header>
       {!saved && <p role="status">Changes could not be saved in this browser. Export your work before leaving this page.</p>}
       <div role="status">
-        {saveNotice > 0 && <span className="autosave-toast">Autosaved to this browser</span>}
+        {saveNotice > 0 && <AutosaveToast key={saveNotice} />}
       </div>
 
       <PopulationSection

@@ -100,6 +100,18 @@ main > header p { margin: 0; color: var(--text-muted); }
   color: var(--success);
   font-size: .8rem;
   pointer-events: none;
+  animation: autosave-toast-fade 3s ease both;
+}
+
+.autosave-toast small { margin-inline-start: .45rem; color: var(--text-muted); }
+
+@keyframes autosave-toast-fade {
+  0%, 100% { opacity: 0; }
+  6%, 88% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .autosave-toast { animation: none; }
 }
 
 .calculator-section {

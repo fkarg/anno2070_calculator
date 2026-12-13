@@ -33,11 +33,16 @@ describe('saved calculator state', () => {
       expect(screen.queryByText('Autosaved to this browser')).toBeNull();
       expect(info).not.toHaveBeenCalled();
 
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
       fireEvent.click(buttonWithLabel('Target Eco by residences'));
       expect(screen.getByText('Autosaved to this browser')).toBeInTheDocument();
       expect(info).toHaveBeenLastCalledWith('[Anno 2070] Autosave succeeded.');
-      act(() => vi.advanceTimersByTime(3_000));
+      expect(screen.getByText('just now')).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(1_000));
+      expect(screen.getByText('1 sec ago')).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(1_000));
+      expect(screen.getByText('2 sec ago')).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(1_000));
       expect(screen.queryByText('Autosaved to this browser')).toBeNull();
     } finally {
       vi.useRealTimers();
