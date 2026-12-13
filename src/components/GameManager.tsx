@@ -8,8 +8,9 @@ const SAVE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', time
 const SAVE_AGE = new Intl.RelativeTimeFormat(undefined, { numeric: 'always' });
 
 function formatSaveAge(savedAt: number, now: number): string {
-  const minutes = Math.floor((now - savedAt) / 60_000);
-  if (minutes < 1) return 'just now';
+  const seconds = Math.max(0, Math.floor((now - savedAt) / 1_000));
+  if (seconds < 60) return SAVE_AGE.format(-seconds, 'second');
+  const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return SAVE_AGE.format(-minutes, 'minute');
   if (minutes < 1_440) return SAVE_AGE.format(-Math.floor(minutes / 60), 'hour');
   return SAVE_AGE.format(-Math.floor(minutes / 1_440), 'day');
@@ -38,7 +39,7 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
   const [error, setError] = useState('');
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => window.clearInterval(timer);
   }, []);
   const { games } = library;

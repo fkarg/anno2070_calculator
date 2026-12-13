@@ -32,10 +32,14 @@ describe('saved calculator state', () => {
       save!({ activeId: game.id, games: [game] });
       const page = renderApp();
       const saved = openGames().getByText('Active game last saved').querySelector('time');
-      expect(saved).toHaveTextContent('just now');
+      expect(saved).toHaveTextContent('0 seconds ago');
 
-      act(() => vi.advanceTimersByTime(5 * 60_000));
-      expect(saved).toHaveTextContent('5 minutes ago');
+      act(() => vi.advanceTimersByTime(59_000));
+      expect(saved).toHaveTextContent('59 seconds ago');
+      act(() => vi.advanceTimersByTime(1_000));
+      expect(saved).toHaveTextContent('1 minute ago');
+      act(() => vi.advanceTimersByTime(3 * 60_000));
+      expect(saved).toHaveTextContent('4 minutes ago');
       expect(saved).toHaveAttribute('datetime', '2026-12-13T19:00:00.000Z');
       page.unmount();
     } finally {
