@@ -1,5 +1,5 @@
-import { fireEvent } from '@testing-library/react';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { fireEvent, within } from '@testing-library/react';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
   buttonWithLabel,
@@ -7,11 +7,17 @@ import {
   input,
   renderApp,
   replaceInput,
-  resetButton,
   setGrowthResidenceTarget,
 } from './test/app-test-utils';
 
 beforeEach(() => localStorage.clear());
+
+function openGames() {
+  const panel = document.querySelector<HTMLDetailsElement>('.game-manager')!;
+  fireEvent.click(panel.querySelector('summary')!);
+  expect(panel.open).toBe(true);
+  return within(panel);
+}
 
 describe('population overrides', () => {
   test('keeps one manual population override fixed while automatic fields continue updating', async () => {
@@ -50,14 +56,20 @@ describe('population overrides', () => {
     expect(byTestId('overview-eco-target-tier-3')).toHaveTextContent('760');
   });
 
-  test('reset restores defaults and clears manual overrides', async () => {
+  test('a new game starts with default population settings', async () => {
     renderApp();
     await setGrowthResidenceTarget('eco', '100');
     await replaceInput(input('growth-eco-population-2'), '999');
 
-    fireEvent.click(resetButton());
+    const prompt = vi.spyOn(window, 'prompt').mockReturnValue('Previous game');
+    try {
+      const games = openGames();
+      fireEvent.click(games.getByRole('button', { name: 'New game' }));
+    } finally {
+      prompt.mockRestore();
+    }
 
-    // Reset returns the target to following the actual islands.
+    // A new game starts by following its actual islands.
     expect(document.querySelector('output[aria-label="Eco actual residences"]')).toHaveTextContent('0');
     expect(document.querySelector('output[aria-label="Eco target residences"]')).toBeNull();
     expect(buttonWithLabel('Target Eco by following islands')).toHaveAttribute('aria-pressed', 'true');

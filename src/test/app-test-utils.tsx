@@ -48,10 +48,6 @@ export function productionCheckbox(index: 0 | 1): HTMLInputElement {
   );
 }
 
-export function resetButton(): HTMLButtonElement {
-  return requiredElement(document.querySelector('main > header button'), 'reset button');
-}
-
 export function selectWorkspace(name: 'Islands' | 'Production' | 'Growth'): void {
   const tab = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
     .find((candidate) => candidate.textContent === name);

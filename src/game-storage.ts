@@ -1,0 +1,94 @@
+import { createInitialAppState, type AppState } from './island';
+import { decodeAppState, encodeAppState, loadAppState } from './storage';
+
+const GAMES_KEY = 'anno2070-calculator-games';
+
+export type Game = { id: string; name: string | null; state: AppState };
+export type GameLibrary = { activeId: string; games: Game[] };
+
+export function createGame(name: Game['name'] = null, state = createInitialAppState()): Game {
+  return { id: crypto.randomUUID(), name, state };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function readGameState(value: unknown): AppState {
+  const { state, storable } = decodeAppState(value);
+  if (!storable || new Set(state.islands.map(({ id }) => id)).size !== state.islands.length) {
+    throw new Error('Invalid game state');
+  }
+  return state;
+}
+
+function readLibrary(value: unknown): GameLibrary {
+  if (!isRecord(value) || value.version !== 1 || typeof value.activeId !== 'string' || !Array.isArray(value.games)) {
+    throw new Error('Invalid game library');
+  }
+  const games = value.games.map((game: unknown): Game => {
+    if (!isRecord(game) || typeof game.id !== 'string'
+      || (game.name !== null && (typeof game.name !== 'string' || !game.name.trim()))) {
+      throw new Error('Invalid saved game');
+    }
+    return { id: game.id, name: game.name, state: readGameState(game.state) };
+  });
+  const activeId = value.activeId;
+  if (new Set(games.map(({ id }) => id)).size !== games.length
+    || !games.some(({ id }) => id === activeId)
+    || games.some(({ id, name }) => name === null && id !== activeId)) {
+    throw new Error('Invalid saved game selection');
+  }
+  return { games, activeId };
+}
+
+export function loadGameLibrary(): { library: GameLibrary; save: ((library: GameLibrary) => boolean) | null } {
+  let raw: string | null = null;
+  let stored: GameLibrary | null = null;
+  let writable = true;
+  try {
+    raw = localStorage.getItem(GAMES_KEY);
+    if (raw !== null) stored = readLibrary(JSON.parse(raw));
+  } catch {
+    // Preserve an unreadable library so a later repair can recover it.
+    writable = false;
+  }
+
+  const save = (library: GameLibrary): boolean => {
+    try {
+      // A stale tab must not overwrite edits saved by another instance.
+      if (localStorage.getItem(GAMES_KEY) !== raw) return false;
+      const next = JSON.stringify({
+        version: 1,
+        activeId: library.activeId,
+        games: library.games.map((game) => ({ ...game, state: encodeAppState(game.state) })),
+      });
+      localStorage.setItem(GAMES_KEY, next);
+      raw = next;
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  if (stored === null) {
+    const game = createGame(null, loadAppState().state);
+    stored = { activeId: game.id, games: [game] };
+  }
+  return { library: stored, save: writable ? save : null };
+}
+
+export function exportGame(game: Game): string {
+  return JSON.stringify({ format: 'anno2070-calculator-game', version: 1, name: game.name, state: encodeAppState(game.state) });
+}
+
+export function importGame(text: string): Omit<Game, 'id'> | null {
+  try {
+    const value: unknown = JSON.parse(text);
+    if (!isRecord(value) || value.format !== 'anno2070-calculator-game' || value.version !== 1
+      || (value.name !== null && typeof value.name !== 'string')) return null;
+    return { name: value.name, state: readGameState(value.state) };
+  } catch {
+    return null;
+  }
+}

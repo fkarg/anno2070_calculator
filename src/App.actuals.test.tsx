@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, within } from '@testing-library/react';
 
 import {
   buttonWithLabel,
@@ -50,6 +50,7 @@ describe('actuals in the production view', () => {
   test('alternative producers contribute converted capacity', async () => {
     renderApp();
     addIsland();
+    fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
     fireEvent.click(
       [...document.querySelectorAll<HTMLButtonElement>('button')]
         .find((button) => button.getAttribute('aria-label') === 'Configure island Island 1')!,
@@ -71,6 +72,7 @@ describe('actuals in the production view', () => {
   test('breaks mixed producer inventory out before showing canonical capacity', async () => {
     renderApp();
     addIsland();
+    fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
     addBuilding(0, 'chipFactory');
     await replaceInput(input('island-0-owned-chipFactory'), '2');
 
@@ -82,6 +84,7 @@ describe('actuals in the production view', () => {
     const underwater = byTestId('island-1')
       .querySelectorAll<HTMLInputElement>('.island-card__flags input[type="checkbox"]')[1];
     fireEvent.click(underwater);
+    fireEvent.click(within(byTestId('island-1')).getByRole('button', { name: 'Include locked or unverified' }));
     addBuilding(1, 'electronicsRecycler');
 
     const extras = byTestId('extras-ecoMicrochipsCommunicators');

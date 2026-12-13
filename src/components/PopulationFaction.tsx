@@ -145,7 +145,7 @@ export function PopulationFaction({
               key={tierLabel}
               icon={config.tierImages[index]}
               label={tierLabel}
-              subLabel={manual ? 'manual override' : 'auto'}
+              subLabel={manual ? 'manual override' : variant === 'island' ? 'Estimated at full occupancy' : 'auto'}
               manual={manual}
               inputId={`${idPrefix}${config.id}-population-${index}`}
               inputLabel={`${config.label} ${tierLabel} population`}

@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 
 import type { Faction } from './calculations/population';
 import { resolvePopulationTarget } from './calculations/population-target';
@@ -10,32 +10,43 @@ import { aggregateBalances, transferNeeds } from './calculations/island-balance'
 import { calculateOperatingImpacts, calculateOwnedImpact } from './calculations/operating-impact';
 import { PRODUCTION_NODES } from './calculations/production-data';
 import { CoverageSection } from './components/CoverageSection';
+import { GameManager } from './components/GameManager';
 import { GrowthSection } from './components/GrowthSection';
 import { IslandsSection } from './components/IslandsSection';
 import { PopulationSection } from './components/PopulationSection';
 import { ProductionSection } from './components/ProductionSection';
-import { createInitialAppState, stepOwnedBuilding, sumIslandHouses, sumIslandPopulations, type AppState } from './island';
+import { stepOwnedBuilding, sumIslandHouses, sumIslandPopulations, type AppState } from './island';
 import {
   parsePositiveNumber,
   type CalculatorState,
   type EditableNumber,
   type PlanFactionState,
 } from './model';
-import { loadAppState, saveAppState } from './storage';
+import { loadGameLibrary, type GameLibrary } from './game-storage';
 
 export function App() {
-  const [initial] = useState(loadAppState);
-  const [state, setState] = useState(initial.state);
-  const [dirty, setDirty] = useState(false);
+  const [initial] = useState(loadGameLibrary);
+  const [library, setLibrary] = useState(initial.library);
+  const currentLibrary = useRef(library);
+  const [saved, setSaved] = useState(initial.save !== null);
   const [workspace, setWorkspace] = useState<'islands' | 'production' | 'growth'>('islands');
-  useEffect(() => {
-    // A payload that failed to load stays untouched until a real user change.
-    if (initial.storable || dirty) saveAppState(state);
-  }, [state, initial.storable, dirty]);
+  const active = library.games.find(({ id }) => id === library.activeId)!;
+  const state = active.state;
+
+  const changeLibrary = (next: GameLibrary) => {
+    currentLibrary.current = next;
+    setLibrary(next);
+    setSaved(initial.save?.(next) ?? false);
+  };
 
   const update = (updater: (current: AppState) => AppState) => {
-    setDirty(true);
-    setState(updater);
+    const current = currentLibrary.current;
+    changeLibrary({
+      ...current,
+      games: current.games.map((game) => game.id === current.activeId
+        ? { ...game, state: updater(game.state) }
+        : game),
+    });
   };
   const updatePlan = (updater: (current: CalculatorState) => CalculatorState) =>
     update((current) => ({ ...current, plan: updater(current.plan) }));
@@ -141,8 +152,9 @@ export function App() {
           <h1>Anno 2070 Deep Ocean</h1>
           <p>Supply &amp; demand calculator</p>
         </div>
-        <button type="button" onClick={() => update(createInitialAppState)}>Reset all</button>
+        <GameManager library={library} active={active} onChange={changeLibrary} />
       </header>
+      {!saved && <p role="status">Changes could not be saved in this browser. Export your work before leaving this page.</p>}
 
       <PopulationSection
         actualHouses={islandHouses}
@@ -172,6 +184,7 @@ export function App() {
 
       <div id="workspace-islands" className="workspace-panel" role="tabpanel" aria-labelledby="tab-islands" hidden={workspace !== 'islands'}>
         <IslandsSection
+          key={active.id}
             islands={state.islands}
             ignoredDemands={state.plan.ignoredDemands}
             onIslandsChange={(updater) => update((current) => ({

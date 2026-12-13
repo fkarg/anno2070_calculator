@@ -101,7 +101,7 @@ function sanitizeTargetIntent(
   faction: typeof FACTIONS[number],
   loss: Loss,
 ): TargetIntent {
-  if (!isRecord(value) || !['follow', 'residences', 'population'].includes(String(value.kind))) {
+  if (!isRecord(value) || (value.kind !== 'follow' && value.kind !== 'residences' && value.kind !== 'population')) {
     loss.markUnless(false);
     return { kind: 'follow', tierMode: 'mirror' };
   }
@@ -300,12 +300,18 @@ export function loadAppState(): LoadResult {
   }
   if (raw === null) return { state: createInitialAppState(), storable: true };
 
-  let saved: unknown;
   try {
-    saved = JSON.parse(raw);
+    return decodeAppState(JSON.parse(raw));
   } catch {
     return { state: createInitialAppState(), storable: false };
   }
+}
+
+export function encodeAppState(state: AppState) {
+  return { version: 4, plan: state.plan, islands: state.islands };
+}
+
+export function decodeAppState(saved: unknown): LoadResult {
   if (!isRecord(saved)) return { state: createInitialAppState(), storable: false };
 
   const loss = new Loss();
@@ -332,7 +338,7 @@ export function loadAppState(): LoadResult {
 
 export function saveAppState(state: AppState): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 4, plan: state.plan, islands: state.islands }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(encodeAppState(state)));
   } catch {
     // Storage can be disabled or full; the calculator remains usable in memory.
   }

@@ -23,7 +23,7 @@ Island actuals, Growth targets, manual population overrides, productivity percen
 - Current Production, Coverage, island balances, and Needs use recurring demands unlocked by actual empire population; planned population unlocks remain confined to Growth forecasts.
 - Derived per-good island balances (capacity, demand, balance) and a transfer-needs view that reveals cross-island imbalances even when the empire-wide net is fine.
 - Labeled demand/actual lines on every canonical production row: current full-demand operating costs, actual costs, owned counts, and capacity; per-building impact values sit behind an accessible info toggle.
-- Versioned local browser storage with v1/v2 migration to the v3 target-intent model and a complete reset control. Unreadable or future-version payloads are preserved untouched instead of overwritten, and catalog changes no longer invalidate saved state.
+- Named games with browser autosave, Save as for checkpoints, and versioned copy/paste export and import under Games. The previous browser save opens as an unnamed game and its original storage entry is preserved.
 - Pure calculation modules covered by example-based and property-based tests, including a derived goods-and-rates layer with load-time cross-chain consistency validation.
 
 ## Reference snapshot

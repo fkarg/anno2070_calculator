@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react';
 
+import { estimatedAvailableBuildings } from '../calculations/building-availability';
 import {
   BUILDINGS,
   ISLAND_REQUIREMENTS,
@@ -16,6 +17,7 @@ import {
   type GoodBalance,
   type IslandBalances,
 } from '../calculations/island-balance';
+import { goodLabel } from '../calculations/good-labels';
 import type { IgnoredDemandSource } from '../calculations/demand-policy';
 import { GOODS, STOCKPILE_GOODS, producedGood, type GoodId } from '../calculations/goods';
 import { islandOperatingImpact } from '../calculations/operating-impact';
@@ -294,14 +296,17 @@ function BuildingLedger({
   idPrefix,
   balances,
   empire,
+  availableBuildings,
   onChange,
 }: {
   island: IslandState;
   idPrefix: string;
   balances: IslandBalances;
   empire: IslandBalances;
+  availableBuildings: ReadonlySet<BuildingId>;
   onChange: IslandChange;
 }) {
+  const [showAllBuildings, setShowAllBuildings] = useState(false);
   // Only buildings physically on this island; the chips and the add-list are
   // the entry points for everything else. Stable chain/tier order: no jumping.
   const rows = (Object.keys(island.owned) as BuildingId[])
@@ -313,6 +318,7 @@ function BuildingLedger({
 
   const addable = ALL_BUILDING_IDS
     .filter((buildingId) => canBuildOn(island, buildingId))
+    .filter((buildingId) => showAllBuildings || availableBuildings.has(buildingId))
     .filter((buildingId) => !rows.includes(buildingId))
     .sort(compareByChainTier);
 
@@ -332,14 +338,15 @@ function BuildingLedger({
       <div className="island-card__ledger-heading">
         <h4>Owned buildings</h4>
         <select
-          aria-label={`Add building to ${island.name}`}
+          aria-label={`Add new building type to ${island.name}`}
+          disabled={addable.length === 0}
           value=""
           onChange={(event) => {
             if (event.target.value === '') return;
             step(event.target.value as BuildingId, 1);
           }}
         >
-          <option value="">Add building…</option>
+          <option value="">Add new building type…</option>
           {(Object.keys(CATEGORY_ORDER) as (keyof typeof CATEGORY_ORDER)[])
             .map((category) => ({ category, ids: addable.filter((buildingId) => BUILDINGS[buildingId].category === category) }))
             .filter(({ ids }) => ids.length > 0)
@@ -360,7 +367,17 @@ function BuildingLedger({
               </optgroup>
             ))}
         </select>
+        <button
+          type="button"
+          aria-pressed={showAllBuildings}
+          onClick={() => setShowAllBuildings((current) => !current)}
+        >
+          Include locked or unverified
+        </button>
       </div>
+      {addable.length === 0 && (
+        <p className="island-card__ledger-empty">No new building types to add. Use + on an existing row or check deposits and build sites in Configure.</p>
+      )}
 
       {suggestions.length > 0 && (
         <div className="island-card__suggestions" data-testid={`${idPrefix}suggestions`}>
@@ -382,7 +399,7 @@ function BuildingLedger({
 
       {rows.length === 0 && (
         <p className="island-card__ledger-empty">
-          No buildings recorded yet — use Build next or the add list.
+          No buildings recorded yet.
         </p>
       )}
       {rows.length > 0 && (
@@ -505,7 +522,7 @@ function LocalBalanceTable({ balances: islandBalances, idPrefix, empire, transfe
     // actually produces or demands are worth a line.
     .filter(([, balance]) => balance.capacity === null || balance.demand === null
       || Math.abs(balance.capacity) > BALANCE_EPSILON || Math.abs(balance.demand) > BALANCE_EPSILON)
-    .sort(([left], [right]) => BUILDINGS[left].label.localeCompare(BUILDINGS[right].label));
+    .sort(([left], [right]) => goodLabel(left).localeCompare(goodLabel(right)));
   if (balances.length === 0) return <p>No production or demand yet.</p>;
 
   return (
@@ -525,7 +542,7 @@ function LocalBalanceTable({ balances: islandBalances, idPrefix, empire, transfe
                 <span className="island-card__coverage-good">
                   <img src={`/assets/${BUILDINGS[goodId].image}`} alt="" width="20" height="20" />
                   <span>
-                    <strong>{BUILDINGS[goodId].label}</strong>
+                    <strong>{goodLabel(goodId)}</strong>
                     <small>
                       <span className="visually-hidden">Capacity </span>
                       <span className="island-card__coverage-capacity">{cell(balance.capacity)}</span>
@@ -674,6 +691,7 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const empire = aggregateBalances(islands, ignoredDemands);
   const unlockPopulations = sumIslandPopulations(islands);
+  const availableBuildings = estimatedAvailableBuildings(unlockPopulations);
   const transferredGoods = new Set(transferNeeds(islands, ignoredDemands).map((need) => need.goodId));
 
   const toggleConfigure = (islandId: string) => {
@@ -713,12 +731,14 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
           <h2>Islands (actuals)</h2>
         </div>
         <p>Record what you actually own and compare it with current full demand</p>
-        <button
-          type="button"
-          onClick={() => onIslandsChange((current) => [...current, createIsland(`Island ${current.length + 1}`)])}
-        >
-          Add island
-        </button>
+        <div>
+          <button
+            type="button"
+            onClick={() => onIslandsChange((current) => [...current, createIsland(`Island ${current.length + 1}`)])}
+          >
+            Add island
+          </button>
+        </div>
       </div>
 
       <div className="islands-section__cards">
@@ -765,17 +785,20 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
                   return houses === null || houses.value === null || houses.value > 0;
                 });
                 return populated.length === 0 ? null : (
-                  <ul className="island-card__faction-rows">
-                    {populated.map((faction) => (
-                      <FactionSummaryRow
-                        key={faction}
-                        island={island}
-                        faction={faction}
-                        idPrefix={idPrefix}
-                        onChange={onChange}
-                      />
-                    ))}
-                  </ul>
+                  <div>
+                    <p className="island-card__population-note">Automatic population · Estimated at full occupancy</p>
+                    <ul className="island-card__faction-rows">
+                      {populated.map((faction) => (
+                        <FactionSummaryRow
+                          key={faction}
+                          island={island}
+                          faction={faction}
+                          idPrefix={idPrefix}
+                          onChange={onChange}
+                        />
+                      ))}
+                    </ul>
+                  </div>
                 );
               })()}
 
@@ -785,6 +808,7 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
                   idPrefix={idPrefix}
                   balances={balances}
                   empire={empire}
+                  availableBuildings={availableBuildings}
                   onChange={onChange}
                 />
 

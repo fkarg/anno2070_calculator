@@ -2,6 +2,13 @@ import { readFileSync } from 'node:fs';
 
 import { expect, test } from 'vitest';
 
+test('keeps population inputs in the last column when the Auto button is absent', () => {
+  const css = readFileSync('src/styles.css', 'utf8');
+
+  // Without an explicit column, the input occupies the optional Auto button track.
+  expect(css).toMatch(/\.pop-row > \.reveal-edit \{[^}]*grid-column: -2 \/ -1;/);
+});
+
 // Symmetric outer tracks keep the controls centered while the tree and impacts hug the edges.
 test('fits production impacts inside faction boundaries', () => {
   const css = readFileSync('src/styles.css', 'utf8');

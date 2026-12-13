@@ -1,0 +1,72 @@
+import type { BuildingId } from './building-data';
+import type { UnlockPopulations } from './island-balance';
+import type { Faction } from './population';
+
+// Keep the starter list usable before population is entered. Include both
+// starting factions because the calculator does not track the faction choice.
+const STARTER_BUILDINGS: readonly BuildingId[] = [
+  'fishery', 'basaltExtraction', 'basaltCrusher', 'smelter', 'depot1',
+  'ecoCityCenter', 'tycoonCityCenter',
+];
+
+type PopulationGate = readonly [
+  faction: Faction,
+  tier: number,
+  count: number,
+  buildings: readonly BuildingId[],
+];
+
+// Build-menu rules, separate from the thresholds for consuming a good.
+// Sources: the Wiki residence unlock tables, mission walkthroughs, and
+// docs/research/2026-08-31-power-eco-materials.md. Unlisted buildings can be
+// recorded using Show all, including buildings gated by research or rights.
+const POPULATION_GATES: readonly PopulationGate[] = [
+  ['eco', 0, 1, ['windPark']],
+  ['eco', 0, 60, ['teaPlantation']],
+  ['eco', 0, 144, ['concertHall']],
+  ['eco', 1, 1, ['ironOreMine', 'coalMine', 'ironSmeltery', 'toolsWorkshop', 'treeNursery', 'sawmill', 'portAuthority', 'repairDock']],
+  ['eco', 1, 360, ['farmhouse', 'riceFarm', 'healthFoodFactory', 'ecoShipyard', 'weatherControlStation']],
+  ['eco', 1, 600, ['sandExtractor', 'copperMine', 'chipFactory', 'electronicsFactory', 'fireStation']],
+  ['eco', 1, 750, ['educationNetwork', 'thermalPowerStation']],
+  ['eco', 2, 1, ['limestoneQuarry', 'glassworks']],
+  ['eco', 2, 950, ['offshoreWindPark']],
+  ['eco', 2, 1200, ['congressCenter', 'monitoringStation']],
+  ['eco', 3, 1, ['ozoneMakerStation']],
+  ['eco', 3, 600, ['solarTowerGenerator']],
+  ['eco', 3, 1400, ['riverSewageTreatmentPlant']],
+  ['tycoon', 0, 1, ['coalPowerStation', 'rotaryExcavator']],
+  ['tycoon', 0, 60, ['distillery']],
+  ['tycoon', 0, 144, ['casino']],
+  ['tycoon', 1, 1, ['ironOreMine', 'coalMine', 'ironSmeltery', 'toolsWorkshop', 'sandExtractor', 'limestoneQuarry', 'concreteFactory']],
+  ['tycoon', 1, 360, ['foodSupplyFactory', 'meatFactory', 'flavorLab']],
+  ['tycoon', 1, 750, ['ministryOfTruth', 'wasteCompactor']],
+  ['tycoon', 2, 1, ['steelworks', 'deacidificationStation']],
+  ['tycoon', 2, 250, ['nuclearPowerPlant', 'uraniumMine', 'fuelElementFactory']],
+  ['tycoon', 2, 1200, ['financialCenter']],
+  ['tycoon', 3, 1, ['goldRefinery', 'goldSmeltery', 'diamondHarvestingStation', 'jeweleryManufactory', 'clearanceTerminal']],
+  ['tycoon', 3, 600, ['co2Reservoir']],
+  ['tycoon', 3, 1200, ['fatFactory', 'chemicalPlant', 'healthcareOffice', 'manganeseExcavationRobot', 'rareEarthBorer']],
+  ['tycoon', 3, 1400, ['corporateHq', 'missileLaunchPad']],
+  // Tech residents imply that Tech rights have already been purchased.
+  ['tech', 0, 1, ['techCityCenter', 'carbonFactory', 'marineCurrentPowerPlant', 'underwaterWarehouse']],
+  ['tech', 0, 50, ['aquafarm', 'functionalFoodFactory', 'submarineBase']],
+  ['tech', 0, 100, ['sugarBeetPlantation', 'coffeePlantation', 'energyDrinkFactory', 'airport']],
+  ['tech', 0, 150, ['laboratory']],
+  ['tech', 1, 1, ['academy', 'copperMine', 'chipFactory', 'genFarmingLaboratory', 'coralBreeder', 'immunityDrugManufacturers']],
+  ['tech', 1, 600, ['electronicsRecycler', 'spongeFarm', 'cyberneticFactory']],
+  ['tech', 1, 750, ['underwaterRecyclingStation', 'ironMetalConverter', 'goldMetalConverter']],
+  ['tech', 1, 1200, ['geothermicPowerPlant', 'informationCenter']],
+  ['tech', 2, 1, ['energyTransmitter', 'laboratoryOutfitter', 'platinumMetalConverter', 'underwaterReceivingDock']],
+  ['tech', 2, 600, ['bionicsFactory', 'hydraulicPlant', 'lithiumProductionFacility', 'oxidationFacility']],
+  ['tech', 2, 1250, ['scienceForum']],
+];
+
+export function estimatedAvailableBuildings(populations: UnlockPopulations): ReadonlySet<BuildingId> {
+  const available = new Set(STARTER_BUILDINGS);
+  for (const [faction, tier, count, buildings] of POPULATION_GATES) {
+    if ((populations[faction]?.[tier] ?? 0) >= count) {
+      for (const building of buildings) available.add(building);
+    }
+  }
+  return available;
+}

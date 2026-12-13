@@ -1,10 +1,15 @@
 import { describe, expect, test } from 'vitest';
 
+import { GOOD_LABELS } from './good-labels';
 import { CONSUMPTION, GOODS, STOCKPILE_GOODS, producedGood } from './goods';
 import { PRODUCTION_NODES } from './production-data';
 import { BUILDINGS, type BuildingId } from './building-data';
 
 describe('GOODS derivation', () => {
+  test('every good has an output name for local coverage', () => {
+    expect(new Set(Object.keys(GOOD_LABELS))).toEqual(new Set(GOODS.keys()));
+  });
+
   test('production and material buildings produce a good; power and eco none', () => {
     const producerIds = new Set(
       [...GOODS.values()].flatMap((good) => good.producers.map((producer) => producer.buildingId)),

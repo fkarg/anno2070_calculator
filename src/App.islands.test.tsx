@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 
 import {
   buttonWithLabel,
@@ -129,6 +129,7 @@ describe('islands section', () => {
     const coverage = island.querySelector('.island-card__balances')!;
     expect(coverage.querySelector('summary')).toHaveTextContent('Local coverage');
     const fish = byTestId('island-0-balance-fishery');
+    expect(fish.querySelector('strong')).toHaveTextContent(/^Fish$/);
     expect(fish.querySelector('.island-card__coverage-capacity')).toHaveTextContent('1');
     expect(fish.querySelector('.island-card__coverage-demand')?.textContent).toMatch(/^0\.\d+$/);
     expect(fish.querySelector('.island-card__coverage-balance')?.textContent).toMatch(/^0\.\d+$/);
@@ -149,9 +150,58 @@ describe('islands section', () => {
     expect(input('island-0-owned-fishery')).toHaveValue('1');
   });
 
+  test('build next uses an entered Worker count for the Distillery unlock', async () => {
+    renderApp();
+    addIsland();
+    await setIslandHouses(0, 'tycoon', '12');
+    openConfiguration('Island 1');
+    fireEvent.click(buttonWithLabel('Tycoon Workers', byTestId('island-0')));
+    fireEvent.click(buttonWithLabel('Island 1 open fertility slot: none'));
+    fireEvent.click(buttonWithLabel('Finish configuring island Island 1'));
+
+    // Twelve houses estimate 96 Workers. A partially occupied island can have fewer.
+    const workers = input('island-0-tycoon-population-0');
+    expect(byTestId('island-0')).toHaveTextContent('Estimated at full occupancy');
+    expect(workers).toHaveValue('96');
+    expect(byTestId('island-0-suggestions')).toHaveTextContent('+1 Distillery');
+    await replaceInput(workers, '59');
+    expect(byTestId('island-0-suggestions')).not.toHaveTextContent('+1 Distillery');
+    await replaceInput(workers, '60');
+    expect(byTestId('island-0-suggestions')).toHaveTextContent('+1 Distillery');
+  });
+
+  test('the add list estimates availability across settled islands and can show the full eligible catalog', async () => {
+    renderApp();
+    addIsland();
+    addIsland();
+    openConfiguration('Island 1');
+    fireEvent.click(buttonWithLabel('Island 1 open fertility slot: none'));
+    await setIslandHouses(1, 'tycoon', '7');
+    openConfiguration('Island 2');
+    fireEvent.click(buttonWithLabel('Tycoon Workers', byTestId('island-1')));
+
+    expect(addableBuildings(0)).toContain('fishery');
+    expect(screen.getAllByRole('combobox', { name: /Add new building type/ })[0])
+      .toHaveDisplayValue('Add new building type…');
+    expect(addableBuildings(0)).not.toContain('distillery');
+    expect(addableBuildings(0)).not.toContain('casino');
+    await setIslandHouses(1, 'tycoon', '8');
+    expect(addableBuildings(0)).toContain('distillery');
+    fireEvent.click(flagCheckbox(1, 'settled'));
+    expect(addableBuildings(0)).not.toContain('distillery');
+
+    fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
+    expect(addableBuildings(0)).toEqual(expect.arrayContaining(['distillery', 'casino', 'guardian']));
+    expect(addableBuildings(0)).not.toContain('uraniumMine');
+    expect(addableBuildings(0)).not.toContain('electronicsRecycler');
+    fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
+    expect(addableBuildings(0)).not.toContain('guardian');
+  });
+
   test('fertilities gate the add list: absent hides, present or open slot shows', () => {
     renderApp();
     addIsland();
+    fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
     expect(addableBuildings(0)).not.toContain('teaPlantation');
     expect(addableBuildings(0)).toContain('fishery');
 
@@ -171,6 +221,7 @@ describe('islands section', () => {
   test('underwater islands only offer underwater buildings', () => {
     renderApp();
     addIsland();
+    fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
     expect(addableBuildings(0)).not.toContain('electronicsRecycler');
 
     openConfiguration('Island 1');
@@ -223,6 +274,7 @@ describe('islands section', () => {
   test('the add list shows the empire balance of goods with activity', async () => {
     renderApp();
     addIsland();
+    fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
     await setIslandHouses(0, 'eco', '10');
     const select = byTestId('island-0')
       .querySelector<HTMLSelectElement>('.island-card__ledger-heading select')!;
@@ -256,6 +308,7 @@ describe('islands section', () => {
   test('power plants join the ledger and flip the island power balance', () => {
     renderApp();
     addIsland();
+    fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
     addBuilding(0, 'fishery');
     addBuilding(0, 'windPark');
     addBuilding(0, 'coalPowerStation');
@@ -282,6 +335,7 @@ describe('islands section', () => {
     expect(modules.querySelector('.island-card__coverage-result')).toHaveTextContent('stockpile');
 
     const basalt = byTestId('island-0-balance-basaltExtraction');
+    expect(basalt.querySelector('strong')).toHaveTextContent(/^Basalt granules$/);
     expect(basalt.querySelector('.island-card__coverage-demand')).toHaveTextContent('1');
     expect(basalt.querySelector('.island-card__coverage-balance')).toHaveTextContent('-1');
     expect(basalt.querySelector('.island-card__coverage-result')).toHaveTextContent('0%');
@@ -302,6 +356,7 @@ describe('islands section', () => {
   test('deposit-gated material buildings appear only with the deposit configured', () => {
     renderApp();
     addIsland();
+    fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
     expect(addableBuildings(0)).toContain('smelter');
     expect(addableBuildings(0)).not.toContain('uraniumMine');
 
@@ -349,6 +404,7 @@ describe('islands section', () => {
   test('underwater islands show no ecobalance in the operating load', () => {
     renderApp();
     addIsland();
+    fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
     openConfiguration('Island 1');
     fireEvent.click(flagCheckbox(0, 'underwater'));
     addBuilding(0, 'electronicsRecycler');
