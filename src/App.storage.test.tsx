@@ -1,4 +1,4 @@
-import { fireEvent, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { createInitialAppState } from './island';
 import { saveAppState, STORAGE_KEY } from './storage';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -49,8 +49,10 @@ describe('saved calculator state', () => {
     expect(input('growth-eco-houses')).toHaveValue('100');
 
     const prompt = vi.spyOn(window, 'prompt').mockReturnValueOnce(null).mockReturnValueOnce('Boomtown');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     try {
       const games = openGames();
+      expect(games.getByText('Active game last saved')).toHaveTextContent('Unknown');
       fireEvent.click(games.getByRole('button', { name: 'New game' }));
       expect(input('growth-eco-houses')).toHaveValue('100');
       fireEvent.click(games.getByRole('button', { name: 'New game' }));
@@ -58,6 +60,12 @@ describe('saved calculator state', () => {
 
       prompt.mockReturnValueOnce('Harbor');
       fireEvent.click(games.getByRole('button', { name: 'Save as…' }));
+      expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('Harbor'));
+      expect(games.queryByRole('option', { name: 'Harbor' })).toBeNull();
+      prompt.mockReturnValueOnce('Harbor');
+      confirm.mockReturnValue(true);
+      fireEvent.click(games.getByRole('button', { name: 'Save as…' }));
+      expect(games.getByText('Active game last saved').querySelector('time')).toHaveAttribute('datetime');
       await setGrowthResidenceTarget('eco', '25');
       page.unmount();
 
@@ -65,11 +73,47 @@ describe('saved calculator state', () => {
       expect(input('growth-eco-houses')).toHaveValue('25');
       const restoredGames = openGames();
       fireEvent.change(restoredGames.getByLabelText('Saved games'), { target: { value: restoredGames.getByRole('option', { name: 'Boomtown' }).getAttribute('value') } });
+      expect(restoredGames.getByText('Selected game last saved').querySelector('time')).toHaveAttribute('datetime');
+      confirm.mockReturnValueOnce(false);
+      fireEvent.click(restoredGames.getByRole('button', { name: 'Load game' }));
+      expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('Boomtown'));
+      expect(input('growth-eco-houses')).toHaveValue('25');
       fireEvent.click(restoredGames.getByRole('button', { name: 'Load game' }));
       expect(input('growth-eco-houses')).toHaveValue('100');
       expect(localStorage.getItem(STORAGE_KEY)).toBe(legacy);
     } finally {
       prompt.mockRestore();
+      confirm.mockRestore();
+    }
+  });
+
+  test('a failed autosave keeps the last successful timestamp', async () => {
+    const page = renderApp();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-13T19:00:00Z'));
+    try {
+      await setGrowthResidenceTarget('eco', '100');
+      const games = openGames();
+      const lastSaved = games.getByText('Active game last saved');
+      expect(lastSaved.querySelector('time')).toHaveAttribute('datetime', '2026-12-13T19:00:00.000Z');
+
+      clock.mockReturnValue(Date.parse('2026-12-13T19:05:00Z'));
+      const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('Storage is full', 'QuotaExceededError');
+      });
+      try {
+        await replaceInput(input('growth-eco-houses'), '25');
+        expect(input('growth-eco-houses')).toHaveValue('25');
+        expect(screen.getByText(/Changes could not be saved in this browser/)).toBeInTheDocument();
+        expect(lastSaved.querySelector('time')).toHaveAttribute('datetime', '2026-12-13T19:00:00.000Z');
+      } finally {
+        write.mockRestore();
+      }
+
+      page.unmount();
+      renderApp();
+      expect(input('growth-eco-houses')).toHaveValue('100');
+    } finally {
+      clock.mockRestore();
     }
   });
 
@@ -78,6 +122,7 @@ describe('saved calculator state', () => {
     await setGrowthResidenceTarget('eco', '100');
     const games = openGames();
     const prompt = vi.spyOn(window, 'prompt').mockReturnValueOnce('Original').mockReturnValueOnce('original').mockReturnValueOnce('Imported');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     try {
       fireEvent.click(games.getByRole('button', { name: 'Save as…' }));
       fireEvent.click(games.getByRole('button', { name: 'Export game' }));
@@ -99,6 +144,7 @@ describe('saved calculator state', () => {
       expect(games.getByRole('option', { name: 'Imported' })).toBeInTheDocument();
     } finally {
       prompt.mockRestore();
+      confirm.mockRestore();
     }
   });
 

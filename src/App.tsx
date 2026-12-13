@@ -34,9 +34,10 @@ export function App() {
   const state = active.state;
 
   const changeLibrary = (next: GameLibrary) => {
-    currentLibrary.current = next;
-    setLibrary(next);
-    setSaved(initial.save?.(next) ?? false);
+    const persisted = initial.save?.(next) ?? null;
+    currentLibrary.current = persisted ?? next;
+    setLibrary(currentLibrary.current);
+    setSaved(persisted !== null);
   };
 
   const update = (updater: (current: AppState) => AppState) => {

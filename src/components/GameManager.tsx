@@ -4,6 +4,15 @@ import { createGame, exportGame, importGame, type Game, type GameLibrary } from 
 import { createInitialAppState } from '../island';
 
 const BLANK_GAME = JSON.stringify(createInitialAppState());
+const SAVE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'long' });
+
+function LastSaved({ game, label }: { game: Game; label: string }) {
+  return <p className="game-manager__last-saved">
+    {label} {game.lastSavedAt === null
+      ? <span>Unknown</span>
+      : <time dateTime={new Date(game.lastSavedAt).toISOString()}>{SAVE_TIME.format(game.lastSavedAt)}</time>}
+  </p>;
+}
 
 type GameManagerProps = {
   library: GameLibrary;
@@ -16,6 +25,7 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
   const [transferText, setTransferText] = useState('');
   const [error, setError] = useState('');
   const { games } = library;
+  const selected = games.find(({ id }) => id === selectedId);
 
   function chooseName(message: string, suggested: string, reservedName?: string): string | null {
     const name = window.prompt(message, suggested)?.trim();
@@ -54,6 +64,7 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
     <details className="game-manager">
       <summary><span>Games</span> <small>{active.name ?? 'Unnamed game'}</small></summary>
       <div className="game-manager__panel">
+        <LastSaved game={active} label="Active game last saved" />
         <div className="game-manager__actions">
           <button type="button" onClick={() => {
             setError('');
@@ -62,7 +73,9 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
           <button type="button" onClick={() => {
             setError('');
             const name = chooseName('Name the saved game.', '');
-            if (name !== null) switchGame(createGame(name, active.state), false);
+            if (name !== null && window.confirm(`Save the current game as “${name}” and switch to that copy?`)) {
+              switchGame(createGame(name, active.state), false);
+            }
           }}>Save as…</button>
         </div>
         <div className="game-manager__actions">
@@ -75,12 +88,16 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
               ))}
             </select>
           </label>
-          <button type="button" disabled={selectedId === '' || selectedId === active.id} onClick={() => {
+          <button type="button" disabled={selected === undefined || selected.id === active.id} onClick={() => {
             setError('');
-            const next = games.find(({ id }) => id === selectedId);
-            if (next !== undefined) switchGame(next, true);
+            if (selected === undefined) return;
+            const timestamp = selected.lastSavedAt === null ? 'Last saved: unknown.' : `Last saved: ${SAVE_TIME.format(selected.lastSavedAt)}.`;
+            if (window.confirm(`Load “${selected.name}”?\n${timestamp}\nThis switches the active game.`)) {
+              switchGame(selected, true);
+            }
           }}>Load game</button>
         </div>
+        {selected && <LastSaved game={selected} label="Selected game last saved" />}
         <label>
           Game export / import text
           <textarea
@@ -103,7 +120,9 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
               return;
             }
             const name = chooseName('Name the imported game.', imported.name ?? '');
-            if (name !== null) switchGame(createGame(name, imported.state), true);
+            if (name !== null && window.confirm(`Import as “${name}” and switch to the new game?`)) {
+              switchGame(createGame(name, imported.state), true);
+            }
           }}>Import game</button>
         </div>
         {error && <p role="alert">{error}</p>}

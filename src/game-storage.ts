@@ -3,11 +3,11 @@ import { decodeAppState, encodeAppState, loadAppState } from './storage';
 
 const GAMES_KEY = 'anno2070-calculator-games';
 
-export type Game = { id: string; name: string | null; state: AppState };
+export type Game = { id: string; name: string | null; state: AppState; lastSavedAt: number | null };
 export type GameLibrary = { activeId: string; games: Game[] };
 
 export function createGame(name: Game['name'] = null, state = createInitialAppState()): Game {
-  return { id: crypto.randomUUID(), name, state };
+  return { id: crypto.randomUUID(), name, state, lastSavedAt: null };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -31,7 +31,9 @@ function readLibrary(value: unknown): GameLibrary {
       || (game.name !== null && (typeof game.name !== 'string' || !game.name.trim()))) {
       throw new Error('Invalid saved game');
     }
-    return { id: game.id, name: game.name, state: readGameState(game.state) };
+    const lastSavedAt = typeof game.lastSavedAt === 'number' && Number.isFinite(game.lastSavedAt)
+      && Math.abs(game.lastSavedAt) <= 8.64e15 ? game.lastSavedAt : null;
+    return { id: game.id, name: game.name, state: readGameState(game.state), lastSavedAt };
   });
   const activeId = value.activeId;
   if (new Set(games.map(({ id }) => id)).size !== games.length
@@ -42,7 +44,7 @@ function readLibrary(value: unknown): GameLibrary {
   return { games, activeId };
 }
 
-export function loadGameLibrary(): { library: GameLibrary; save: ((library: GameLibrary) => boolean) | null } {
+export function loadGameLibrary(): { library: GameLibrary; save: ((library: GameLibrary) => GameLibrary | null) | null } {
   let raw: string | null = null;
   let stored: GameLibrary | null = null;
   let writable = true;
@@ -54,20 +56,29 @@ export function loadGameLibrary(): { library: GameLibrary; save: ((library: Game
     writable = false;
   }
 
-  const save = (library: GameLibrary): boolean => {
+  const save = (library: GameLibrary): GameLibrary | null => {
     try {
       // A stale tab must not overwrite edits saved by another instance.
-      if (localStorage.getItem(GAMES_KEY) !== raw) return false;
+      if (localStorage.getItem(GAMES_KEY) !== raw) return null;
+      const previousGames = new Map(stored?.games.map((game) => [game.id, game]));
+      const now = Date.now();
+      const games = library.games.map((game) => {
+        const previous = previousGames.get(game.id);
+        const lastSavedAt = previous?.state === game.state && previous.name === game.name
+          ? previous.lastSavedAt : now;
+        return { ...game, lastSavedAt };
+      });
       const next = JSON.stringify({
         version: 1,
         activeId: library.activeId,
-        games: library.games.map((game) => ({ ...game, state: encodeAppState(game.state) })),
+        games: games.map((game) => ({ ...game, state: encodeAppState(game.state) })),
       });
       localStorage.setItem(GAMES_KEY, next);
       raw = next;
-      return true;
+      stored = { activeId: library.activeId, games };
+      return stored;
     } catch {
-      return false;
+      return null;
     }
   };
 
@@ -82,7 +93,7 @@ export function exportGame(game: Game): string {
   return JSON.stringify({ format: 'anno2070-calculator-game', version: 1, name: game.name, state: encodeAppState(game.state) });
 }
 
-export function importGame(text: string): Omit<Game, 'id'> | null {
+export function importGame(text: string): Pick<Game, 'name' | 'state'> | null {
   try {
     const value: unknown = JSON.parse(text);
     if (!isRecord(value) || value.format !== 'anno2070-calculator-game' || value.version !== 1

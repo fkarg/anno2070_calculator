@@ -1448,6 +1448,8 @@ main > footer a { color: #8fc9f6; }
   border-radius: 6px;
 }
 .game-manager__actions { display: flex; flex-wrap: wrap; align-items: end; gap: .4rem; }
+.game-manager__last-saved { font-size: .75rem; }
+.game-manager__last-saved time, .game-manager__last-saved span { display: block; color: var(--text-primary); }
 .game-manager__panel label { display: grid; gap: .25rem; }
 .game-manager__panel textarea {
   width: 100%;
