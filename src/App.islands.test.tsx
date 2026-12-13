@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 
 import {
@@ -43,6 +43,44 @@ function addableBuildings(islandIndex: number): string[] {
 }
 
 describe('islands section', () => {
+  test('updates card spans when an island collapses without changing island order', () => {
+    let reportSizes!: ResizeObserverCallback;
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: ResizeObserverCallback) { reportSizes = callback; }
+      observe() {}
+      disconnect() {}
+    });
+    try {
+      const page = renderApp();
+      addIsland();
+      addIsland();
+      const first = byTestId('island-0');
+      const second = byTestId('island-1');
+      const grid = first.parentElement!;
+      grid.style.setProperty('--island-card-row-size', '8px');
+      grid.style.columnGap = '16px';
+      const resize = (target: HTMLElement, blockSize: number): ResizeObserverEntry => ({
+        target,
+        borderBoxSize: [{ blockSize, inlineSize: 400 }],
+        contentBoxSize: [],
+        contentRect: new DOMRect(0, 0, 400, blockSize),
+        devicePixelContentBoxSize: [],
+      });
+
+      reportSizes([resize(first, 400), resize(second, 80)], {} as ResizeObserver);
+      expect(grid).toHaveAttribute('data-packed');
+      expect(first.style.getPropertyValue('--island-card-rows')).toBe('52');
+      expect(second.style.getPropertyValue('--island-card-rows')).toBe('12');
+      fireEvent.click(buttonWithLabel('Collapse island Island 1'));
+      reportSizes([resize(first, 80)], {} as ResizeObserver);
+      expect(first.style.getPropertyValue('--island-card-rows')).toBe('12');
+      expect([...grid.children]).toEqual([first, second]);
+      page.unmount();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   test('collapses an island to its plaque and expands it again for configuration', () => {
     renderApp();
     addIsland();

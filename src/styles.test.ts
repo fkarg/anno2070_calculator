@@ -83,6 +83,7 @@ test('keeps island cards two-up on desktop', () => {
   const css = readFileSync('src/styles.css', 'utf8');
 
   expect(css).toMatch(/\.islands-section__cards \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
+  expect(css).toMatch(/@media \(width > 1050px\) \{\s*\.islands-section__cards\[data-packed\] \{[^}]*grid-auto-flow: row dense;/);
   expect(css).toMatch(/@media \(max-width: 1050px\)[\s\S]*\.islands-section__cards \{ grid-template-columns: 1fr; \}/);
   expect(css.indexOf('.islands-section__cards {\n  display: grid;'))
     .toBeLessThan(css.indexOf('@media (max-width: 1050px)'));

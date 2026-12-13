@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 
 import { estimatedAvailableBuildings } from '../calculations/building-availability';
 import {
@@ -715,6 +715,28 @@ function IslandConfiguration({ island, index, idPrefix, onChange, onRemove }: {
 export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: IslandsSectionProps) {
   const [configuring, setConfiguring] = useState<ReadonlySet<string>>(new Set());
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const cards = useRef<HTMLDivElement>(null);
+  const islandIds = islands.map(({ id }) => id).join(',');
+  useLayoutEffect(() => {
+    const grid = cards.current;
+    if (grid === null || typeof ResizeObserver === 'undefined') return;
+
+    // Reserve only the measured height plus a gutter so the next card can
+    // fit below the shorter column without moving elements in the DOM.
+    const observer = new ResizeObserver((entries) => {
+      const style = getComputedStyle(grid);
+      const rowSize = parseFloat(style.getPropertyValue('--island-card-row-size'));
+      const gutter = parseFloat(style.columnGap);
+      for (const { target, borderBoxSize } of entries) {
+        const height = borderBoxSize[0].blockSize;
+        const rows = Math.max(1, Math.ceil((height + gutter) / rowSize));
+        (target as HTMLElement).style.setProperty('--island-card-rows', String(rows));
+      }
+      grid.dataset.packed = '';
+    });
+    for (const card of grid.children) observer.observe(card, { box: 'border-box' });
+    return () => observer.disconnect();
+  }, [islandIds]);
   const empire = aggregateBalances(islands, ignoredDemands);
   const unlockPopulations = sumIslandPopulations(islands);
   const availableBuildings = estimatedAvailableBuildings(unlockPopulations);
@@ -767,7 +789,7 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
         </div>
       </div>
 
-      <div className="islands-section__cards">
+      <div className="islands-section__cards" ref={cards}>
         {islands.map((island, index) => {
           const idPrefix = `island-${index}-`;
           const balances = calculateIslandBalance(island, unlockPopulations, ignoredDemands);

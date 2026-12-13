@@ -492,10 +492,22 @@ main > footer a { color: #8fc9f6; }
 .producer-action--detailed .operating-impact-values { grid-column: 2 / -1; justify-content: flex-start; color: var(--text-muted); font-size: .65rem; }
 
 .islands-section__cards {
+  --island-card-row-size: 8px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   align-items: start;
+}
+
+@media (width > 1050px) {
+  .islands-section__cards[data-packed] {
+    row-gap: 0;
+    grid-auto-rows: var(--island-card-row-size);
+    grid-auto-flow: row dense;
+  }
+  .islands-section__cards[data-packed] > .island-card {
+    grid-row-end: span var(--island-card-rows, 1);
+  }
 }
 
 @media (max-width: 1050px) {
