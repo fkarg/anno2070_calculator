@@ -1443,6 +1443,11 @@ main > footer a { color: #8fc9f6; }
   font-size: .7rem;
 }
 .producer-action--compact:hover { border-color: #7e9baa; background: #345163; }
+.producer-action--existing,
+.producer-action--existing:hover {
+  border-color: var(--presence);
+  box-shadow: inset 3px 0 var(--presence);
+}
 .producer-action--compact span { overflow-wrap: anywhere; }
 .producer-action--compact small { grid-column: 2; color: #9fc4aa; font-size: .62rem; }
 

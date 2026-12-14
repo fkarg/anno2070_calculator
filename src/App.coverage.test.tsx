@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, within } from '@testing-library/react';
 
 import {
   addBuilding,
@@ -42,6 +42,22 @@ describe('coverage and bottlenecks', () => {
     expect(document.querySelector('[data-testid="bottleneck-demand-teaPlantation"]')).toBeNull();
     expect(byTestId('coverage-unbuilt')).toHaveTextContent('Chains not built yet:');
     expect(byTestId('coverage-unbuilt')).toHaveTextContent('Tea plantation');
+  });
+
+  test('bottleneck actions identify islands that already own the offered building', async () => {
+    renderApp();
+    addIsland();
+    addIsland();
+    await setIslandHouses(0, 'eco', '100');
+    addBuilding(0, 'fishery');
+    await replaceInput(input('island-0-owned-fishery'), '2');
+    addBuilding(1, 'fishery');
+    await replaceInput(input('island-1-owned-fishery'), '0');
+
+    selectWorkspace('Production');
+    const card = within(byTestId('bottleneck-demand-fishery'));
+    expect(card.getByRole('button', { name: 'Build one Fishery on Island 1' })).toHaveTextContent('2 here');
+    expect(card.getByRole('button', { name: 'Build one Fishery on Island 2' })).not.toHaveTextContent('here');
   });
 
   test('headroom shows the supportable population increase and its limit', async () => {
