@@ -1006,7 +1006,14 @@ main > footer a { color: #8fc9f6; }
 
 .island-card__plaque-load { margin-left: auto; font-size: .82rem; white-space: nowrap; }
 
-.island-card__plaque > button { flex-shrink: 0; }
+.island-card__plaque > button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+}
 
 .island-card__plaque-trade {
   display: flex;

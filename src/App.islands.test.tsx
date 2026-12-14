@@ -148,14 +148,22 @@ describe('islands section', () => {
 
     const island = byTestId('island-0');
     expect(island.querySelector('.island-card__operations')).not.toBeNull();
-    fireEvent.click(buttonWithLabel('Collapse island Island 1'));
+    const collapse = buttonWithLabel('Collapse island Island 1');
+    expect(collapse).toHaveAttribute('title', 'Collapse island');
+    expect(collapse).toHaveTextContent(/^▴$/);
+    fireEvent.click(collapse);
 
     expect(island).toHaveClass('island-card--collapsed');
     expect(island.querySelector('.island-card__operations')).toBeNull();
     expect(island.querySelector('.island-card__faction-rows')).toBeNull();
     expect(byTestId('island-0-operating-load')).toBeInTheDocument();
 
-    fireEvent.click(buttonWithLabel('Configure island Island 1'));
+    expect(buttonWithLabel('Expand island Island 1')).toHaveTextContent(/^▾$/);
+    const configure = buttonWithLabel('Configure island Island 1');
+    expect(configure).toHaveAttribute('title', 'Configure island');
+    expect(configure.querySelector('img')).toHaveAttribute('src', '/assets/Tools.png');
+    fireEvent.click(configure);
+    expect(buttonWithLabel('Finish configuring island Island 1')).toHaveTextContent(/^✓$/);
     expect(island).not.toHaveClass('island-card--collapsed');
     expect(document.querySelector('[aria-label="Island 1 name"]')).not.toBeNull();
     expect(island.querySelector('.island-card__operations')).not.toBeNull();
@@ -177,6 +185,12 @@ describe('islands section', () => {
 
     await setIslandHouses(0, 'eco', '0');
     expect(header.queryByRole('img', { name: 'Eco residences' })).toBeNull();
+    expect(header.getByRole('img', { name: 'Tech residences' })).toBeInTheDocument();
+
+    openConfiguration('Island 1');
+    fireEvent.click(flagCheckbox(0, 'settled'));
+    expect(header.queryByRole('img', { name: /residences$/ })).toBeNull();
+    fireEvent.click(flagCheckbox(0, 'settled'));
     expect(header.getByRole('img', { name: 'Tech residences' })).toBeInTheDocument();
   });
 

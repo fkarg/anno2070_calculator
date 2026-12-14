@@ -151,7 +151,11 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transf
   onToggleEdit: () => void;
   onToggleCollapse: () => void;
 }) {
-  const residentFactions = FACTIONS.filter((faction) => (island.factions[faction].houses?.value ?? 0) > 0);
+  const residentFactions = island.settled
+    ? FACTIONS.filter((faction) => (island.factions[faction].houses?.value ?? 0) > 0)
+    : [];
+  const editAction = editing ? 'Finish configuring' : 'Configure';
+  const collapseAction = collapsed ? 'Expand' : 'Collapse';
   const trade = [...transfers.values()].flatMap(({ goodId, surpluses, deficits }) => {
     if (STOCKPILE_GOODS.has(goodId) || surpluses.length === 0) return [];
     const surplus = surpluses.find(({ islandId }) => islandId === island.id);
@@ -223,17 +227,20 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transf
       </div>
       <button
         type="button"
-        aria-label={`${editing ? 'Finish configuring' : 'Configure'} island ${island.name}`}
+        aria-label={`${editAction} island ${island.name}`}
+        title={`${editAction} island`}
         onClick={onToggleEdit}
       >
-        {editing ? 'Done' : 'Configure'}
+        {editing ? <span aria-hidden="true">✓</span> : <img src="/assets/Tools.png" alt="" width="22" height="22" />}
       </button>
       <button
         type="button"
-        aria-label={`${collapsed ? 'Expand' : 'Collapse'} island ${island.name}`}
+        aria-label={`${collapseAction} island ${island.name}`}
+        title={`${collapseAction} island`}
+        aria-expanded={!collapsed}
         onClick={onToggleCollapse}
       >
-        {collapsed ? 'Expand' : 'Collapse'}
+        <span aria-hidden="true">{collapsed ? '▾' : '▴'}</span>
       </button>
       {trade.length > 0 && (
         <ul className="island-card__plaque-trade" role="list" aria-label="Island trade balances">
