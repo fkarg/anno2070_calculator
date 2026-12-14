@@ -997,6 +997,13 @@ main > footer a { color: #8fc9f6; }
 
 .island-card__slot { color: var(--value-gold-bright); font-weight: 700; font-size: 1rem; }
 
+.island-card__plaque-residences {
+  display: flex;
+  flex: 1 0 auto;
+  justify-content: center;
+  gap: .25rem;
+}
+
 .island-card__plaque-load { margin-left: auto; font-size: .82rem; white-space: nowrap; }
 
 .island-card__plaque > button { flex-shrink: 0; }

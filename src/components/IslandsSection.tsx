@@ -151,6 +151,7 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transf
   onToggleEdit: () => void;
   onToggleCollapse: () => void;
 }) {
+  const residentFactions = FACTIONS.filter((faction) => (island.factions[faction].houses?.value ?? 0) > 0);
   const trade = [...transfers.values()].flatMap(({ goodId, surpluses, deficits }) => {
     if (STOCKPILE_GOODS.has(goodId) || surpluses.length === 0) return [];
     const surplus = surpluses.find(({ islandId }) => islandId === island.id);
@@ -199,6 +200,16 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transf
           );
         })}
       </div>
+      {residentFactions.length > 0 && (
+        <div className="island-card__plaque-residences">
+          {residentFactions.map((faction) => {
+            const { label, houseImage } = FACTION_CONFIGS[faction];
+            return (
+              <img key={faction} src={houseImage} alt={`${label} residences`} title={`${label} residences`} width="22" height="22" />
+            );
+          })}
+        </div>
+      )}
       <div className="island-card__plaque-load" data-testid={`island-${index}-operating-load`}>
         {operatingLoad === null
           ? <span>—</span>

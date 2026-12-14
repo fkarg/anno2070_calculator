@@ -161,6 +161,25 @@ describe('islands section', () => {
     expect(island.querySelector('.island-card__operations')).not.toBeNull();
   });
 
+  test('the collapsed header shows one house icon per faction with residences', async () => {
+    renderApp();
+    addIsland();
+    const header = within(byTestId('island-0').querySelector('header')!);
+    expect(header.queryByRole('img', { name: /residences$/ })).toBeNull();
+
+    await setIslandHouses(0, 'eco', '1');
+    await setIslandHouses(0, 'tech', '12');
+    fireEvent.click(buttonWithLabel('Collapse island Island 1'));
+
+    expect(header.getByRole('img', { name: 'Eco residences' })).toHaveAttribute('src', '/assets/house_eco_Qoor.png');
+    expect(header.getByRole('img', { name: 'Tech residences' })).toHaveAttribute('src', '/assets/house_tech_Qoor.png');
+    expect(header.queryByRole('img', { name: 'Tycoon residences' })).toBeNull();
+
+    await setIslandHouses(0, 'eco', '0');
+    expect(header.queryByRole('img', { name: 'Eco residences' })).toBeNull();
+    expect(header.getByRole('img', { name: 'Tech residences' })).toBeInTheDocument();
+  });
+
   test('cards edit houses directly; rarely-changed config sits behind Configure', async () => {
     renderApp();
     addIsland();
