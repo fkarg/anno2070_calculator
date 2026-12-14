@@ -458,6 +458,31 @@ describe('islands section', () => {
     expect(trigger).toHaveFocus();
   });
 
+  test('typing immediately filters addable buildings and Enter adds the first match', async () => {
+    renderApp();
+    addIsland();
+    const card = within(byTestId('island-0'));
+    const trigger = card.getByRole('button', { name: 'Add new building type to Island 1' });
+    await userEvent.click(card.getByRole('button', { name: 'Include locked or unverified' }));
+    await userEvent.click(trigger);
+    await userEvent.keyboard('not-a-building');
+    const search = card.getByRole('searchbox', { name: 'Filter buildings' });
+    expect(search).toHaveFocus();
+    expect(card.getByText('No matching buildings.')).toBeVisible();
+
+    await userEvent.clear(search);
+    await userEvent.keyboard('iShEr');
+    expect(card.getByRole('button', { name: 'Fishery' })).toBeVisible();
+    expect(card.queryByRole('button', { name: 'Coal power station' })).not.toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}{Enter}');
+    expect(card.getByRole('searchbox', { name: 'Filter buildings' })).toHaveValue('');
+    expect(card.getByRole('button', { name: 'Coal power station' })).toBeVisible();
+    await userEvent.keyboard('fishery{Enter}');
+    expect(input('island-0-owned-fishery')).toHaveValue('1');
+    expect(trigger).toHaveFocus();
+  });
+
   test('the add list shows the empire balance of goods with activity', async () => {
     renderApp();
     addIsland();

@@ -342,6 +342,10 @@ function AddBuildingPicker({ islandName, id, buildings, empire, onAdd }: {
   onAdd: (buildingId: BuildingId) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const search = useRef<HTMLInputElement>(null);
+  const filter = query.trim().toLowerCase();
+  const matches = buildings.filter((buildingId) => BUILDINGS[buildingId].label.toLowerCase().includes(filter));
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -370,7 +374,7 @@ function AddBuildingPicker({ islandName, id, buildings, empire, onAdd }: {
   };
 
   const navigate = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!open) return;
+    if (!open || event.nativeEvent.isComposing) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       closeAndFocus();
@@ -378,14 +382,21 @@ function AddBuildingPicker({ islandName, id, buildings, empire, onAdd }: {
     }
 
     const { key } = event;
-    if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') return;
+    const fromSearch = event.target === search.current;
+    if (key === 'Enter' && fromSearch) {
+      event.preventDefault();
+      panel.current?.querySelector('button')?.click();
+      return;
+    }
+    if (key !== 'ArrowDown' && key !== 'ArrowUp' && (fromSearch || (key !== 'Home' && key !== 'End'))) return;
     event.preventDefault();
     const options = Array.from(panel.current?.querySelectorAll('button') ?? []);
     const current = options.findIndex((option) => option === event.target);
     if (key === 'Home') options[0]?.focus();
     else if (key === 'End') options.at(-1)?.focus();
     else if (key === 'ArrowDown') options[Math.min(current + 1, options.length - 1)]?.focus();
-    else options[current < 0 ? options.length - 1 : Math.max(current - 1, 0)]?.focus();
+    else if (current === 0) search.current?.focus();
+    else options[current < 0 ? options.length - 1 : current - 1]?.focus();
   };
 
   return (
@@ -406,15 +417,34 @@ function AddBuildingPicker({ islandName, id, buildings, empire, onAdd }: {
         aria-controls={id}
         aria-disabled={buildings.length === 0}
         onClick={() => {
-          if (buildings.length > 0) setOpen(!open);
+          if (buildings.length === 0) return;
+          setQuery('');
+          setOpen(!open);
         }}
       >
         Add new building type…
         <img src="/assets/ui/expand.png" alt="" width="16" height="16" />
       </button>
       <div id={id} ref={panel} className="building-picker__panel" hidden={!open} onClick={pick}>
+        {open && (
+          <div className="building-picker__search">
+            <input
+              ref={search}
+              type="search"
+              aria-label="Filter buildings"
+              placeholder="Filter buildings…"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                if (panel.current) panel.current.scrollTop = 0;
+              }}
+              autoFocus
+            />
+          </div>
+        )}
+        {open && matches.length === 0 && <p className="building-picker__empty" role="status">No matching buildings.</p>}
         {open && (Object.keys(CATEGORY_ORDER) as (keyof typeof CATEGORY_ORDER)[]).map((category) => {
-          const ids = buildings.filter((buildingId) => BUILDINGS[buildingId].category === category);
+          const ids = matches.filter((buildingId) => BUILDINGS[buildingId].category === category);
           if (ids.length === 0) return null;
           return (
             <div key={category} role="group" aria-labelledby={`${id}-${category}`}>
