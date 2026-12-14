@@ -1,4 +1,4 @@
-import { Fragment, useState, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 
 import { estimatedAvailableBuildings } from '../calculations/building-availability';
 import {
@@ -334,6 +334,117 @@ function FactionSummaryRow({ island, faction, idPrefix, onChange }: {
   );
 }
 
+function AddBuildingPicker({ islandName, id, buildings, empire, onAdd }: {
+  islandName: string;
+  id: string;
+  buildings: readonly BuildingId[];
+  empire: IslandBalances;
+  onAdd: (buildingId: BuildingId) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const dismissOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', dismissOutside);
+    return () => document.removeEventListener('pointerdown', dismissOutside);
+  }, [open]);
+
+  const closeAndFocus = () => {
+    setOpen(false);
+    trigger.current?.focus();
+  };
+
+  const pick = (event: MouseEvent<HTMLDivElement>) => {
+    if (!(event.target instanceof Element)) return;
+    const id = event.target.closest('button')?.dataset.buildingId;
+    const buildingId = buildings.find((building) => building === id);
+    if (buildingId === undefined) return;
+    closeAndFocus();
+    onAdd(buildingId);
+  };
+
+  const navigate = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!open) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeAndFocus();
+      return;
+    }
+
+    const { key } = event;
+    if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') return;
+    event.preventDefault();
+    const options = Array.from(panel.current?.querySelectorAll('button') ?? []);
+    const current = options.findIndex((option) => option === event.target);
+    if (key === 'Home') options[0]?.focus();
+    else if (key === 'End') options.at(-1)?.focus();
+    else if (key === 'ArrowDown') options[Math.min(current + 1, options.length - 1)]?.focus();
+    else options[current < 0 ? options.length - 1 : Math.max(current - 1, 0)]?.focus();
+  };
+
+  return (
+    <div
+      className="building-picker"
+      ref={root}
+      onKeyDown={navigate}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
+      <button
+        type="button"
+        ref={trigger}
+        className="building-picker__trigger"
+        aria-label={`Add new building type to ${islandName}`}
+        aria-expanded={open}
+        aria-controls={id}
+        aria-disabled={buildings.length === 0}
+        onClick={() => {
+          if (buildings.length > 0) setOpen(!open);
+        }}
+      >
+        Add new building type…
+        <img src="/assets/ui/expand.png" alt="" width="16" height="16" />
+      </button>
+      <div id={id} ref={panel} className="building-picker__panel" hidden={!open} onClick={pick}>
+        {open && (Object.keys(CATEGORY_ORDER) as (keyof typeof CATEGORY_ORDER)[]).map((category) => {
+          const ids = buildings.filter((buildingId) => BUILDINGS[buildingId].category === category);
+          if (ids.length === 0) return null;
+          return (
+            <div key={category} role="group" aria-labelledby={`${id}-${category}`}>
+              <div id={`${id}-${category}`} className="building-picker__category">{CATEGORY_LABELS[category]}</div>
+              {ids.map((buildingId) => {
+                const building = BUILDINGS[buildingId];
+                const goodId = producedGood(buildingId);
+                const balance = goodId === null ? undefined : empire[goodId]?.balance;
+                const suffix = balance === undefined ? '' : balance === null ? ' · empire —'
+                  : ` · empire ${balance > 0 ? '+' : ''}${formatRequirement(balance)}`;
+                return (
+                  <button
+                    key={buildingId}
+                    type="button"
+                    className="building-picker__option"
+                    data-building-id={buildingId}
+                  >
+                    <img src={`/assets/${building.image}`} alt="" width="18" height="18" />
+                    <span>{building.label}{suffix}</span>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function BuildingLedger({
   island,
   idPrefix,
@@ -381,36 +492,13 @@ function BuildingLedger({
     <div className="island-card__ledger">
       <div className="island-card__ledger-heading">
         <h4>Owned buildings</h4>
-        <select
-          aria-label={`Add new building type to ${island.name}`}
-          disabled={addable.length === 0}
-          value=""
-          onChange={(event) => {
-            if (event.target.value === '') return;
-            step(event.target.value as BuildingId, 1);
-          }}
-        >
-          <option value="">Add new building type…</option>
-          {(Object.keys(CATEGORY_ORDER) as (keyof typeof CATEGORY_ORDER)[])
-            .map((category) => ({ category, ids: addable.filter((buildingId) => BUILDINGS[buildingId].category === category) }))
-            .filter(({ ids }) => ids.length > 0)
-            .map(({ category, ids }) => (
-              <optgroup key={category} label={CATEGORY_LABELS[category]}>
-                {ids.map((buildingId) => {
-                  // The produced good's empire balance orients the pick; goods
-                  // with no activity anywhere stay a plain label.
-                  const goodId = producedGood(buildingId);
-                  const empireBalance = goodId === null ? undefined : empire[goodId]?.balance;
-                  const suffix = empireBalance === undefined ? ''
-                    : empireBalance === null ? ' · empire —'
-                    : ` · empire ${empireBalance > 0 ? '+' : ''}${formatRequirement(empireBalance)}`;
-                  return (
-                    <option key={buildingId} value={buildingId}>{BUILDINGS[buildingId].label}{suffix}</option>
-                  );
-                })}
-              </optgroup>
-            ))}
-        </select>
+        <AddBuildingPicker
+          islandName={island.name}
+          id={`${idPrefix}add-building`}
+          buildings={addable}
+          empire={empire}
+          onAdd={(buildingId) => step(buildingId, 1)}
+        />
         <button
           type="button"
           aria-pressed={showAllBuildings}
@@ -447,106 +535,108 @@ function BuildingLedger({
         </p>
       )}
       {rows.length > 0 && (
-      <table>
-        <thead>
-          <tr>
-            <th>Building</th>
-            <th>Owned here</th>
-            <th title="Productivity on this island">Prod %</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((buildingId, index) => {
-            const building = BUILDINGS[buildingId];
-            const entry = island.owned[buildingId];
-            const goodId = producedGood(buildingId);
-            const productivity = island.productivity[buildingId];
-            const hasChain = CONSUMPTION.has(buildingId) || FUEL_CONSUMPTION[buildingId] !== undefined
-              || (goodId !== null && CONSUMERS.has(goodId));
-            const chainOpen = expandedChain === buildingId;
-            const chainId = `${idPrefix}chain-${buildingId}`;
-            // Category divider rows keep supply-chain buildings visually
-            // separate from power/eco/material support once both appear.
-            const startsGroup = mixedCategories
-              && (index === 0 || BUILDINGS[rows[index - 1]].category !== building.category);
-            return (
-              <Fragment key={buildingId}>
-                {startsGroup && (
-                  <tr className="island-card__ledger-group" aria-hidden="true">
-                    <th colSpan={3}>{CATEGORY_LABELS[building.category]}</th>
-                  </tr>
-                )}
-                <tr data-testid={`${idPrefix}ledger-${buildingId}`}>
-                  <th scope="row">
-                    <span className="island-card__building-cell" title={building.note}>
-                      <img src={`/assets/${building.image}`} alt="" width="22" height="22" />
-                      <span>{building.label}{building.note !== undefined && '*'}</span>
-                    </span>
-                    {hasChain && <button
-                      type="button"
-                      className="island-chain__toggle"
-                      aria-label={`${chainOpen ? 'Hide' : 'Show'} chain for ${building.label}`}
-                      aria-expanded={chainOpen}
-                      aria-controls={chainOpen ? chainId : undefined}
-                      onClick={() => setExpandedChain(chainOpen ? null : buildingId)}
-                    >Chain</button>}
-                  </th>
-                  <td className="island-card__stepper">
-                    <button
-                      type="button"
-                      aria-label={`One less ${building.label} on ${island.name}`}
-                      onClick={() => step(buildingId, -1)}
-                    >−</button>
-                    <NumericInput
-                      id={`${idPrefix}owned-${buildingId}`}
-                      label={`${island.name} owned ${building.label}`}
-                      raw={entry?.raw ?? '0'}
-                      valid={entry === undefined || entry.value !== null}
-                      onChange={(raw) => setOwned(buildingId, { raw, value: parseNonNegativeInteger(raw) })}
-                    />
-                    <button
-                      type="button"
-                      aria-label={`One more ${building.label} on ${island.name}`}
-                      onClick={() => step(buildingId, 1)}
-                    >+</button>
-                  </td>
-                  <td className="island-card__prod-cell">
-                    {goodId === null && building.scalableOutput === undefined ? '·' : (
-                      <NumericInput
-                        id={`${idPrefix}productivity-${buildingId}`}
-                        label={`${island.name} ${building.label} productivity`}
-                        raw={productivity?.raw ?? '100'}
-                        valid={productivity === undefined || productivity.value !== null}
-                        inputMode="decimal"
-                        hideLabel
-                        onChange={(raw) => onChange((current) => ({
-                          ...current,
-                          productivity: {
-                            ...current.productivity,
-                            [buildingId]: { raw, value: raw.trim() === '' ? null : Number(raw) },
-                          },
-                        }))}
-                      />
+        <div className="island-card__ledger-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Building</th>
+                <th>Owned here</th>
+                <th title="Productivity on this island">Prod %</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((buildingId, index) => {
+                const building = BUILDINGS[buildingId];
+                const entry = island.owned[buildingId];
+                const goodId = producedGood(buildingId);
+                const productivity = island.productivity[buildingId];
+                const hasChain = CONSUMPTION.has(buildingId) || FUEL_CONSUMPTION[buildingId] !== undefined
+                  || (goodId !== null && CONSUMERS.has(goodId));
+                const chainOpen = expandedChain === buildingId;
+                const chainId = `${idPrefix}chain-${buildingId}`;
+                // Category divider rows keep supply-chain buildings visually
+                // separate from power/eco/material support once both appear.
+                const startsGroup = mixedCategories
+                  && (index === 0 || BUILDINGS[rows[index - 1]].category !== building.category);
+                return (
+                  <Fragment key={buildingId}>
+                    {startsGroup && (
+                      <tr className="island-card__ledger-group" aria-hidden="true">
+                        <th colSpan={3}>{CATEGORY_LABELS[building.category]}</th>
+                      </tr>
                     )}
-                  </td>
-                </tr>
-                {chainOpen && <tr className="island-card__ledger-expansion" id={chainId} data-testid={chainId}>
-                  <td colSpan={3}>
-                    <IslandChainDetails
-                      island={island}
-                      buildingId={buildingId}
-                      balances={balances}
-                      empire={empire}
-                      availableBuildings={showAllBuildings ? null : availableBuildings}
-                      onAdd={(id) => step(id, 1)}
-                    />
-                  </td>
-                </tr>}
-              </Fragment>
-            );
-          })}
-        </tbody>
-      </table>
+                    <tr data-testid={`${idPrefix}ledger-${buildingId}`}>
+                      <th scope="row">
+                        <span className="island-card__building-cell" title={building.note}>
+                          <img src={`/assets/${building.image}`} alt="" width="22" height="22" />
+                          <span>{building.label}{building.note !== undefined && '*'}</span>
+                        </span>
+                        {hasChain && <button
+                          type="button"
+                          className="island-chain__toggle"
+                          aria-label={`${chainOpen ? 'Hide' : 'Show'} chain for ${building.label}`}
+                          aria-expanded={chainOpen}
+                          aria-controls={chainOpen ? chainId : undefined}
+                          onClick={() => setExpandedChain(chainOpen ? null : buildingId)}
+                        >Chain</button>}
+                      </th>
+                      <td className="island-card__stepper">
+                        <button
+                          type="button"
+                          aria-label={`One less ${building.label} on ${island.name}`}
+                          onClick={() => step(buildingId, -1)}
+                        >−</button>
+                        <NumericInput
+                          id={`${idPrefix}owned-${buildingId}`}
+                          label={`${island.name} owned ${building.label}`}
+                          raw={entry?.raw ?? '0'}
+                          valid={entry === undefined || entry.value !== null}
+                          onChange={(raw) => setOwned(buildingId, { raw, value: parseNonNegativeInteger(raw) })}
+                        />
+                        <button
+                          type="button"
+                          aria-label={`One more ${building.label} on ${island.name}`}
+                          onClick={() => step(buildingId, 1)}
+                        >+</button>
+                      </td>
+                      <td className="island-card__prod-cell">
+                        {goodId === null && building.scalableOutput === undefined ? '·' : (
+                          <NumericInput
+                            id={`${idPrefix}productivity-${buildingId}`}
+                            label={`${island.name} ${building.label} productivity`}
+                            raw={productivity?.raw ?? '100'}
+                            valid={productivity === undefined || productivity.value !== null}
+                            inputMode="decimal"
+                            hideLabel
+                            onChange={(raw) => onChange((current) => ({
+                              ...current,
+                              productivity: {
+                                ...current.productivity,
+                                [buildingId]: { raw, value: raw.trim() === '' ? null : Number(raw) },
+                              },
+                            }))}
+                          />
+                        )}
+                      </td>
+                    </tr>
+                    {chainOpen && <tr className="island-card__ledger-expansion" id={chainId} data-testid={chainId}>
+                      <td colSpan={3}>
+                        <IslandChainDetails
+                          island={island}
+                          buildingId={buildingId}
+                          balances={balances}
+                          empire={empire}
+                          availableBuildings={showAllBuildings ? null : availableBuildings}
+                          onAdd={(id) => step(id, 1)}
+                        />
+                      </td>
+                    </tr>}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import {
+  addBuilding,
+  buildingPickerTrigger,
   buttonWithLabel,
   byTestId,
   input,
@@ -30,16 +33,13 @@ function flagCheckbox(islandIndex: number, flag: 'settled' | 'underwater'): HTML
   return checkboxes[flag === 'settled' ? 0 : 1];
 }
 
-function addBuilding(islandIndex: number, buildingId: string) {
-  const select = byTestId(`island-${islandIndex}`)
-    .querySelector<HTMLSelectElement>('.island-card__ledger-heading select')!;
-  fireEvent.change(select, { target: { value: buildingId } });
-}
-
 function addableBuildings(islandIndex: number): string[] {
-  const select = byTestId(`island-${islandIndex}`)
-    .querySelector<HTMLSelectElement>('.island-card__ledger-heading select')!;
-  return [...select.options].map((option) => option.value).filter((value) => value !== '');
+  const trigger = buildingPickerTrigger(islandIndex);
+  if (trigger.getAttribute('aria-disabled') === 'true') return [];
+  fireEvent.click(trigger);
+  const options = [...byTestId(`island-${islandIndex}`).querySelectorAll<HTMLButtonElement>('[data-building-id]')];
+  fireEvent.click(trigger);
+  return options.map((option) => option.dataset.buildingId!);
 }
 
 describe('islands section', () => {
@@ -349,8 +349,7 @@ describe('islands section', () => {
     fireEvent.click(buttonWithLabel('Tycoon Workers', byTestId('island-1')));
 
     expect(addableBuildings(0)).toContain('fishery');
-    expect(screen.getAllByRole('combobox', { name: /Add new building type/ })[0])
-      .toHaveDisplayValue('Add new building type…');
+    expect(buildingPickerTrigger(0)).toHaveTextContent('Add new building type…');
     expect(addableBuildings(0)).not.toContain('distillery');
     expect(addableBuildings(0)).not.toContain('casino');
     await setIslandHouses(1, 'tycoon', '8');
@@ -439,18 +438,36 @@ describe('islands section', () => {
     expect(document.querySelector('output[aria-label="Eco target residences"]')).toBeNull();
   });
 
+  test('adds a building from an illustrated picker using the keyboard', async () => {
+    renderApp();
+    addIsland();
+    const card = within(byTestId('island-0'));
+    const trigger = card.getByRole('button', { name: 'Add new building type to Island 1' });
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    const fishery = card.getByRole('button', { name: 'Fishery' });
+    expect(fishery.querySelector('img')).toHaveAttribute('src', '/assets/Fish_Qoor.png');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(fishery).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.keyboard('{Enter}{ArrowDown}{Enter}');
+    expect(input('island-0-owned-fishery')).toHaveValue('1');
+    expect(trigger).toHaveFocus();
+  });
+
   test('the add list shows the empire balance of goods with activity', async () => {
     renderApp();
     addIsland();
     fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
     await setIslandHouses(0, 'eco', '10');
-    const select = byTestId('island-0')
-      .querySelector<HTMLSelectElement>('.island-card__ledger-heading select')!;
-    const fishery = [...select.options].find((option) => option.value === 'fishery')!;
-    expect(fishery.textContent).toMatch(/^Fishery · empire -\d/);
+    fireEvent.click(buildingPickerTrigger(0));
+    const production = within(byTestId('island-0')).getByRole('group', { name: 'Production' });
+    expect(within(production).getByRole('button', { name: /^Fishery · empire -\d/ })).toBeVisible();
     // No tycoon population: meat has no demand or production anywhere.
-    const meat = [...select.options].find((option) => option.value === 'meatFactory')!;
-    expect(meat.textContent).toBe('Meat factory');
+    expect(within(production).getByRole('button', { name: 'Meat factory' })).toBeVisible();
   });
 
   test('zero-count buildings leave no local balance rows', async () => {

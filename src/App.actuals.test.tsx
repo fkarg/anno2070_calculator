@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { fireEvent, within } from '@testing-library/react';
 
 import {
+  addBuilding,
   buttonWithLabel,
   byTestId,
   input,
@@ -17,12 +18,6 @@ function addIsland() {
   const button = [...document.querySelectorAll<HTMLButtonElement>('.islands-section button')]
     .find((candidate) => candidate.textContent === 'Add island')!;
   fireEvent.click(button);
-}
-
-function addBuilding(islandIndex: number, buildingId: string) {
-  const select = byTestId(`island-${islandIndex}`)
-    .querySelector<HTMLSelectElement>('.island-card__ledger-heading select')!;
-  fireEvent.change(select, { target: { value: buildingId } });
 }
 
 describe('actuals in the production view', () => {

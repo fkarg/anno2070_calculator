@@ -1,7 +1,7 @@
 import { fireEvent } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 
-import { addIsland, buttonWithLabel, byTestId, input, renderApp, replaceInput, selectWorkspace, setIslandHouses } from './test/app-test-utils';
+import { addBuilding, addIsland, buttonWithLabel, byTestId, input, renderApp, replaceInput, selectWorkspace, setIslandHouses } from './test/app-test-utils';
 
 beforeEach(() => localStorage.clear());
 
@@ -43,10 +43,9 @@ test('shows headroom and its chain limit for every population tier', async () =>
   fireEvent.click(buttonWithLabel('Finish configuring island Island 1'));
   await setIslandHouses(0, 'eco', '100');
 
-  const select = byTestId('island-0').querySelector<HTMLSelectElement>('.island-card__ledger-heading select')!;
-  fireEvent.change(select, { target: { value: 'fishery' } });
+  addBuilding(0, 'fishery');
   await replaceInput(input('island-0-owned-fishery'), '5');
-  fireEvent.change(select, { target: { value: 'teaPlantation' } });
+  addBuilding(0, 'teaPlantation');
   await replaceInput(input('island-0-owned-teaPlantation'), '5');
 
   expect(document.querySelector('.population-section')).toHaveTextContent('Headroom / limit');

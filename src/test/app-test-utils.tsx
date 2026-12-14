@@ -61,6 +61,23 @@ export function addIsland(): void {
   fireEvent.click(requiredElement(button, 'Add island button'));
 }
 
+export function buildingPickerTrigger(islandIndex: number): HTMLButtonElement {
+  return requiredElement(
+    byTestId(`island-${islandIndex}`).querySelector<HTMLButtonElement>('.building-picker__trigger'),
+    'add building trigger',
+  );
+}
+
+export function addBuilding(islandIndex: number, buildingId: string): void {
+  const trigger = buildingPickerTrigger(islandIndex);
+  fireEvent.click(trigger);
+  const option = requiredElement(
+    byTestId(`island-${islandIndex}`).querySelector<HTMLButtonElement>(`[data-building-id="${buildingId}"]`),
+    `add building option ${buildingId}`,
+  );
+  fireEvent.click(option);
+}
+
 export async function setGrowthResidenceTarget(faction: string, value: string): Promise<void> {
   selectWorkspace('Growth');
   fireEvent.click(buttonWithLabel(`Target ${faction[0].toUpperCase() + faction.slice(1)} by residences`));
