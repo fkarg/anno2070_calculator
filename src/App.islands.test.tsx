@@ -161,7 +161,7 @@ describe('islands section', () => {
     expect(buttonWithLabel('Expand island Island 1')).toHaveTextContent(/^▾$/);
     const configure = buttonWithLabel('Configure island Island 1');
     expect(configure).toHaveAttribute('title', 'Configure island');
-    expect(configure.querySelector('img')).toHaveAttribute('src', '/assets/Tools.png');
+    expect(configure.querySelector('img')).toHaveAttribute('src', '/assets/ui/settings.png');
     fireEvent.click(configure);
     expect(buttonWithLabel('Finish configuring island Island 1')).toHaveTextContent(/^✓$/);
     expect(island).not.toHaveClass('island-card--collapsed');

@@ -8,3 +8,6 @@ coverage/
 
 # served copies of docs/design pages
 public/design/
+
+# Local archive of source assets
+/public/assets/orig/

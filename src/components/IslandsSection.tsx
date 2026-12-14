@@ -231,7 +231,7 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transf
         title={`${editAction} island`}
         onClick={onToggleEdit}
       >
-        {editing ? <span aria-hidden="true">✓</span> : <img src="/assets/Tools.png" alt="" width="22" height="22" />}
+        {editing ? <span aria-hidden="true">✓</span> : <img src="/assets/ui/settings.png" alt="" width="22" height="22" />}
       </button>
       <button
         type="button"
