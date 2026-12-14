@@ -140,16 +140,26 @@ function buildSuggestions(
   return local.slice(0, 4);
 }
 
-function IslandPlaque({ island, index, editing, collapsed, operatingLoad, reorderControl, onToggleEdit, onToggleCollapse }: {
+function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transfers, reorderControl, onToggleEdit, onToggleCollapse }: {
   island: IslandState;
   index: number;
   editing: boolean;
   collapsed: boolean;
   operatingLoad: OperatingImpact | null;
+  transfers: ReadonlyMap<GoodId, TransferNeed>;
   reorderControl: ReactNode;
   onToggleEdit: () => void;
   onToggleCollapse: () => void;
 }) {
+  const trade = [...transfers.values()].flatMap(({ goodId, surpluses, deficits }) => {
+    if (STOCKPILE_GOODS.has(goodId) || surpluses.length === 0) return [];
+    const surplus = surpluses.find(({ islandId }) => islandId === island.id);
+    if (surplus) return [{ goodId, direction: 'Export', amount: surplus.amount }];
+    const deficit = deficits.find(({ islandId }) => islandId === island.id);
+    return deficit ? [{ goodId, direction: 'Import', amount: deficit.amount }] : [];
+  }).sort((left, right) => left.direction.localeCompare(right.direction)
+    || goodLabel(left.goodId).localeCompare(goodLabel(right.goodId)));
+
   return (
     <header className="island-card__plaque">
       {reorderControl}
@@ -214,6 +224,16 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, reorde
       >
         {collapsed ? 'Expand' : 'Collapse'}
       </button>
+      {trade.length > 0 && (
+        <ul className="island-card__plaque-trade" role="list" aria-label="Island trade balances">
+          {trade.map(({ goodId, direction, amount }) => (
+            <li key={goodId} className={direction === 'Export' ? 'balance--surplus' : 'balance--import'}>
+              <img src={`/assets/${BUILDINGS[goodId].image}`} alt="" width="20" height="20" />
+              <span>{direction} {goodLabel(goodId)} <strong>{direction === 'Export' ? '+' : '−'}{cell(amount)}</strong></span>
+            </li>
+          ))}
+        </ul>
+      )}
     </header>
   );
 }
@@ -815,6 +835,7 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
                 editing={configuring.has(island.id)}
                 collapsed={isCollapsed}
                 operatingLoad={operatingLoad}
+                transfers={transfers}
                 reorderControl={<details className="island-card__reorder">
                   <summary draggable data-island-drag-handle aria-label={`Move ${island.name}`} title="Drag to move or click for move options">⠿</summary>
                   <div>

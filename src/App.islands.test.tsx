@@ -486,6 +486,28 @@ describe('islands section', () => {
       .toHaveTextContent('available');
   });
 
+  test('collapsed island headers show trade balances for goods with a trading partner', async () => {
+    renderApp();
+    addIsland();
+    addBuilding(0, 'fishery');
+    addBuilding(0, 'smelter');
+    const supplier = within(byTestId('island-0'));
+    expect(supplier.queryByRole('list', { name: 'Island trade balances' })).toBeNull();
+
+    addIsland();
+    openConfiguration('Island 2');
+    fireEvent.click(buttonWithLabel('Eco Workers', byTestId('island-1')));
+    fireEvent.click(buttonWithLabel('Finish configuring island Island 2'));
+    await setIslandHouses(1, 'eco', '125');
+
+    const importer = within(byTestId('island-1'));
+    fireEvent.click(supplier.getByRole('button', { name: 'Collapse island Island 1' }));
+    fireEvent.click(importer.getByRole('button', { name: 'Collapse island Island 2' }));
+
+    expect(supplier.getByRole('list', { name: 'Island trade balances' }).textContent).toBe('Export Fish +1');
+    expect(importer.getByRole('list', { name: 'Island trade balances' }).textContent).toBe('Import Fish −4');
+  });
+
   test('deposit-gated material buildings appear only with the deposit configured', () => {
     renderApp();
     addIsland();

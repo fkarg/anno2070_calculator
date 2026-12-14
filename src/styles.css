@@ -953,6 +953,7 @@ main > footer a { color: #8fc9f6; }
 
 .island-card__plaque {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: .9rem;
   padding: .45rem .7rem;
@@ -999,6 +1000,24 @@ main > footer a { color: #8fc9f6; }
 .island-card__plaque-load { margin-left: auto; font-size: .82rem; white-space: nowrap; }
 
 .island-card__plaque > button { flex-shrink: 0; }
+
+.island-card__plaque-trade {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+  margin: -.45rem 0 0;
+  padding: .45rem 0 0;
+  list-style: none;
+  border-top: 1px solid var(--line-strong);
+  font-size: .82rem;
+}
+
+.island-card__plaque-trade li {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+}
 
 .island-card__ledger-group th {
   padding: .5rem 0 .1rem;
