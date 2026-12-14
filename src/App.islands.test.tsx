@@ -150,7 +150,7 @@ describe('islands section', () => {
     expect(island.querySelector('.island-card__operations')).not.toBeNull();
     const collapse = buttonWithLabel('Collapse island Island 1');
     expect(collapse).toHaveAttribute('title', 'Collapse island');
-    expect(collapse).toHaveTextContent(/^▴$/);
+    expect(collapse.querySelector('img')).toHaveAttribute('src', '/assets/ui/collapse.png');
     fireEvent.click(collapse);
 
     expect(island).toHaveClass('island-card--collapsed');
@@ -158,12 +158,12 @@ describe('islands section', () => {
     expect(island.querySelector('.island-card__faction-rows')).toBeNull();
     expect(byTestId('island-0-operating-load')).toBeInTheDocument();
 
-    expect(buttonWithLabel('Expand island Island 1')).toHaveTextContent(/^▾$/);
+    expect(buttonWithLabel('Expand island Island 1').querySelector('img')).toHaveAttribute('src', '/assets/ui/expand.png');
     const configure = buttonWithLabel('Configure island Island 1');
     expect(configure).toHaveAttribute('title', 'Configure island');
     expect(configure.querySelector('img')).toHaveAttribute('src', '/assets/ui/settings.png');
     fireEvent.click(configure);
-    expect(buttonWithLabel('Finish configuring island Island 1')).toHaveTextContent(/^✓$/);
+    expect(buttonWithLabel('Finish configuring island Island 1').querySelector('img')).toHaveAttribute('src', '/assets/ui/confirm.png');
     expect(island).not.toHaveClass('island-card--collapsed');
     expect(document.querySelector('[aria-label="Island 1 name"]')).not.toBeNull();
     expect(island.querySelector('.island-card__operations')).not.toBeNull();
@@ -323,6 +323,8 @@ describe('islands section', () => {
     openConfiguration('Island 1');
     fireEvent.click(buttonWithLabel('Tycoon Workers', byTestId('island-0')));
     fireEvent.click(buttonWithLabel('Island 1 open fertility slot: none'));
+    expect(within(byTestId('island-0-fertilities')).getByRole('img', { name: 'Open fertility slot' }))
+      .toHaveAttribute('src', '/assets/ui/open-fertility.png');
     fireEvent.click(buttonWithLabel('Finish configuring island Island 1'));
 
     // Twelve houses estimate 96 Workers. A partially occupied island can have fewer.

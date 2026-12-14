@@ -177,6 +177,9 @@ describe('saved calculator state', () => {
     renderApp();
     await setGrowthResidenceTarget('eco', '100');
     const games = openGames();
+    for (const [label, icon] of [['Save as…', 'save-profile'], ['Export game', 'export-game'], ['Import game', 'import-game']]) {
+      expect(games.getByRole('button', { name: label }).querySelector('img')).toHaveAttribute('src', `/assets/ui/${icon}.png`);
+    }
     const prompt = vi.spyOn(window, 'prompt').mockReturnValueOnce('Original').mockReturnValueOnce('original').mockReturnValueOnce('Imported');
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     try {

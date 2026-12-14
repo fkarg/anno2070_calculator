@@ -94,7 +94,10 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
             if (name !== null && window.confirm(`Save the current game as “${name}” and switch to that copy?`)) {
               switchGame(createGame(name, active.state), false);
             }
-          }}>Save as…</button>
+          }}>
+            <img src="/assets/ui/save-profile.png" alt="" width="18" height="18" />
+            Save as…
+          </button>
         </div>
         <div className="game-manager__actions">
           <label>
@@ -130,7 +133,10 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
           <button type="button" onClick={() => {
             setError('');
             setTransferText(exportGame(active));
-          }}>Export game</button>
+          }}>
+            <img src="/assets/ui/export-game.png" alt="" width="18" height="18" />
+            Export game
+          </button>
           <button type="button" disabled={!transferText.trim()} onClick={() => {
             setError('');
             const imported = importGame(transferText);
@@ -142,7 +148,10 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
             if (name !== null && window.confirm(`Import as “${name}” and switch to the new game?`)) {
               switchGame(createGame(name, imported.state), true);
             }
-          }}>Import game</button>
+          }}>
+            <img src="/assets/ui/import-game.png" alt="" width="18" height="18" />
+            Import game
+          </button>
         </div>
         {error && <p role="alert">{error}</p>}
       </div>

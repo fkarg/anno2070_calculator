@@ -192,7 +192,7 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transf
               <span key={kind} className="island-card__plaque-group">
                 {icons}
                 {island.fertilities.includes(OPEN_FERTILITY_SLOT) && (
-                  <span className="island-card__slot" title="Open fertility slot">?</span>
+                  <img src="/assets/ui/open-fertility.png" alt="Open fertility slot" title="Open fertility slot" width="22" height="22" />
                 )}
               </span>
             );
@@ -231,7 +231,7 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transf
         title={`${editAction} island`}
         onClick={onToggleEdit}
       >
-        {editing ? <span aria-hidden="true">✓</span> : <img src="/assets/ui/settings.png" alt="" width="22" height="22" />}
+        <img src={editing ? "/assets/ui/confirm.png" : "/assets/ui/settings.png"} alt="" width="22" height="22" />
       </button>
       <button
         type="button"
@@ -240,7 +240,7 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transf
         aria-expanded={!collapsed}
         onClick={onToggleCollapse}
       >
-        <span aria-hidden="true">{collapsed ? '▾' : '▴'}</span>
+        <img src={collapsed ? "/assets/ui/expand.png" : "/assets/ui/collapse.png"} alt="" width="18" height="18" />
       </button>
       {trade.length > 0 && (
         <ul className="island-card__plaque-trade" role="list" aria-label="Island trade balances">

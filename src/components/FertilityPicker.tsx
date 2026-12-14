@@ -38,13 +38,13 @@ export function FertilityPicker({ islandName, underwater, fertilities, onToggle 
           {!underwater && (
             <button
               type="button"
-              className={`fertility-picker__option fertility-picker__option--slot${slotOpen ? ' fertility-picker__option--present' : ''}`}
+              className={`fertility-picker__option${slotOpen ? ' fertility-picker__option--present' : ''}`}
               aria-pressed={slotOpen}
               aria-label={`${islandName} open fertility slot: ${slotOpen ? 'available' : 'none'}`}
               title="Open fertility slot: can be filled with any seed item"
               onClick={() => onToggle(OPEN_FERTILITY_SLOT)}
             >
-              ?
+              <img src="/assets/ui/open-fertility.png" alt="" width="28" height="28" />
             </button>
           )}
         </div>
