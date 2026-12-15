@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { act } from 'react';
+import { expect, test, vi } from 'vitest';
 
 import { HelpTip } from './HelpTip';
 
@@ -19,4 +20,24 @@ test('a help tip opens a note linking into the guide and closes on Escape or out
   fireEvent.click(button);
   fireEvent.pointerDown(screen.getByText('outside'));
   expect(screen.queryByRole('note')).toBeNull();
+});
+
+test('hovering shows the note; a click keeps it open after the pointer leaves', async () => {
+  vi.useFakeTimers();
+  render(<HelpTip topic="headroom" />);
+  const button = screen.getByRole('button', { name: 'Help: Headroom' });
+  const tip = button.parentElement!;
+
+  fireEvent.mouseEnter(tip);
+  expect(screen.getByRole('note')).toHaveTextContent('Headroom');
+  fireEvent.mouseLeave(tip);
+  act(() => { vi.advanceTimersByTime(200); });
+  expect(screen.queryByRole('note')).toBeNull();
+
+  fireEvent.mouseEnter(tip);
+  fireEvent.click(button);
+  fireEvent.mouseLeave(tip);
+  act(() => { vi.advanceTimersByTime(200); });
+  expect(screen.getByRole('note')).toBeInTheDocument();
+  vi.useRealTimers();
 });
