@@ -61,7 +61,7 @@ describe('production structure and impacts', () => {
   test('renders intrinsic connector prefixes and every alternative at full demand', async () => {
     renderApp();
     addIsland();
-    await setIslandHouses(0, 'eco', '100');
+    await setIslandHouses(0, 'eco', '100', true);
 
     const connector = (id: string) => productionRow(id)
       .querySelector<HTMLElement>('[data-testid="tree-connector"]')!.textContent;

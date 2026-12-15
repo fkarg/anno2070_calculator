@@ -132,6 +132,7 @@ describe('calculateIslandBalance', () => {
   test('recycling coverage reduces recyclable final demand by 15% above tier 0', () => {
     const island = createIsland('A');
     island.factions.eco.houses = { raw: '100', value: 100 };
+    island.factions.eco.maxTier = 4;
     const covered = {
       ...island,
       factions: { ...island.factions, eco: { ...island.factions.eco, recyclingCoverage: true } },

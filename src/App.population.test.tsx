@@ -47,7 +47,7 @@ describe('global per-faction bonuses', () => {
   test('living space toggled on the plan applies to island populations', async () => {
     renderApp();
     addIsland();
-    await setIslandHouses(0, 'eco', '100');
+    await setIslandHouses(0, 'eco', '100', true);
     expect(byTestId('overview-eco-actual-tier-2')).toHaveTextContent('725');
 
     fireEvent.click(input('overview-eco-living-space'));

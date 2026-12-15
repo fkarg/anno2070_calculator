@@ -53,7 +53,7 @@ test('shows faction-local current and future milestones without pretending a tar
 test('separates actual shortages from parallel faction growth steps', async () => {
   renderApp();
   addIsland();
-  await setIslandHouses(0, 'tech', '10');
+  await setIslandHouses(0, 'tech', '10', true);
   await setGrowthResidenceTarget('eco', '200');
   fireEvent.click(buttonWithLabel('Eco Engineers'));
 

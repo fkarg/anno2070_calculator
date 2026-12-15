@@ -32,8 +32,10 @@ export type IslandState = {
   productivity: Record<string, EditableNumber>;
 };
 
+// New islands start at the first tier (Workers, Lab Assistants) and ascend from there.
 const islandFaction = (faction: Faction): IslandFactionState => ({
   ...createFactionState(faction),
+  maxTier: 1,
   recyclingCoverage: false,
 });
 
@@ -93,7 +95,9 @@ export function islandProductivity(island: IslandState, buildingId: BuildingId):
   return entry === undefined ? 100 : entry.value;
 }
 
+// Underwater plateaus hold no residences.
 export function islandPopulation(island: IslandState, faction: Faction): number[] | null {
+  if (island.underwater) return new Array<number>(FACTION_CONFIGS[faction].tierLabels.length).fill(0);
   return effectivePopulation(faction, island.factions[faction]);
 }
 
@@ -123,7 +127,7 @@ export function sumIslandPopulations(islands: readonly IslandState[]): Record<Fa
 export function sumIslandHouses(islands: readonly IslandState[]): Record<Faction, number | null> {
   const sums: Record<Faction, number | null> = { eco: 0, tycoon: 0, tech: 0 };
   for (const island of islands) {
-    if (!island.settled) continue;
+    if (!island.settled || island.underwater) continue;
     for (const faction of ['eco', 'tycoon', 'tech'] as const) {
       const value = island.factions[faction].houses?.value ?? null;
       sums[faction] = sums[faction] === null || value === null ? null : sums[faction] + value;

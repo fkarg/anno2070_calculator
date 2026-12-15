@@ -198,7 +198,7 @@ describe('islands section', () => {
     renderApp();
     addIsland();
     // Houses are editable on the card without entering any mode.
-    await setIslandHouses(0, 'eco', '100');
+    await setIslandHouses(0, 'eco', '100', true);
     // Per-tier populations are reveal-edit minis on the card itself.
     expect(input('island-0-eco-population-0')).toHaveValue('160');
     expect(input('island-0-eco-population-2')).toHaveValue('725');
@@ -452,6 +452,43 @@ describe('islands section', () => {
     expect(addableBuildings(1)).toContain('electronicsRecycler');
     fireEvent.click(buttonWithLabel('Island 2 Rubble heap: present'));
     expect(addableBuildings(1)).not.toContain('electronicsRecycler');
+  });
+
+  test('the card ascends a faction once the gate is met and its current chains are built', async () => {
+    renderApp();
+    addIsland();
+    await setIslandHouses(0, 'eco', '10');
+    const ascend = () => buttonWithLabel('Ascend Island 1 Eco to Employees');
+    // New islands start with Workers only: 10 houses hold 80.
+    expect(ascend()).toHaveAttribute('aria-disabled', 'true');
+    expect(ascend()).toHaveAttribute('title', 'Needs 144 Workers overall (80 now)');
+
+    await setIslandHouses(0, 'eco', '20');
+    expect(ascend()).toHaveAttribute('title', 'Build these chains first: Fishery, Tea plantation');
+    fireEvent.click(ascend());
+    expect(document.querySelector('[aria-label="Lower Island 1 Eco to Workers"]')).toBeNull();
+
+    openConfiguration('Island 1');
+    fireEvent.click(buttonWithLabel('Island 1 Tea: not present'));
+    addBuilding(0, 'fishery');
+    addBuilding(0, 'teaPlantation');
+    expect(ascend()).toHaveAttribute('aria-disabled', 'false');
+    fireEvent.click(ascend());
+    expect(buttonWithLabel('Ascend Island 1 Eco to Engineers')).toBeInTheDocument();
+    fireEvent.click(buttonWithLabel('Lower Island 1 Eco to Workers'));
+    expect(ascend()).toBeInTheDocument();
+  });
+
+  test('underwater islands have no residents', async () => {
+    renderApp();
+    addIsland();
+    await setIslandHouses(0, 'eco', '10');
+    expect(document.querySelector('output[aria-label="Eco actual residences"]')).toHaveTextContent('10');
+    openConfiguration('Island 1');
+    fireEvent.click(flagCheckbox(0, 'underwater'));
+    expect(byTestId('island-0')).toHaveTextContent('Underwater plateaus hold no residences.');
+    expect(document.querySelector('[data-testid="island-0-summary-eco"]')).toBeNull();
+    expect(document.querySelector('output[aria-label="Eco actual residences"]')).toHaveTextContent('0');
   });
 
   test('underwater islands only offer underwater buildings', () => {

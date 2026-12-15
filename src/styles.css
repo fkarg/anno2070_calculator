@@ -1708,3 +1708,6 @@ main > footer a { color: #8fc9f6; }
 .producer-actions__others { align-self: center; padding: .2rem .55rem; font-size: .75rem; color: var(--text-muted); border-style: dashed; }
 .bottleneck-card__short-on { margin: .25rem 0 0; font-size: .82rem; color: var(--text-muted); }
 .bottleneck-card__short-on strong { color: var(--deficit); font-weight: 600; }
+.island-card__ascension { display: inline-flex; gap: .25rem; margin-left: auto; }
+.island-card__ascension button { padding: .15rem .45rem; font-size: .75rem; }
+.island-card__ascend[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }

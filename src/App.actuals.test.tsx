@@ -93,7 +93,7 @@ describe('actuals in the production view', () => {
     renderApp();
     addIsland();
     // Population creates plan demand for fish; no fisheries owned yet.
-    await setIslandHouses(0, 'eco', '100');
+    await setIslandHouses(0, 'eco', '100', true);
     const fish = byTestId('extras-ecoFish');
     expect(fish).toHaveTextContent('overall 4.18 short');
 
@@ -105,7 +105,7 @@ describe('actuals in the production view', () => {
   test('shows actual demand before a clearly distinct final Growth target', async () => {
     renderApp();
     addIsland();
-    await setIslandHouses(0, 'eco', '10');
+    await setIslandHouses(0, 'eco', '10', true);
     await setGrowthResidenceTarget('eco', '100');
 
     const extras = byTestId('extras-ecoFish');
@@ -124,7 +124,7 @@ describe('actuals in the production view', () => {
   test('keeps the chain target delta independent from owned empire capacity', async () => {
     renderApp();
     addIsland();
-    await setIslandHouses(0, 'eco', '10');
+    await setIslandHouses(0, 'eco', '10', true);
     await setGrowthResidenceTarget('eco', '100');
     addBuilding(0, 'fishery');
     await replaceInput(input('island-0-owned-fishery'), '1');
@@ -153,7 +153,7 @@ describe('actuals in the production view', () => {
   test('shows target surplus independently from the actual comparison', async () => {
     renderApp();
     addIsland();
-    await setIslandHouses(0, 'eco', '100');
+    await setIslandHouses(0, 'eco', '100', true);
     await setGrowthResidenceTarget('eco', '10');
     addBuilding(0, 'fishery');
     await replaceInput(input('island-0-owned-fishery'), '5');

@@ -5,6 +5,7 @@ import { calculatePopulation } from './population';
 import { calculateProduction, createDefaultProductivity } from './calculate-production';
 import { PRODUCTION_NODES } from './production-data';
 import { producedGood } from './goods';
+import { FACTION_CONFIGS } from '../model';
 import { createIsland, sumIslandPopulations } from '../island';
 import { BALANCE_EPSILON, calculateIslandBalance, transferNeeds } from './island-balance';
 
@@ -23,6 +24,7 @@ describe('island balance properties', () => {
       const island = createIsland('Mirror');
       for (const faction of ['eco', 'tycoon', 'tech'] as const) {
         island.factions[faction].houses = { raw: String(houses), value: houses };
+        island.factions[faction].maxTier = FACTION_CONFIGS[faction].tierLabels.length;
       }
       // Sum plan node requirements per building; skip non-canonical alternatives,
       // whose demand the canonical producer already covers at full requirement.

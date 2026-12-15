@@ -90,7 +90,8 @@ export async function replaceInput(input: HTMLElement, value: string): Promise<v
 
 // Fresh islands hide zero-resident faction rows; initial population entry
 // happens in the Configure panel. Card rows appear once houses exist.
-export async function setIslandHouses(islandIndex: number, faction: string, value: string): Promise<void> {
+// New islands start at the first tier; pass topTier to ascend the faction fully.
+export async function setIslandHouses(islandIndex: number, faction: string, value: string, topTier = false): Promise<void> {
   const card = byTestId(`island-${islandIndex}`);
   const configInput = () => document.getElementById(`island-${islandIndex}-config-${faction}-houses`);
   const toggle = () => requiredElement(
@@ -100,5 +101,9 @@ export async function setIslandHouses(islandIndex: number, faction: string, valu
   const wasOpen = configInput() !== null;
   if (!wasOpen) fireEvent.click(toggle());
   await replaceInput(requiredElement(configInput(), `config houses for ${faction}`), value);
+  if (topTier) {
+    const options = card.querySelectorAll<HTMLButtonElement>(`.tier-cap__option[aria-label^="${faction[0].toUpperCase()}${faction.slice(1)} "]`);
+    fireEvent.click(requiredElement(options[options.length - 1], `top tier button for ${faction}`));
+  }
   if (!wasOpen) fireEvent.click(toggle());
 }

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import fc from 'fast-check';
 
+import { FACTION_CONFIGS } from '../model';
 import { createIsland } from '../island';
 import { calculatePopulation } from './population';
 import { calculateProduction, createDefaultProductivity } from './calculate-production';
@@ -23,6 +24,7 @@ describe('supported population properties', () => {
       const island = createIsland('Mirror');
       for (const faction of ['eco', 'tycoon', 'tech'] as const) {
         island.factions[faction].houses = { raw: String(houses), value: houses };
+        island.factions[faction].maxTier = FACTION_CONFIGS[faction].tierLabels.length;
       }
       const owned: Record<string, number> = {};
       for (const node of PRODUCTION_NODES) {

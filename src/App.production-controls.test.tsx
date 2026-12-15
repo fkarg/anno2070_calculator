@@ -19,7 +19,7 @@ describe('production controls', () => {
   test('propagates a productivity edit immediately through a supply chain', async () => {
     renderApp();
     addIsland();
-    await setIslandHouses(0, 'eco', '100');
+    await setIslandHouses(0, 'eco', '100', true);
 
     expect(requiredBuildings('ecoHealthFood')).toHaveTextContent('2.33');
     expect(requiredBuildings('ecoVegetablesHealthFood')).toHaveTextContent('4.66');
@@ -33,7 +33,7 @@ describe('production controls', () => {
   test('keeps current Production demand separate from a larger Growth target', async () => {
     renderApp();
     addIsland();
-    await setIslandHouses(0, 'eco', '10');
+    await setIslandHouses(0, 'eco', '10', true);
     await setGrowthResidenceTarget('eco', '100');
 
     expect(requiredBuildings('ecoFish')).toHaveTextContent('0.42');

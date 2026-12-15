@@ -18,12 +18,15 @@ import {
   transferNeeds,
   type GoodBalance,
   type IslandBalances,
+  type UnlockPopulations,
   type TransferNeed,
 } from '../calculations/island-balance';
 import { goodLabel } from '../calculations/good-labels';
 import type { IgnoredDemandSource } from '../calculations/demand-policy';
 import { CONSUMERS, CONSUMPTION, FUEL_CONSUMPTION, GOODS, STOCKPILE_GOODS, producedGood, type GoodId } from '../calculations/goods';
 import { islandOperatingImpact } from '../calculations/operating-impact';
+import { ascensionGate } from '../calculations/progression';
+import { calculateSupportedPopulation } from '../calculations/supported-population';
 import type { Faction } from '../calculations/population';
 import { formatRequirement } from '../calculations/production';
 import { PRODUCTION_NODES } from '../calculations/production-data';
@@ -295,14 +298,36 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transf
   );
 }
 
-function FactionSummaryRow({ island, faction, idPrefix, onChange }: {
+type AscensionContext = Readonly<{
+  populations: UnlockPopulations;
+  // Goods residents need that no island makes yet.
+  unbuilt: ReadonlySet<GoodId>;
+}>;
+
+// Why the faction cannot ascend on this island yet, or null when it can.
+function ascensionBlock(faction: Faction, tier: number, context: AscensionContext): string | null {
+  const config = FACTION_CONFIGS[faction];
+  const gate = ascensionGate(faction, tier + 1);
+  const have = context.populations[faction]?.[tier - 1] ?? 0;
+  if (gate !== null && have < gate.required) {
+    return `Needs ${gate.required.toLocaleString('en-US')} ${config.tierLabels[tier - 1]} overall (${have.toLocaleString('en-US')} now)`;
+  }
+  const missing = [...context.unbuilt].filter((goodId) => GOODS.get(goodId)!.finalDemands
+    .some((demand) => demand.faction === faction && demand.satisfaction[tier - 1] > 0));
+  return missing.length === 0 ? null : `Build these chains first: ${missing.map((goodId) => BUILDINGS[goodId].label).join(', ')}`;
+}
+
+function FactionSummaryRow({ island, faction, idPrefix, ascension, onChange }: {
   island: IslandState;
   faction: Faction;
   idPrefix: string;
+  ascension: AscensionContext;
   onChange: IslandChange;
 }) {
   const config = FACTION_CONFIGS[faction];
   const state = island.factions[faction];
+  const nextTier = state.maxTier < config.tierLabels.length ? config.tierLabels[state.maxTier] : null;
+  const blocked = nextTier === null ? null : ascensionBlock(faction, state.maxTier, ascension);
   const houses = resolveHouses(state, 0);
   const population = islandPopulation(island, faction);
   const updateFactionState = (updateState: (current: typeof state) => typeof state) =>
@@ -368,6 +393,24 @@ function FactionSummaryRow({ island, faction, idPrefix, onChange }: {
             </span>
           );
         })}
+      </span>
+      <span className="island-card__ascension">
+        {state.maxTier > 1 && <button
+          type="button"
+          aria-label={`Lower ${island.name} ${config.label} to ${config.tierLabels[state.maxTier - 2]}`}
+          title={`Back to ${config.tierLabels[state.maxTier - 2]}`}
+          onClick={() => updateFactionState((current) => ({ ...current, maxTier: current.maxTier - 1 }))}
+        >▼</button>}
+        {nextTier !== null && <button
+          type="button"
+          className="island-card__ascend"
+          aria-label={`Ascend ${island.name} ${config.label} to ${nextTier}`}
+          aria-disabled={blocked !== null}
+          title={blocked ?? `Raise the highest tier to ${nextTier}`}
+          onClick={() => {
+            if (blocked === null) updateFactionState((current) => ({ ...current, maxTier: current.maxTier + 1 }));
+          }}
+        >▲ {nextTier}</button>}
       </span>
     </li>
   );
@@ -782,7 +825,9 @@ function IslandConfiguration({ island, index, idPrefix, onChange, onRemove }: {
         }))}
       />
 
-      <div className="island-card__factions">
+      {island.underwater
+        ? <p className="island-card__ledger-empty">Underwater plateaus hold no residences.</p>
+        : <div className="island-card__factions">
         {FACTIONS.map((faction) => (
           <div key={faction} className="island-card__faction">
             <PopulationFaction
@@ -817,7 +862,7 @@ function IslandConfiguration({ island, index, idPrefix, onChange, onRemove }: {
             </label>
           </div>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }
@@ -841,6 +886,12 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
   const unlockPopulations = sumIslandPopulations(islands);
   const availableBuildings = estimatedAvailableBuildings(unlockPopulations);
   const utilization = empireUtilization(islands, ignoredDemands);
+  const ascension: AscensionContext = {
+    populations: unlockPopulations,
+    unbuilt: new Set(calculateSupportedPopulation(islands, ignoredDemands).constraints
+      .filter((constraint) => constraint.nominalCapacity === 0)
+      .map((constraint) => constraint.goodId)),
+  };
   const islandBalances = new Map(islands.map((island) =>
     [island.id, calculateIslandBalance(island, unlockPopulations, ignoredDemands, utilization)]));
   const transfers = new Map(transferNeeds(islands, ignoredDemands).map((need) => [need.goodId, need]));
@@ -958,6 +1009,7 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
               {!isCollapsed && (() => {
                 // Zero-resident factions are hidden on the card; the Configure
                 // panel keeps all three for initial entry.
+                if (island.underwater) return null;
                 const populated = FACTIONS.filter((faction) => {
                   const houses = island.factions[faction].houses;
                   return houses === null || houses.value === null || houses.value > 0;
@@ -972,6 +1024,7 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
                           island={island}
                           faction={faction}
                           idPrefix={idPrefix}
+                          ascension={ascension}
                           onChange={onChange}
                         />
                       ))}
