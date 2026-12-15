@@ -38,7 +38,7 @@ describe('actuals in the production view', () => {
     // own and capacity merge into one cell; the arrow only appears when they differ.
     expect(extras).toHaveTextContent('own 2');
     expect(extras).not.toHaveTextContent('→');
-    expect(extras.querySelector('.balance--surplus')).toHaveTextContent('empire over 2');
+    expect(extras.querySelector('.balance--surplus')).toHaveTextContent('empire 2 spare');
     expect(extras.querySelector('.production-node__mini--target')).toBeNull();
   });
 
@@ -61,7 +61,7 @@ describe('actuals in the production view', () => {
     expect(extras.querySelector('.production-node__owned-producers'))
       .toHaveTextContent('own 2 recyclers');
     expect(extras.querySelector('.production-node__owned-capacity'))
-      .toHaveTextContent('capacity 3');
+      .toHaveTextContent('makes 3');
   });
 
   test('breaks mixed producer inventory out before showing canonical capacity', async () => {
@@ -86,7 +86,7 @@ describe('actuals in the production view', () => {
     expect(extras.querySelector('.production-node__owned-producers'))
       .toHaveTextContent('own 2 chips + 1 recycler');
     expect(extras.querySelector('.production-node__owned-capacity'))
-      .toHaveTextContent('capacity 3.5');
+      .toHaveTextContent('makes 3.5');
   });
 
   test('the build gap reports current full demand, not a Growth target', async () => {
@@ -95,11 +95,11 @@ describe('actuals in the production view', () => {
     // Population creates plan demand for fish; no fisheries owned yet.
     await setIslandHouses(0, 'eco', '100');
     const fish = byTestId('extras-ecoFish');
-    expect(fish).toHaveTextContent('empire build 4.18');
+    expect(fish).toHaveTextContent('empire 4.18 short');
 
     addBuilding(0, 'fishery');
     await replaceInput(input('island-0-owned-fishery'), '5');
-    expect(byTestId('extras-ecoFish')).toHaveTextContent('empire over 0.83');
+    expect(byTestId('extras-ecoFish')).toHaveTextContent('empire 0.83 spare');
   });
 
   test('shows actual demand before a clearly distinct final Growth target', async () => {
@@ -111,7 +111,7 @@ describe('actuals in the production view', () => {
     const extras = byTestId('extras-ecoFish');
     const actual = extras.querySelector('.production-node__mini--actual')!;
     const target = extras.querySelector('.production-node__mini--target')!;
-    expect(actual).toHaveTextContent('empire build 0.42');
+    expect(actual).toHaveTextContent('empire 0.42 short');
     expect(target).toHaveTextContent('target +3.77');
     expect(target).toHaveClass('balance--shortfall');
     expect([...extras.children].indexOf(actual)).toBeLessThan([...extras.children].indexOf(target));
@@ -131,7 +131,7 @@ describe('actuals in the production view', () => {
 
     const extras = byTestId('extras-ecoFish');
     expect(extras.querySelector('.production-node__mini--actual'))
-      .toHaveTextContent('empire over 0.59');
+      .toHaveTextContent('empire 0.59 spare');
     expect(extras.querySelector('.production-node__mini--target'))
       .toHaveTextContent('target +3.77');
   });
@@ -160,7 +160,7 @@ describe('actuals in the production view', () => {
 
     const extras = byTestId('extras-ecoFish');
     expect(extras.querySelector('.production-node__mini--actual'))
-      .toHaveTextContent('empire over 0.83');
+      .toHaveTextContent('empire 0.83 spare');
     expect(extras.querySelector('.production-node__mini--target'))
       .toHaveTextContent('target −3.77');
     expect(extras.querySelector('.production-node__mini--target'))
@@ -200,8 +200,8 @@ describe('actuals in the production view', () => {
     await setIslandHouses(1, 'eco', '500');
 
     const fish = byTestId('transfer-fishery');
-    expect(fish).toHaveTextContent('surplus Island 1 (+2)');
-    expect(fish).toHaveTextContent('deficit Island 2');
+    expect(fish).toHaveTextContent('spare Island 1 (+2)');
+    expect(fish).toHaveTextContent('short Island 2');
     expect(fish.classList.contains('transfer-need--empire-shortfall')).toBe(true);
 
     await replaceInput(input('island-0-owned-fishery'), '200');

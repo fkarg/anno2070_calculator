@@ -204,7 +204,7 @@ function ProductionFaction({
                     summary: `own ${ownedProducers.map((producer) => (
                       compactProducerCount(producer.buildingId, goodId, producer.count)
                     )).join(' + ')}`,
-                    capacity: `capacity ${capacity === null ? '—' : formatRequirement(capacity)}`,
+                    capacity: `makes ${capacity === null ? '—' : formatRequirement(capacity)}`,
                     title: ownedProducers.map((producer) => (
                       `${BUILDINGS[producer.buildingId].label} ×${producer.count ?? '—'}`
                     )).join(' + '),
@@ -327,18 +327,18 @@ function ProductionFaction({
                                 ? (
                                   <span
                                     className="production-node__mini production-node__mini--actual balance--shortfall"
-                                    aria-label={`${building.label} empire capacity still to build for full demand`}
+                                    aria-label={`${building.label} short empire-wide`}
                                   >
-                                    empire build {formatRequirement(buildGap)}
+                                    empire {formatRequirement(buildGap)} short
                                   </span>
                                 )
                                 : (
                                   <span
                                     className="production-node__mini production-node__mini--actual balance--surplus"
-                                    aria-label={`${building.label} empire full demand covered`}
+                                    aria-label={`${building.label} covered empire-wide`}
                                   >
                                     {buildGap < -BALANCE_EPSILON
-                                      ? `empire over ${formatRequirement(-buildGap)}`
+                                      ? `empire ${formatRequirement(-buildGap)} spare`
                                       : 'empire ✓'}
                                   </span>
                                 )}
@@ -457,13 +457,13 @@ export function ProductionSection(props: ProductionSectionProps) {
                     <img src={`/assets/${BUILDINGS[need.goodId].image}`} alt="" width="24" height="24" />
                     <span className="transfer-need__label">{BUILDINGS[need.goodId].label}:</span>
                     <span>
-                      {need.surpluses.length > 0 ? `surplus ${describe(need.surpluses, '+')}` : 'no surplus anywhere'}
+                      {need.surpluses.length > 0 ? `spare ${describe(need.surpluses, '+')}` : 'nothing spare anywhere'}
                       {' → '}
-                      deficit {describe(need.deficits, '−')}
+                      short {describe(need.deficits, '−')}
                     </span>
                     {empireShortfall && (
                       <strong className="transfer-need__net">
-                        empire-wide shortfall{need.empireNet === null ? '' : ` (${formatRequirement(need.empireNet)})`}
+                        {need.empireNet === null ? 'short empire-wide' : `${formatRequirement(-need.empireNet)} short empire-wide`}
                       </strong>
                     )}
                   </li>

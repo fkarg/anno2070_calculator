@@ -19,10 +19,10 @@ describe('Coverage card models', () => {
 
     expect(card.actionGoodId).not.toBe(card.goodId);
     expect(card.outcome).toContain('starved');
-    expect(card.title).toMatch(/^Health food factory · [\d.]+ missing for full supply$/);
+    expect(card.title).toMatch(/^Health food factory · [\d.]+ short$/);
   });
 
-  test('current cards state an amount missing or spare, like milestone cards', () => {
+  test('current cards state an amount short or spare, like milestone cards', () => {
     const island = createIsland('Supply');
     island.factions.eco.houses = editable(10);
     island.factions.eco.maxTier = 1;
@@ -51,7 +51,7 @@ describe('Coverage card models', () => {
     expect(copper.breadcrumb.at(0)).toBe('Copper mine');
     expect(copper.breadcrumb.at(-1)).toMatch(/Tech: \+.* planned/);
     expect(copper.why.some((reason) => reason.kind === 'changed')).toBe(true);
-    expect(copper.title).toMatch(/ missing for full supply$/);
+    expect(copper.title).toMatch(/ short$/);
     expect(copper.outcome).toBeUndefined();
   });
 

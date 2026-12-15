@@ -93,24 +93,25 @@ export function currentCoverageView(
     // Same form as milestone cards: an amount missing (or spare), not a multiple.
     const missing = constraint.finalDemand - available;
     const covered = `${Math.round(constraint.scale * 100)}% covered`;
+    const needed = `${formatRequirement(available)} of ${formatRequirement(constraint.finalDemand)} needed (${covered})`;
     return {
       id: `demand-${constraint.goodId}`,
       goodId: constraint.goodId,
       actionGoodId,
       title: missing > EPSILON
-        ? `${buildingLabel(constraint.goodId)} · ${formatRequirement(missing)} missing for full supply`
+        ? `${buildingLabel(constraint.goodId)} · ${formatRequirement(missing)} short`
         : `${buildingLabel(constraint.goodId)} · ${formatRequirement(-missing)} spare`,
       requirement: starved
-        ? `${formatRequirement(available)} available vs ${formatRequirement(constraint.finalDemand)} current full demand (${covered}) — ${formatRequirement(constraint.nominalCapacity)} nominal capacity is starved because ${buildingLabel(actionGoodId)} covers ${formatRequirement(starved.supply)} of ${formatRequirement(starved.demand)} input demand`
-        : `${formatRequirement(available)} available vs ${formatRequirement(constraint.finalDemand)} current full demand (${covered})`,
+        ? `${needed} — owned buildings could make ${formatRequirement(constraint.nominalCapacity)}, but are starved: ${buildingLabel(actionGoodId)} supplies ${formatRequirement(starved.supply)} of the ${formatRequirement(starved.demand)} they need`
+        : needed,
       breadcrumb: chain ? chainPathLabels(chain).reverse().concat('current population') : [],
       outcome: starved
         ? `Adding ${buildingLabel(actionGoodId)} feeds this starved chain.`
         : constraint.goodId === support.limitingGood && support.scaleAfterNextBuilding !== null
-          ? `Covering this adds built-chain supply room up to ×${formatRequirement(support.scaleAfterNextBuilding)}.`
+          ? `Covering this lifts headroom to ${Math.round(support.scaleAfterNextBuilding * 100)}% of the current population.`
           : successor
-            ? `Covering this moves the built-chain limit to ${buildingLabel(successor.goodId)}.`
-            : 'Covering this adds built-chain supply room for the current population.',
+            ? `Covering this moves the headroom limit to ${buildingLabel(successor.goodId)}.`
+            : 'Covering this adds headroom for the current population.',
       why: baselineGap?.chains.map((item) => ({
         label: reasonLabel(item),
         amount: item.required,
@@ -129,8 +130,8 @@ export function milestoneCoverageCards(milestone: GrowthMilestone): CoverageCard
       id: `${milestone.id}-${gap.goodId}`,
       goodId: gap.goodId,
       actionGoodId: gap.goodId,
-      title: `${buildingLabel(gap.goodId)} · ${formatRequirement(gap.remaining)} missing for full supply`,
-      requirement: `${formatRequirement(gap.capacity)} actual effective capacity vs ${formatRequirement(gap.required)} full demand at this milestone`,
+      title: `${buildingLabel(gap.goodId)} · ${formatRequirement(gap.remaining)} short`,
+      requirement: `${formatRequirement(gap.capacity)} made of ${formatRequirement(gap.required)} needed at this milestone`,
       breadcrumb: chain
         ? chainPathLabels(chain).reverse().concat(milestoneEndpoint(milestone))
         : [],

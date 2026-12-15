@@ -79,7 +79,7 @@ function MilestoneDetails(props: MilestoneDetailsProps) {
             <h5 className="growth-milestone__group-title">Changed in this step</h5>
             {changed.map((gap) => card(
               gap,
-              `New demand sources add +${formatRequirement(growthGapIntroducedAmount(gap))} required capacity`,
+              `New demand sources add +${formatRequirement(growthGapIntroducedAmount(gap))} needed`,
             ))}
           </section>}
           {carried.length > 0 && <details className="growth-milestone__carried">
@@ -176,7 +176,7 @@ export function GrowthMilestones({ planning, islands, engineerHousingCapacity, o
       key={faction}
       testId={`growth-baseline-${faction}`}
       title={`Complete current ${FACTION_CONFIGS[faction].label} ${FACTION_CONFIGS[faction].tierLabels[tier - 1]}`}
-      summary={gaps.length === 0 ? 'covered' : `${gaps.length} capacity gaps`}
+      summary={gaps.length === 0 ? 'covered' : `${gaps.length} short`}
       gaps={gaps}
       carriedSubtitle={`Required by current ${FACTION_CONFIGS[faction].label} population`}
       baseline

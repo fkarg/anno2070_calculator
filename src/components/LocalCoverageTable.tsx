@@ -24,8 +24,8 @@ function cell(value: number | null | undefined): string {
 const GROUPS = {
   short: 'Short',
   imported: 'Imported',
-  surplus: 'Surplus',
-  covered: 'Covered locally',
+  surplus: 'Spare',
+  covered: 'Covered',
   stockpile: 'Stockpile',
 } as const;
 type Group = keyof typeof GROUPS;
@@ -164,7 +164,7 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
                 </th>
                 {group === 'short' && valid && <td className="island-card__coverage-balance balance--shortfall">
                   <strong>{formatRequirement(-missing)}</strong>
-                  <small className="island-card__coverage-missing">missing</small>
+                  <small className="island-card__coverage-missing">short</small>
                 </td>}
                 {(group !== 'short' || !valid) && <td className={`island-card__coverage-balance ${
                   group === 'stockpile' || !valid ? ''
@@ -177,8 +177,7 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
                   <span className={group === 'short' ? 'balance--shortfall' : imported > 0 ? 'balance--import' : 'balance--surplus'}>
                     {group === 'stockpile' ? 'stockpile'
                       : !valid ? '—'
-                        : ratio === null ? (row.exported ? 'export' : 'available')
-                          : group === 'imported' ? '100% via imports'
+                        : ratio === null ? (row.exported ? 'exported' : 'spare')
                             : `${percent(ratio, group === 'short')}%${ratio > 1 ? ' +' : ''}`}
                   </span>
                 </td>

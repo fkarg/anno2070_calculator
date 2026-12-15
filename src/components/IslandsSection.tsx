@@ -142,7 +142,7 @@ function buildSuggestions(
     const localBalance = islandBalances.get(island.id)?.[goodId]?.balance;
     if (typeof localBalance === 'number' && localBalance < -BALANCE_EPSILON && localProducer !== undefined
       && (runningHere !== undefined || !runningAnywhere || !CONSUMPTION.has(localProducer))) {
-      return [{ buildingId: localProducer, shortfall: -localBalance, reason: `current full demand ${formatRequirement(-localBalance)} short` }];
+      return [{ buildingId: localProducer, shortfall: -localBalance, reason: `${formatRequirement(-localBalance)} short` }];
     }
     if (runningHere === undefined) return [];
     const empireBalance = empire[goodId]?.balance;
@@ -150,7 +150,7 @@ function buildSuggestions(
     return [{
       buildingId: runningHere,
       shortfall: shortfall ?? 0,
-      reason: `current full demand ${shortfall === null ? '' : `${formatRequirement(shortfall)} `}short empire-wide`,
+      reason: `${shortfall === null ? '' : `${formatRequirement(shortfall)} `}short empire-wide`,
     }];
   })
     .sort((left, right) => right.shortfall - left.shortfall)
@@ -868,7 +868,7 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
         <div>
           <h2>Islands (actuals)</h2>
         </div>
-        <p>Record what you actually own and compare it with current full demand</p>
+        <p>Record what you actually own and compare it with what is needed</p>
         <div>
           <button
             type="button"

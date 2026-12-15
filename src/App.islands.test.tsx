@@ -281,7 +281,7 @@ describe('islands section', () => {
 
     fireEvent.click(island.getByRole('button', { name: 'Show chain for Flavor lab' }));
     const chain = within(byTestId('island-0-chain-flavorLab'));
-    expect(chain.getByText('Local capacity 1 · demand 0')).toBeInTheDocument();
+    expect(chain.getByText('1 made · 0 needed here')).toBeInTheDocument();
     expect(chain.getByText('Food supply factory').querySelector('img'))
       .toHaveAttribute('src', expect.stringContaining('/assets/'));
     expect(chain.getByText('Meat')).toBeInTheDocument();
@@ -294,7 +294,7 @@ describe('islands section', () => {
     expect(input('island-0-owned-foodSupplyFactory')).toHaveValue('1');
     // Nobody eats convenience food yet, so the factory idles and draws nothing.
     const flavorHeading = byTestId('island-0-chain-flavorLab').querySelector('p.island-chain__consumer-heading');
-    expect(flavorHeading).toHaveTextContent('Local capacity 1 · demand 0');
+    expect(flavorHeading).toHaveTextContent('1 made · 0 needed here');
     fireEvent.click(chain.getByRole('button', { name: 'Add one Meat factory on Island 1' }));
     expect(input('island-0-owned-meatFactory')).toHaveValue('1');
 
@@ -302,9 +302,9 @@ describe('islands section', () => {
     openConfiguration('Island 2');
     fireEvent.click(buttonWithLabel('Tycoon Employees', byTestId('island-1')));
     await setIslandHouses(1, 'tycoon', '30');
-    expect(chain.getByText('Empire demand 0.63')).toBeInTheDocument();
+    expect(chain.getByText('0.63 needed empire-wide')).toBeInTheDocument();
     // The factory now runs at 63% and draws flavors to match.
-    expect(flavorHeading).toHaveTextContent('Local capacity 1 · demand 0.63');
+    expect(flavorHeading).toHaveTextContent('1 made · 0.63 needed here');
   });
 
   test('build-next suggestions add a buildable producer for the biggest deficit', async () => {
@@ -314,7 +314,7 @@ describe('islands section', () => {
 
     const suggestions = byTestId('island-0-suggestions');
     expect(suggestions).toHaveTextContent('Build next:');
-    expect(suggestions).toHaveTextContent('current full demand');
+    expect(suggestions).toHaveTextContent(/[0-9.]+ short/);
     expect(suggestions).not.toHaveTextContent('plan');
     expect(byTestId('island-0').querySelector('th[title="Empire-wide plan requirement"]')).toBeNull();
     fireEvent.click(buttonWithLabel('Build one Fishery on Island 1', suggestions));
@@ -613,7 +613,7 @@ describe('islands section', () => {
     addBuilding(1, 'fishery');
 
     expect(byTestId('island-0-balance-fishery').querySelector('.island-card__coverage-result'))
-      .toHaveTextContent('available');
+      .toHaveTextContent('spare');
   });
 
   test('collapsed island headers show trade balances for goods with a trading partner', async () => {
@@ -681,7 +681,7 @@ describe('islands section', () => {
 
     const card = byTestId('island-0');
     const groups = () => [...card.querySelectorAll('.island-card__coverage-group')].map((row) => row.textContent);
-    expect(groups()).toEqual(['Short', 'Surplus', 'Stockpile']);
+    expect(groups()).toEqual(['Short', 'Spare', 'Stockpile']);
     expect(byTestId('island-0-coverage-group-surplus').nextElementSibling)
       .toBe(byTestId('island-0-balance-fishery'));
 
@@ -689,7 +689,7 @@ describe('islands section', () => {
     const shortFilter = filters.getByRole('button', { name: /^Short \d+$/ });
     fireEvent.click(shortFilter);
     expect(shortFilter).toHaveAttribute('aria-pressed', 'false');
-    expect(groups()).toEqual(['Surplus', 'Stockpile']);
+    expect(groups()).toEqual(['Spare', 'Stockpile']);
     expect(card.querySelector('[data-testid="island-0-balance-teaPlantation"]')).toBeNull();
     fireEvent.click(shortFilter);
     expect(byTestId('island-0-balance-teaPlantation')).toBeInTheDocument();
@@ -729,10 +729,10 @@ describe('islands section', () => {
     const row = () => byTestId('island-1-balance-fishery');
     const cell = () => row().querySelector('.island-card__coverage-cell')!;
     expect(within(byTestId('island-1')).getByRole('columnheader', { name: 'Local balance' })).toBeInTheDocument();
-    // Short rows lead with what is still missing after imports, then the need.
+    // Short rows lead with what is still short after imports, then the need.
     const balance = () => row().querySelector('.island-card__coverage-balance')!;
     expect(row().querySelector('th small')).toHaveTextContent(/^1\.2 imported · 4 needed$/);
-    expect(balance()).toHaveTextContent(/^-2\.8missing$/);
+    expect(balance()).toHaveTextContent(/^-2\.8short$/);
     expect(cell()).toHaveTextContent(/^30%$/);
     expect(cell().querySelector('.coverage-bar__fill--import')).toHaveStyle({ width: '30%' });
     // The header names the same split.
@@ -742,16 +742,16 @@ describe('islands section', () => {
     // Genuinely short empire-wide: a fishery has no chain to join, so the
     // importer gets a local shortcut next to the producing island's one.
     expect(buttonWithLabel('Build one Fishery on Island 2', byTestId('island-1-suggestions')))
-      .toHaveTextContent('current full demand 4 short');
+      .toHaveTextContent('4 short');
     const producerSuggestions = byTestId('island-0-suggestions');
     expect(producerSuggestions).toHaveTextContent('+1 Fishery');
-    expect(producerSuggestions).toHaveTextContent('current full demand 2.8 short empire-wide');
+    expect(producerSuggestions).toHaveTextContent('2.8 short empire-wide');
     fireEvent.click(buttonWithLabel('Build one Fishery on Island 1', producerSuggestions));
     expect(input('island-0-owned-fishery')).toHaveValue('3');
 
     // Fully covered empire-wide, with the local deficit still visible.
     await replaceInput(input('island-0-owned-fishery'), '5');
-    expect(cell()).toHaveTextContent('100% via imports');
+    expect(cell()).toHaveTextContent(/^100%$/);
     expect(cell().querySelector('.coverage-bar__fill--import')).toHaveStyle({ width: '100%' });
     const balanceCell = byTestId('island-1-balance-fishery')
       .querySelector('.island-card__coverage-balance')!;
@@ -770,7 +770,7 @@ describe('islands section', () => {
     for (const index of [1, 2]) {
       const fish = byTestId(`island-${index}-balance-fishery`);
       const coverage = fish.querySelector('.island-card__coverage-cell')!;
-      expect(fish.querySelector('.island-card__coverage-balance')).toHaveTextContent(/^-1\.9missing$/);
+      expect(fish.querySelector('.island-card__coverage-balance')).toHaveTextContent(/^-1\.9short$/);
       expect(coverage).toHaveTextContent(/^52%$/);
       expect(coverage.querySelector('.coverage-bar__fill--import')).toHaveStyle({ width: '52%' });
     }

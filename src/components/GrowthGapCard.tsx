@@ -29,7 +29,7 @@ export function GrowthGapCard({ gap, islands, subtitle, testId, onApplyBuilding,
       <div><h4>{BUILDINGS[gap.goodId].label}</h4><small>{subtitle}</small></div>
       <dl>
         <div><dt>Required</dt><dd>{formatRequirement(gap.required)}</dd></div>
-        <div><dt>Actual effective capacity</dt><dd data-testid="growth-gap-capacity">{formatRequirement(gap.capacity)}</dd></div>
+        <div><dt>Made now</dt><dd data-testid="growth-gap-capacity">{formatRequirement(gap.capacity)}</dd></div>
         <div><dt>Remaining</dt><dd data-testid="growth-gap-remaining">{formatRequirement(gap.remaining)}</dd></div>
       </dl>
     </header>

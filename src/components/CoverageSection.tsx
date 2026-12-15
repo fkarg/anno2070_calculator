@@ -222,7 +222,7 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
 
       {effectiveSelection === 'current' && headroom.length > 0 && (
         <div className="coverage-section__headroom-wrap">
-          <strong>Built-chain supply room</strong>
+          <strong>Headroom</strong>
         <ul className="coverage-section__headroom" data-testid="coverage-headroom">
           {headroom.map((row) => (
             <li key={row.faction} className={`coverage-headroom coverage-headroom--${row.faction}`}>
@@ -241,7 +241,7 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
                   <span>
                     no headroom —{' '}
                     <img src={`/assets/${BUILDINGS[row.limitingGood].image}`} alt="" width="16" height="16" />{' '}
-                    {canonicalProducerLabel(row.limitingGood)} is exhausted
+                    {canonicalProducerLabel(row.limitingGood)} has nothing spare
                   </span>
                 )}
             </li>
@@ -279,7 +279,7 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
           {unbuilt.map((constraint) => (
             <div key={constraint.goodId} className="coverage-section__unbuilt-chip">
               <img src={`/assets/${BUILDINGS[constraint.goodId].image}`} alt="" width="18" height="18" />
-              <span>{canonicalProducerLabel(constraint.goodId)} ({formatRequirement(constraint.finalDemand + constraint.intermediateDemand)} current full demand)</span>
+              <span>{canonicalProducerLabel(constraint.goodId)} ({formatRequirement(constraint.finalDemand + constraint.intermediateDemand)} needed)</span>
               <DemandSourceActions sources={activeSources(constraint.goodId, populations, ignoredDemands)} onIgnore={onIgnoreDemand} />
             </div>
           ))}

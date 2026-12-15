@@ -21,12 +21,12 @@ export function IslandChainDetails({ island, buildingId, balances, empire, avail
   const consumers = output === null ? [] : CONSUMERS.get(output) ?? [];
   const amount = (value: number | null | undefined) => value === null ? '—' : formatRequirement(value ?? 0);
   const localSupply = (goodId: GoodId) => (
-    <small>Local capacity {amount(balances[goodId]?.capacity)} · demand {amount(balances[goodId]?.demand)}</small>
+    <small>{amount(balances[goodId]?.capacity)} made · {amount(balances[goodId]?.demand)} needed here</small>
   );
   const empireDemand = (goodId: GoodId) => {
     const demand = empire[goodId] === undefined ? 0 : empire[goodId].demand;
     const localDemand = balances[goodId] === undefined ? 0 : balances[goodId].demand;
-    return demand !== localDemand && <small>Empire demand {amount(demand)}</small>;
+    return demand !== localDemand && <small>{amount(demand)} needed empire-wide</small>;
   };
 
   const addAction = (id: BuildingId, showName = true) => {

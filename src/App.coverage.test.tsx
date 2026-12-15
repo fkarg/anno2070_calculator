@@ -112,7 +112,7 @@ describe('coverage and bottlenecks', () => {
       .toHaveClass('coverage-context-tab--active');
     expect(byTestId('coverage-scenario-summary')).toHaveTextContent('Lab Assistant unlocks Fishery');
     expect(document.querySelector('.bottleneck-card__breadcrumb')).toHaveTextContent('→');
-    expect(document.querySelector('.bottleneck-card__requirement')).toHaveTextContent('full demand at this milestone');
+    expect(document.querySelector('.bottleneck-card__requirement')).toHaveTextContent('needed at this milestone');
     expect(document.querySelector('.bottleneck-card__outcome')).not.toBeInTheDocument();
     expect(document.querySelector('.producer-actions--compact')).toBeInTheDocument();
     expect(document.querySelector('.bottleneck-card details summary')).toHaveTextContent('Why required?');
