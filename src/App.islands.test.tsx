@@ -282,7 +282,8 @@ describe('islands section', () => {
     fireEvent.click(island.getByRole('button', { name: 'Show chain for Flavor lab' }));
     const chain = within(byTestId('island-0-chain-flavorLab'));
     expect(chain.getByText('Local capacity 1 · demand 0')).toBeInTheDocument();
-    expect(chain.getByText('Food supply factory')).toBeInTheDocument();
+    expect(chain.getByText('Food supply factory').querySelector('img'))
+      .toHaveAttribute('src', expect.stringContaining('/assets/'));
     expect(chain.getByText('Meat')).toBeInTheDocument();
     expect(chain.getByText('Meat factory · Locked or unverified')).toBeInTheDocument();
     expect(chain.queryByRole('button', { name: 'Add one Food supply factory on Island 1' })).toBeNull();

@@ -5,6 +5,8 @@ import type { IslandBalances } from '../calculations/island-balance';
 import { formatRequirement } from '../calculations/production';
 import { canBuildOn, type IslandState } from '../island';
 
+const icon = (id: BuildingId) => <img src={`/assets/${BUILDINGS[id].image}`} alt="" width="16" height="16" />;
+
 type Props = {
   island: IslandState;
   buildingId: BuildingId;
@@ -36,7 +38,7 @@ export function IslandChainDetails({ island, buildingId, balances, empire, avail
       return <small>{name}Locked or unverified</small>;
     }
     return <button type="button" aria-label={`Add one ${label} on ${island.name}`} onClick={() => onAdd(id)}>
-      +1 {label}
+      {icon(id)}+1 {label}
     </button>;
   };
 
@@ -45,7 +47,7 @@ export function IslandChainDetails({ island, buildingId, balances, empire, avail
     if (inputs.length === 0) return null;
     return <ul>
       {inputs.map(({ goodId, rate }) => <li key={goodId}>
-        <strong>{goodLabel(goodId)}</strong>
+        <strong>{icon(goodId)}{goodLabel(goodId)}</strong>
         <small>{formatRequirement(rate)} producer equivalents per building at 100%</small>
         {goodId !== omitActionsFor && <>
           {localSupply(goodId)}
@@ -59,7 +61,7 @@ export function IslandChainDetails({ island, buildingId, balances, empire, avail
 
   return <div className="island-chain">
     {output !== null && <p className="island-chain__consumer-heading">
-      <strong>{goodLabel(output)}</strong>
+      <strong>{icon(output)}{goodLabel(output)}</strong>
       {localSupply(output)}
       {empireDemand(output)}
     </p>}
@@ -73,7 +75,7 @@ export function IslandChainDetails({ island, buildingId, balances, empire, avail
         const consumerOutput = producedGood(consumer);
         return <div className="island-chain__consumer" key={consumer}>
           <div className="island-chain__consumer-heading">
-            <strong>{BUILDINGS[consumer].label}</strong>
+            <strong>{icon(consumer)}{BUILDINGS[consumer].label}</strong>
             {addAction(consumer, false)}
             {consumerOutput !== null && <>
               {localSupply(consumerOutput)}

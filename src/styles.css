@@ -1663,3 +1663,4 @@ main > footer a { color: #8fc9f6; }
 .island-chain__consumer + .island-chain__consumer { margin-top: .5rem; }
 .island-chain__consumer-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; }
 .island-chain button { padding: .15rem .35rem; font-size: .72rem; }
+.island-chain img { vertical-align: middle; margin-inline-end: .3rem; }
