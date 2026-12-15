@@ -65,4 +65,10 @@ describe('formatRequirement', () => {
   ] as const)('rounds %s upward to at most two decimals', (value, expected) => {
     expect(formatRequirement(value)).toBe(expected);
   });
+
+  test('rounds negative values away from zero, mirroring their magnitude', () => {
+    expect(formatRequirement(-1.871)).toBe('-1.88');
+    expect(formatRequirement(-1.23)).toBe('-1.23');
+    expect(formatRequirement(-0)).toBe('0');
+  });
 });

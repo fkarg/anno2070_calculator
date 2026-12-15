@@ -5,6 +5,8 @@ import { goodLabel } from '../calculations/good-labels';
 import { STOCKPILE_GOODS, type GoodId } from '../calculations/goods';
 import {
   BALANCE_EPSILON,
+  DISPLAY_EPSILON,
+  islandShipment,
   type GoodBalance,
   type IslandBalances,
   type TransferNeed,
@@ -17,44 +19,6 @@ function cell(value: number | null | undefined): string {
   return formatRequirement(value);
 }
 
-function balanceClass(value: number | null | undefined): string {
-  if (value === null || value === undefined) return '';
-  return value < 0 ? 'balance--shortfall' : 'balance--surplus';
-}
-
-type Coverage = { text: string; ratio: number | null; imported: boolean };
-
-function coverageCell(
-  balance: GoodBalance,
-  empire: GoodBalance | undefined,
-  transfer: TransferNeed | undefined,
-  islandId: string,
-): Coverage {
-  if (balance.capacity === null || balance.demand === null) return { text: '—', ratio: null, imported: false };
-  if (balance.demand === 0) {
-    if (balance.capacity <= BALANCE_EPSILON) return { text: '—', ratio: null, imported: false };
-    return {
-      text: transfer?.surpluses.some((surplus) => surplus.islandId === islandId) ? 'export' : 'available',
-      ratio: null,
-      imported: false,
-    };
-  }
-  const ratio = balance.capacity / balance.demand;
-  if (transfer?.surpluses.length && transfer.deficits.some((deficit) => deficit.islandId === islandId)
-    && empire?.capacity != null && empire.demand != null && empire.demand > 0) {
-    // A sole importer can use all other islands' surplus. With more than one,
-    // the empire ratio describes shared supply without assuming a route.
-    const shared = transfer.deficits.length > 1;
-    const covered = shared
-      ? empire.capacity / empire.demand
-      : (balance.capacity + transfer.surpluses.reduce((sum, surplus) => sum + surplus.amount, 0)) / balance.demand;
-    const importRatio = Math.min(1, covered);
-    const label = shared ? 'empire coverage' : 'covered via imports';
-    return { text: `${Math.round(importRatio * 100)}% ${label}`, ratio: importRatio, imported: true };
-  }
-  return { text: `${Math.round(Math.min(1, ratio) * 100)}%${ratio > 1 ? ' +' : ''}`, ratio, imported: false };
-}
-
 // Rows group by what the good needs from the player, most urgent first.
 // Invalid inputs count as short: they need attention too.
 const GROUPS = {
@@ -65,33 +29,82 @@ const GROUPS = {
   stockpile: 'Stockpile',
 } as const;
 type Group = keyof typeof GROUPS;
+const isGroup = (value: unknown): value is Group => typeof value === 'string' && value in GROUPS;
 
-function groupOf(goodId: GoodId, balance: GoodBalance, coverage: Coverage): Group {
-  if (STOCKPILE_GOODS.has(goodId)) return 'stockpile';
-  if (balance.balance === null || (coverage.ratio !== null && coverage.ratio < 1)) return 'short';
-  if (coverage.imported) return 'imported';
-  return balance.balance > BALANCE_EPSILON ? 'surplus' : 'covered';
+// Browser-local view preference per island, deliberately outside game saves.
+const FILTER_KEY = 'anno2070-calculator-coverage-filters';
+
+function readFilters(): Record<string, unknown> {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(FILTER_KEY) ?? '{}');
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {};
+  } catch {
+    return {};
+  }
 }
 
-export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandId, empire, transfers }: {
+function loadHidden(islandId: string): ReadonlySet<Group> {
+  const stored = readFilters()[islandId];
+  return new Set(Array.isArray(stored) ? stored.filter(isGroup) : []);
+}
+
+function saveHidden(islandId: string, hidden: ReadonlySet<Group>) {
+  try {
+    localStorage.setItem(FILTER_KEY, JSON.stringify({ ...readFilters(), [islandId]: [...hidden] }));
+  } catch {
+    // Storage full or blocked: the filter still applies for this session.
+  }
+}
+
+type Row = Readonly<{
+  goodId: GoodId;
+  balance: GoodBalance;
+  group: Group;
+  imported: number;   // what this island receives from other islands' surplus
+  missing: number;    // still uncovered after imports
+  ratio: number | null;
+  exported: boolean;
+}>;
+
+function rowFor(goodId: GoodId, balance: GoodBalance, transfer: TransferNeed | undefined, islandId: string): Row {
+  const shipment = transfer && transfer.surpluses.length > 0 ? islandShipment(transfer, islandId) : null;
+  const imported = shipment?.direction === 'import' ? shipment.shipped : 0;
+  const base = { goodId, balance, imported, exported: shipment?.direction === 'export', missing: 0, ratio: null };
+  if (STOCKPILE_GOODS.has(goodId)) return { ...base, group: 'stockpile' };
+  if (balance.capacity === null || balance.demand === null || balance.balance === null) return { ...base, group: 'short' };
+  const ratio = balance.demand > 0 ? (balance.capacity + imported) / balance.demand : null;
+  const missing = Math.max(0, -balance.balance - imported);
+  if (missing > DISPLAY_EPSILON) return { ...base, ratio, missing, group: 'short' };
+  if (imported > 0) return { ...base, ratio, group: 'imported' };
+  return { ...base, ratio, group: balance.balance > BALANCE_EPSILON ? 'surplus' : 'covered' };
+}
+
+// Short rows floor, so anything missing never reads 100%; the rest round,
+// so a covered row a hair under 1 does not read 99%.
+const percent = (ratio: number, short: boolean) => (short ? Math.floor : Math.round)(Math.min(1, ratio) * 100);
+
+function CoverageBar({ ratio, imported, short }: { ratio: number; imported: boolean; short: boolean }) {
+  return <span className="coverage-bar" aria-hidden="true">
+    <span
+      className={`coverage-bar__fill${imported ? ' coverage-bar__fill--import' : short ? ' coverage-bar__fill--short' : ''}`}
+      style={{ width: `${percent(ratio, short)}%` }}
+    />
+  </span>;
+}
+
+export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandId, transfers }: {
   balances: IslandBalances;
   idPrefix: string;
   islandId: string;
-  empire: IslandBalances;
   transfers: ReadonlyMap<GoodId, TransferNeed>;
 }) {
-  const [hidden, setHidden] = useState<ReadonlySet<Group>>(new Set());
+  const [hidden, setHidden] = useState<ReadonlySet<Group>>(() => loadHidden(islandId));
   const rows = (Object.entries(islandBalances) as [GoodId, GoodBalance][])
     // Owned-at-zero entries create all-zero rows; only goods this island
     // actually produces or demands are worth a line.
     .filter(([, balance]) => balance.capacity === null || balance.demand === null
       || Math.abs(balance.capacity) > BALANCE_EPSILON || Math.abs(balance.demand) > BALANCE_EPSILON)
-    .map(([goodId, balance]) => {
-      const coverage: Coverage = STOCKPILE_GOODS.has(goodId)
-        ? { text: 'stockpile', ratio: null, imported: false }
-        : coverageCell(balance, empire[goodId], transfers.get(goodId), islandId);
-      return { goodId, balance, coverage, group: groupOf(goodId, balance, coverage) };
-    });
+    .map(([goodId, balance]) => rowFor(goodId, balance, transfers.get(goodId), islandId));
   if (rows.length === 0) return <p>No production or demand yet.</p>;
 
   const groups = (Object.keys(GROUPS) as Group[]).map((group) => ({
@@ -99,12 +112,13 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
     rows: rows.filter((row) => row.group === group)
       .sort((left, right) => goodLabel(left.goodId).localeCompare(goodLabel(right.goodId))),
   })).filter(({ rows: members }) => members.length > 0);
-  const toggle = (group: Group) => setHidden((current) => {
-    const next = new Set(current);
+  const toggle = (group: Group) => {
+    const next = new Set(hidden);
     if (next.has(group)) next.delete(group);
     else next.add(group);
-    return next;
-  });
+    setHidden(next);
+    saveHidden(islandId, next);
+  };
 
   return <>
     <div className="island-card__coverage-filters" role="group" aria-label="Show coverage groups">
@@ -125,8 +139,9 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
           <tr className="island-card__coverage-group" data-testid={`${idPrefix}coverage-group-${group}`}>
             <th colSpan={3}>{GROUPS[group]}</th>
           </tr>
-          {members.map(({ goodId, balance, coverage }) => {
-            const stockpile = group === 'stockpile';
+          {members.map((row) => {
+            const { goodId, balance, imported, missing, ratio } = row;
+            const valid = balance.balance !== null;
             return (
               <tr key={goodId} data-testid={`${idPrefix}balance-${goodId}`}>
                 <th scope="row">
@@ -134,32 +149,37 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
                     <img src={`/assets/${BUILDINGS[goodId].image}`} alt="" width="20" height="20" />
                     <span>
                       <strong>{goodLabel(goodId)}</strong>
-                      <small>
+                      {group === 'short' && valid ? <small>
+                        {/* What is missing leads in its own column; this line explains it. */}
+                        {(balance.capacity ?? 0) > BALANCE_EPSILON && <><span className="island-card__coverage-capacity">{cell(balance.capacity)}</span> made · </>}
+                        {imported > 0 && <>{formatRequirement(imported)} imported · </>}
+                        <span className="island-card__coverage-demand">{cell(balance.demand)}</span> needed
+                      </small> : <small>
                         <span className="island-card__coverage-capacity">{cell(balance.capacity)}</span> made here
-                        {!stockpile && <> · <span className="island-card__coverage-demand">{cell(balance.demand)}</span> needed</>}
-                      </small>
+                        {group !== 'stockpile'
+                          && <> · <span className="island-card__coverage-demand">{cell(balance.demand)}</span> needed</>}
+                      </small>}
                     </span>
                   </span>
                 </th>
-                {/* A deficit fully covered from elsewhere is routine, not an alarm. */}
-                <td className={`island-card__coverage-balance ${stockpile ? '' : coverage.imported && coverage.ratio === 1 ? 'balance--import' : balanceClass(balance.balance)}`}>
-                  {stockpile ? '—' : cell(balance.balance)}
-                </td>
-                <td className={`island-card__coverage-cell island-card__coverage-result${coverage.imported ? ' island-card__coverage-cell--import' : ''}`}>
-                  {coverage.ratio !== null && (
-                    <span className="coverage-bar" aria-hidden="true">
-                      <span
-                        className={`coverage-bar__fill${coverage.imported
-                          ? ' coverage-bar__fill--import'
-                          : coverage.ratio < 1 ? ' coverage-bar__fill--short' : ''}`}
-                        style={{ width: `${Math.round(Math.min(1, coverage.ratio) * 100)}%` }}
-                      />
-                    </span>
-                  )}
-                  <span className={coverage.imported
-                    ? 'balance--import'
-                    : coverage.ratio !== null && coverage.ratio < 1 ? 'balance--shortfall' : 'balance--surplus'}>
-                    {coverage.text}
+                {group === 'short' && valid && <td className="island-card__coverage-balance balance--shortfall">
+                  <strong>{formatRequirement(-missing)}</strong>
+                  <small className="island-card__coverage-missing">missing</small>
+                </td>}
+                {(group !== 'short' || !valid) && <td className={`island-card__coverage-balance ${
+                  group === 'stockpile' || !valid ? ''
+                    : group === 'imported' ? 'balance--import'
+                      : 'balance--surplus'}`}>
+                  {group === 'stockpile' ? '—' : cell(balance.balance)}
+                </td>}
+                <td className={`island-card__coverage-cell island-card__coverage-result${imported > 0 ? ' island-card__coverage-cell--import' : ''}`}>
+                  {ratio !== null && <CoverageBar ratio={ratio} imported={imported > 0} short={group === 'short'} />}
+                  <span className={group === 'short' ? 'balance--shortfall' : imported > 0 ? 'balance--import' : 'balance--surplus'}>
+                    {group === 'stockpile' ? 'stockpile'
+                      : !valid ? '—'
+                        : ratio === null ? (row.exported ? 'export' : 'available')
+                          : group === 'imported' ? '100% via imports'
+                            : `${percent(ratio, group === 'short')}%${ratio > 1 ? ' +' : ''}`}
                   </span>
                 </td>
               </tr>

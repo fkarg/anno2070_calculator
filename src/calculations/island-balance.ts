@@ -262,3 +262,22 @@ export function transferNeeds(
   }
   return needs;
 }
+
+export type Shipment = Readonly<{ direction: 'export' | 'import'; shipped: number; rest: number }>;
+
+// What one island actually ships when surpluses meet deficits: exporters
+// share the total wanted and importers the total spare, in proportion. The
+// rest is spare (exporters) or still missing (importers).
+export function islandShipment(need: TransferNeed, islandId: string): Shipment | null {
+  const spare = need.surpluses.reduce((total, { amount }) => total + amount, 0);
+  const wanted = need.deficits.reduce((total, { amount }) => total + amount, 0);
+  const surplus = need.surpluses.find((entry) => entry.islandId === islandId);
+  if (surplus) {
+    const shipped = surplus.amount * Math.min(1, wanted / spare);
+    return { direction: 'export', shipped, rest: surplus.amount - shipped };
+  }
+  const deficit = need.deficits.find((entry) => entry.islandId === islandId);
+  if (!deficit) return null;
+  const shipped = deficit.amount * Math.min(1, spare / wanted);
+  return { direction: 'import', shipped, rest: deficit.amount - shipped };
+}

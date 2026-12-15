@@ -14,6 +14,7 @@ import {
   DISPLAY_EPSILON,
   calculateIslandBalance,
   empireUtilization,
+  islandShipment,
   transferNeeds,
   type GoodBalance,
   type IslandBalances,
@@ -172,21 +173,15 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transf
     : [];
   const editAction = editing ? 'Finish configuring' : 'Configure';
   const collapseAction = collapsed ? 'Expand' : 'Collapse';
-  // Shipments are what surpluses and deficits can actually match: exporters
-  // share the total wanted, importers share the total spare, in proportion.
-  const trade = [...transfers.values()].flatMap(({ goodId, surpluses, deficits }) => {
-    if (STOCKPILE_GOODS.has(goodId) || surpluses.length === 0) return [];
-    const spare = surpluses.reduce((total, { amount }) => total + amount, 0);
-    const wanted = deficits.reduce((total, { amount }) => total + amount, 0);
-    const surplus = surpluses.find(({ islandId }) => islandId === island.id);
-    if (surplus) {
-      const shipped = surplus.amount * Math.min(1, wanted / spare);
-      return [{ goodId, direction: 'Export', amount: shipped, rest: surplus.amount - shipped }];
-    }
-    const deficit = deficits.find(({ islandId }) => islandId === island.id);
-    if (!deficit) return [];
-    const received = deficit.amount * Math.min(1, spare / wanted);
-    return [{ goodId, direction: 'Import', amount: received, rest: deficit.amount - received }];
+  const trade = [...transfers.values()].flatMap((need) => {
+    if (STOCKPILE_GOODS.has(need.goodId) || need.surpluses.length === 0) return [];
+    const shipment = islandShipment(need, island.id);
+    return shipment === null ? [] : [{
+      goodId: need.goodId,
+      direction: shipment.direction === 'export' ? 'Export' : 'Import',
+      amount: shipment.shipped,
+      rest: shipment.rest,
+    }];
   }).sort((left, right) => left.direction.localeCompare(right.direction)
     || goodLabel(left.goodId).localeCompare(goodLabel(right.goodId)));
 
@@ -984,16 +979,15 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
                   onChange={onChange}
                 />
 
-                <details className="island-card__balances" open>
-                  <summary>Local coverage</summary>
+                <section className="island-card__balances" aria-labelledby={`${idPrefix}coverage-heading`}>
+                  <h4 id={`${idPrefix}coverage-heading`}>Local coverage</h4>
                   <LocalCoverageTable
                     balances={balances}
                     idPrefix={idPrefix}
                     islandId={island.id}
-                    empire={empire}
                     transfers={transfers}
                   />
-                </details>
+                </section>
               </div>}
             </section>
           );

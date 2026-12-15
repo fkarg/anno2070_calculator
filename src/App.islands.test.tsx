@@ -259,7 +259,7 @@ describe('islands section', () => {
     expect(input('island-0-productivity-fishery')).toHaveValue('100');
 
     const coverage = island.querySelector('.island-card__balances')!;
-    expect(coverage.querySelector('summary')).toHaveTextContent('Local coverage');
+    expect(within(coverage as HTMLElement).getByRole('heading', { name: 'Local coverage' })).toBeInTheDocument();
     const fish = byTestId('island-0-balance-fishery');
     expect(fish.querySelector('strong')).toHaveTextContent(/^Fish$/);
     expect(fish.querySelector('.island-card__coverage-capacity')).toHaveTextContent('1');
@@ -695,6 +695,21 @@ describe('islands section', () => {
     expect(byTestId('island-0-balance-teaPlantation')).toBeInTheDocument();
   });
 
+  test('coverage filters persist per island in the browser, outside the game save', async () => {
+    const page = renderApp();
+    addIsland();
+    await setIslandHouses(0, 'eco', '10');
+    const shortFilter = () => within(byTestId('island-0')).getByRole('button', { name: /^Short \d+$/ });
+    fireEvent.click(shortFilter());
+    expect(shortFilter()).toHaveAttribute('aria-pressed', 'false');
+
+    page.unmount();
+    renderApp();
+    expect(shortFilter()).toHaveAttribute('aria-pressed', 'false');
+    const saves = Object.keys(localStorage).filter((key) => key !== 'anno2070-calculator-coverage-filters');
+    for (const key of saves) expect(localStorage.getItem(key)).not.toContain('short');
+  });
+
   test('the import bar and label show the same coverage, with an explicit local balance', async () => {
     renderApp();
     addIsland();
@@ -714,9 +729,15 @@ describe('islands section', () => {
     const row = () => byTestId('island-1-balance-fishery');
     const cell = () => row().querySelector('.island-card__coverage-cell')!;
     expect(within(byTestId('island-1')).getByRole('columnheader', { name: 'Local balance' })).toBeInTheDocument();
-    expect(row()).toHaveTextContent('0 made here · 4 needed');
-    expect(cell()).toHaveTextContent('30% covered via imports');
+    // Short rows lead with what is still missing after imports, then the need.
+    const balance = () => row().querySelector('.island-card__coverage-balance')!;
+    expect(row().querySelector('th small')).toHaveTextContent(/^1\.2 imported · 4 needed$/);
+    expect(balance()).toHaveTextContent(/^-2\.8missing$/);
+    expect(cell()).toHaveTextContent(/^30%$/);
     expect(cell().querySelector('.coverage-bar__fill--import')).toHaveStyle({ width: '30%' });
+    // The header names the same split.
+    expect(within(byTestId('island-1')).getByRole('list', { name: 'Island trade balances' }))
+      .toHaveTextContent('Import Fish −1.2 · 2.8 short');
 
     // Genuinely short empire-wide: a fishery has no chain to join, so the
     // importer gets a local shortcut next to the producing island's one.
@@ -730,7 +751,7 @@ describe('islands section', () => {
 
     // Fully covered empire-wide, with the local deficit still visible.
     await replaceInput(input('island-0-owned-fishery'), '5');
-    expect(cell()).toHaveTextContent('100% covered via imports');
+    expect(cell()).toHaveTextContent('100% via imports');
     expect(cell().querySelector('.coverage-bar__fill--import')).toHaveStyle({ width: '100%' });
     const balanceCell = byTestId('island-1-balance-fishery')
       .querySelector('.island-card__coverage-balance')!;
@@ -740,16 +761,18 @@ describe('islands section', () => {
     expect(byTestId('island-1')
       .querySelector('[aria-label="Build one Fishery on Island 2"]')).toBeNull();
 
-    // With two importers, 5 units against 8.8 needed describes the empire,
-    // and does not promise that amount to either island.
+    // Two importers share the 4.2 spare in proportion: 2.1 each of 4,
+    // matching the header's shipment.
     addIsland();
     openConfiguration('Island 3');
     fireEvent.click(buttonWithLabel('Eco Workers', byTestId('island-2')));
     await setIslandHouses(2, 'eco', '125');
     for (const index of [1, 2]) {
-      const coverage = byTestId(`island-${index}-balance-fishery`).querySelector('.island-card__coverage-cell')!;
-      expect(coverage).toHaveTextContent('57% empire coverage');
-      expect(coverage.querySelector('.coverage-bar__fill--import')).toHaveStyle({ width: '57%' });
+      const fish = byTestId(`island-${index}-balance-fishery`);
+      const coverage = fish.querySelector('.island-card__coverage-cell')!;
+      expect(fish.querySelector('.island-card__coverage-balance')).toHaveTextContent(/^-1\.9missing$/);
+      expect(coverage).toHaveTextContent(/^52%$/);
+      expect(coverage.querySelector('.coverage-bar__fill--import')).toHaveStyle({ width: '52%' });
     }
   });
 

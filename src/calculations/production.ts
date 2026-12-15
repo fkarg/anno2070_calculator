@@ -25,6 +25,8 @@ export function calculateMaterial(
   return wholeBuildings ? Math.ceil(result) : result;
 }
 
+// Rounds the magnitude up, so a deficit and the need behind it read the same
+// (-1.871 shows as -1.88, matching 1.88 needed).
 export function formatRequirement(value: number): string {
-  return String(Math.ceil(value * 100) / 100);
+  return String(Math.sign(value) * Math.ceil(Math.abs(value) * 100) / 100 || 0);
 }
