@@ -671,6 +671,30 @@ describe('islands section', () => {
     expect(addableBuildings(0)).not.toContain('uraniumMine');
   });
 
+  test('local coverage groups goods by status and filters groups on demand', async () => {
+    renderApp();
+    addIsland();
+    addBuilding(0, 'fishery');
+    await replaceInput(input('island-0-owned-fishery'), '5');
+    addBuilding(0, 'smelter');
+    await setIslandHouses(0, 'eco', '10');
+
+    const card = byTestId('island-0');
+    const groups = () => [...card.querySelectorAll('.island-card__coverage-group')].map((row) => row.textContent);
+    expect(groups()).toEqual(['Short', 'Surplus', 'Stockpile']);
+    expect(byTestId('island-0-coverage-group-surplus').nextElementSibling)
+      .toBe(byTestId('island-0-balance-fishery'));
+
+    const filters = within(within(card).getByRole('group', { name: 'Show coverage groups' }));
+    const shortFilter = filters.getByRole('button', { name: /^Short \d+$/ });
+    fireEvent.click(shortFilter);
+    expect(shortFilter).toHaveAttribute('aria-pressed', 'false');
+    expect(groups()).toEqual(['Surplus', 'Stockpile']);
+    expect(card.querySelector('[data-testid="island-0-balance-teaPlantation"]')).toBeNull();
+    fireEvent.click(shortFilter);
+    expect(byTestId('island-0-balance-teaPlantation')).toBeInTheDocument();
+  });
+
   test('the import bar and label show the same coverage, with an explicit local balance', async () => {
     renderApp();
     addIsland();
@@ -686,10 +710,11 @@ describe('islands section', () => {
     await setIslandHouses(1, 'eco', '125');
 
     // The supplier makes 2 and uses 0.8. The importer can cover 1.2 of 4.
-    const row = byTestId('island-1-balance-fishery');
-    const cell = () => row.querySelector('.island-card__coverage-cell')!;
+    // Rows re-mount when they change group, so look them up each time.
+    const row = () => byTestId('island-1-balance-fishery');
+    const cell = () => row().querySelector('.island-card__coverage-cell')!;
     expect(within(byTestId('island-1')).getByRole('columnheader', { name: 'Local balance' })).toBeInTheDocument();
-    expect(row).toHaveTextContent('0 made here · 4 needed');
+    expect(row()).toHaveTextContent('0 made here · 4 needed');
     expect(cell()).toHaveTextContent('30% covered via imports');
     expect(cell().querySelector('.coverage-bar__fill--import')).toHaveStyle({ width: '30%' });
 
