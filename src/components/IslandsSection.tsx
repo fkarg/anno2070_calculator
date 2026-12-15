@@ -115,7 +115,7 @@ type Suggestion = { buildingId: BuildingId; shortfall: number; reason: string };
 
 const isRunning = (island: IslandState, buildingId: BuildingId) => (ownedCount(island, buildingId) ?? 0) > 0;
 
-// A good short somewhere and not covered empire-wide gets its next producer
+// A good short somewhere and not covered overall gets its next producer
 // on every island already running one — that is where its chain stands. The
 // short island itself gets the shortcut too when it already produces the good,
 // when nobody does yet, or when the producer needs no inputs (a fishery or a
@@ -154,7 +154,7 @@ function buildSuggestions(
     return [{
       buildingId: runningHere,
       shortfall: shortfall ?? 0,
-      reason: `${shortfall === null ? '' : `${formatRequirement(shortfall)} `}short empire-wide`,
+      reason: `${shortfall === null ? '' : `${formatRequirement(shortfall)} `}short overall`,
     }];
   })
     .sort((left, right) => right.shortfall - left.shortfall)
@@ -493,7 +493,7 @@ function AddBuildingPicker({ islandName, id, buildings, empire, onAdd }: {
                 const goodId = producedGood(buildingId);
                 const balance = goodId === null ? undefined : empire[goodId]?.balance;
                 const suffix = balance === undefined ? '' : balance === null ? ' · empire —'
-                  : ` · empire ${balance > 0 ? '+' : ''}${formatRequirement(balance)}`;
+                  : ` · overall ${balance > 0 ? '+' : ''}${formatRequirement(balance)}`;
                 return (
                   <button
                     key={buildingId}

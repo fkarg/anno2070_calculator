@@ -25,7 +25,7 @@ describe('actuals in the production view', () => {
     renderApp();
 
     expect(document.querySelector('.production-node--header'))
-      .toHaveTextContent('rounded / fractional · owned / empire / chain target Δ');
+      .toHaveTextContent('rounded / fractional · owned / overall / chain target Δ');
     expect(document.querySelector('.production-node__mini--target')).toBeNull();
   });
   test('canonical rows retain owned counts and capacity beside chain costs', async () => {
@@ -38,7 +38,7 @@ describe('actuals in the production view', () => {
     // own and capacity merge into one cell; the arrow only appears when they differ.
     expect(extras).toHaveTextContent('own 2');
     expect(extras).not.toHaveTextContent('→');
-    expect(extras.querySelector('.balance--surplus')).toHaveTextContent('empire 2 spare');
+    expect(extras.querySelector('.balance--surplus')).toHaveTextContent('overall 2 spare');
     expect(extras.querySelector('.production-node__mini--target')).toBeNull();
   });
 
@@ -95,11 +95,11 @@ describe('actuals in the production view', () => {
     // Population creates plan demand for fish; no fisheries owned yet.
     await setIslandHouses(0, 'eco', '100');
     const fish = byTestId('extras-ecoFish');
-    expect(fish).toHaveTextContent('empire 4.18 short');
+    expect(fish).toHaveTextContent('overall 4.18 short');
 
     addBuilding(0, 'fishery');
     await replaceInput(input('island-0-owned-fishery'), '5');
-    expect(byTestId('extras-ecoFish')).toHaveTextContent('empire 0.83 spare');
+    expect(byTestId('extras-ecoFish')).toHaveTextContent('overall 0.83 spare');
   });
 
   test('shows actual demand before a clearly distinct final Growth target', async () => {
@@ -111,7 +111,7 @@ describe('actuals in the production view', () => {
     const extras = byTestId('extras-ecoFish');
     const actual = extras.querySelector('.production-node__mini--actual')!;
     const target = extras.querySelector('.production-node__mini--target')!;
-    expect(actual).toHaveTextContent('empire 0.42 short');
+    expect(actual).toHaveTextContent('overall 0.42 short');
     expect(target).toHaveTextContent('target +3.77');
     expect(target).toHaveClass('balance--shortfall');
     expect([...extras.children].indexOf(actual)).toBeLessThan([...extras.children].indexOf(target));
@@ -131,7 +131,7 @@ describe('actuals in the production view', () => {
 
     const extras = byTestId('extras-ecoFish');
     expect(extras.querySelector('.production-node__mini--actual'))
-      .toHaveTextContent('empire 0.59 spare');
+      .toHaveTextContent('overall 0.59 spare');
     expect(extras.querySelector('.production-node__mini--target'))
       .toHaveTextContent('target +3.77');
   });
@@ -160,7 +160,7 @@ describe('actuals in the production view', () => {
 
     const extras = byTestId('extras-ecoFish');
     expect(extras.querySelector('.production-node__mini--actual'))
-      .toHaveTextContent('empire 0.83 spare');
+      .toHaveTextContent('overall 0.83 spare');
     expect(extras.querySelector('.production-node__mini--target'))
       .toHaveTextContent('target −3.77');
     expect(extras.querySelector('.production-node__mini--target'))

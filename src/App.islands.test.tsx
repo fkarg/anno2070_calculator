@@ -302,7 +302,7 @@ describe('islands section', () => {
     openConfiguration('Island 2');
     fireEvent.click(buttonWithLabel('Tycoon Employees', byTestId('island-1')));
     await setIslandHouses(1, 'tycoon', '30');
-    expect(chain.getByText('0.63 needed empire-wide')).toBeInTheDocument();
+    expect(chain.getByText('0.63 needed overall')).toBeInTheDocument();
     // The factory now runs at 63% and draws flavors to match.
     expect(flavorHeading).toHaveTextContent('1 made · 0.63 needed here');
   });
@@ -348,7 +348,7 @@ describe('islands section', () => {
 
     expect(byTestId('island-1').querySelector('[aria-label^="Build one Food supply factory"]')).toBeNull();
     expect(buttonWithLabel('Build one Food supply factory on Island 1', byTestId('island-0-suggestions')))
-      .toHaveTextContent('short empire-wide');
+      .toHaveTextContent('short overall');
   });
 
   test('build next skips producers the population has not unlocked, unless locked ones are included', async () => {
@@ -560,7 +560,7 @@ describe('islands section', () => {
     await setIslandHouses(0, 'eco', '10');
     fireEvent.click(buildingPickerTrigger(0));
     const production = within(byTestId('island-0')).getByRole('group', { name: 'Production' });
-    expect(within(production).getByRole('button', { name: /^Fishery · empire -\d/ })).toBeVisible();
+    expect(within(production).getByRole('button', { name: /^Fishery · overall -\d/ })).toBeVisible();
     // No tycoon population: meat has no demand or production anywhere.
     expect(within(production).getByRole('button', { name: 'Meat factory' })).toBeVisible();
   });
@@ -763,17 +763,17 @@ describe('islands section', () => {
     expect(within(byTestId('island-1')).getByRole('list', { name: 'Island trade balances' }))
       .toHaveTextContent('Fish −1.2 · 2.8 short');
 
-    // Genuinely short empire-wide: a fishery has no chain to join, so the
+    // Genuinely short overall: a fishery has no chain to join, so the
     // importer gets a local shortcut next to the producing island's one.
     expect(buttonWithLabel('Build one Fishery on Island 2', byTestId('island-1-suggestions')))
       .toHaveTextContent('4 short');
     const producerSuggestions = byTestId('island-0-suggestions');
     expect(producerSuggestions).toHaveTextContent('+1 Fishery');
-    expect(producerSuggestions).toHaveTextContent('2.8 short empire-wide');
+    expect(producerSuggestions).toHaveTextContent('2.8 short overall');
     fireEvent.click(buttonWithLabel('Build one Fishery on Island 1', producerSuggestions));
     expect(input('island-0-owned-fishery')).toHaveValue('3');
 
-    // Fully covered empire-wide, with the local deficit still visible.
+    // Fully covered overall, with the local deficit still visible.
     await replaceInput(input('island-0-owned-fishery'), '5');
     expect(cell()).toHaveTextContent(/^100%$/);
     expect(cell().querySelector('.coverage-bar__fill--import')).toHaveStyle({ width: '100%' });

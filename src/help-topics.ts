@@ -12,7 +12,7 @@ export const HELP_TOPICS = {
   },
   buildNext: {
     title: 'Build next',
-    text: 'Shortcuts for goods short here and empire-wide. Chains with inputs are suggested on islands already running them; goods other islands have spare need a route, not a building.',
+    text: 'Shortcuts for goods short here and overall. Chains with inputs are suggested on islands already running them; goods other islands have spare need a route, not a building.',
     guide: 'build-next',
   },
   includeLocked: {
@@ -32,12 +32,12 @@ export const HELP_TOPICS = {
   },
   bottlenecks: {
     title: 'Coverage & bottlenecks',
-    text: 'The goods limiting your whole empire. “X of Y needed” is what your buildings make for residents against what they need; starved chains point at the short input.',
+    text: 'The goods limiting all your islands together. “X of Y needed” is what your buildings make for residents against what they need; starved chains point at the short input.',
     guide: 'bottleneck-cards',
   },
   transferNeeds: {
     title: 'Transfer needs',
-    text: 'Goods short on one island while another has spare, or short empire-wide. Spare can be shipped; “short empire-wide” needs another building.',
+    text: 'Goods short on one island while another has spare, or short overall. Spare can be shipped; “short overall” needs another building.',
     guide: 'transfer-needs',
   },
   growthTargets: {

@@ -17,6 +17,7 @@ export const GLOSSARY: readonly Readonly<{ word: string; kind?: TermKind; meanin
   { word: 'export', kind: 'export', meaning: 'Spare an island ships to islands that are short.', aliases: '—' },
   { word: 'stockpile', kind: 'stockpile', meaning: 'Goods with no ongoing need that you build up for construction: building modules, tools, wood, glass, concrete, steel, carbon. Never short, never traded.', aliases: '—' },
   { word: 'covered', kind: 'covered', meaning: 'The share of the need that is met, in percent. On island cards, imports count toward it.', aliases: 'via imports' },
+  { word: 'overall', meaning: 'All your settled islands together, as opposed to one island.', aliases: 'empire, empire-wide' },
   { word: 'headroom', meaning: 'How many more inhabitants your current buildings could support before a good runs out or a new need unlocks.', aliases: 'supply room, built-chain supply room' },
   { word: 'starved', meaning: 'A chain whose producers could make more, but one of their inputs is short.', aliases: '—' },
   { word: 'Prod %', meaning: 'Productivity of a building type. On an island it scales what is made and the inputs drawn; on the Production tab it scales how many buildings full supply needs.', aliases: 'productivity' },
@@ -26,9 +27,9 @@ export const GUIDE_TABS: readonly GuideTab[] = [
   {
     id: 'start',
     title: 'Getting started',
-    intro: 'Record your empire once; afterwards every view follows what you change.',
+    intro: 'Record your islands once; afterwards every view follows what you change.',
     sections: [
-      { id: 'first-island', title: 'I am setting up my empire', body: <>
+      { id: 'first-island', title: 'I am setting up my islands', body: <>
         <p>The calculator works from what you actually own. Enter it island by island:</p>
         <ol>
           <li><strong>Add island</strong>, then the gear icon opens <strong>Configure</strong>: name, land or underwater, fertilities and deposits.</li>
@@ -67,14 +68,14 @@ export const GUIDE_TABS: readonly GuideTab[] = [
   {
     id: 'problems',
     title: 'What is wrong?',
-    intro: 'Questions about the state of your empire, and where the answer lives.',
+    intro: 'Questions about the state of your islands, and where the answer lives.',
     sections: [
       { id: 'whats-short', title: 'Which goods am I short of?', body: <>
         <Options items={[
-          ['Coverage & bottlenecks', <>the empire-wide view at the top: the goods limiting your population, worst first, each <Term kind="short">N short</Term> or <Term kind="spare">N spare</Term>.</>],
+          ['Coverage & bottlenecks', <>the overall view at the top: the goods limiting your population, worst first, each <Term kind="short">N short</Term> or <Term kind="spare">N spare</Term>.</>],
           ['Local coverage', <>per island: the <Term kind="short">Short</Term> group lists what is still uncovered after imports.</>],
           ['Island header', <>imports with “· N <Term kind="short">short</Term>” tell you trade cannot cover them.</>],
-          ['Production tab', <>“empire N <Term kind="short">short</Term>” on each chain row compares buildings needed and made empire-wide.</>],
+          ['Production tab', <>“overall N <Term kind="short">short</Term>” on each chain row compares buildings needed and made overall.</>],
         ]} />
         <Shot name="coverage">Coverage &amp; bottlenecks: headroom line and the four worst-covered goods.</Shot>
       </> },
@@ -97,7 +98,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       </> },
       { id: 'transfer-needs', title: 'Which goods need a trade route?', body: <>
         <p>The Production tab's <strong>Transfer needs</strong> list names every good where one island is short and another has spare: “spare Island A (+x) → short Island B (−y)”.</p>
-        <Callout kind="note">“N short empire-wide” means trade cannot fix it: no island has enough spare, so you need another building.</Callout>
+        <Callout kind="note">“N short overall” means trade cannot fix it: no island has enough spare, so you need another building.</Callout>
       </> },
       { id: 'starved-chains', title: 'I built the factory — why is it still short?', body: <>
         <p>A factory only makes what its inputs allow. When an input is short, the chain is <strong>starved</strong>.</p>
@@ -117,10 +118,10 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         <Callout kind="note">Headroom counts what owned buildings could do running flat out, so it ignores the input scaling of the island cards.</Callout>
       </> },
       { id: 'chain-details', title: 'What does this building need, and who uses it?', body: <>
-        <p>“Chain” on a ledger row opens the building's chain on this island: its good (made · needed here, and needed empire-wide when that differs), its <strong>inputs</strong> with +1 buttons for their producers, and the buildings that <strong>use this output</strong>.</p>
+        <p>“Chain” on a ledger row opens the building's chain on this island: its good (made · needed here, and needed overall when that differs), its <strong>inputs</strong> with +1 buttons for their producers, and the buildings that <strong>use this output</strong>.</p>
       </> },
       { id: 'input-demand-scaling', title: 'Why does an overbuilt mill not draw its full input?', body: <>
-        <p>On the island cards, a producer only draws inputs for the share of its output that is actually taken, empire-wide. Two flour mills feeding pasta that needs only 1.5 flour draw 4.5 wheat, not 6. Stockpile producers and fuel always draw at the full rate.</p>
+        <p>On the island cards, a producer only draws inputs for the share of its output that is actually taken, overall. Two flour mills feeding pasta that needs only 1.5 flour draw 4.5 wheat, not 6. Stockpile producers and fuel always draw at the full rate.</p>
       </> },
     ],
   },
@@ -136,14 +137,14 @@ export const GUIDE_TABS: readonly GuideTab[] = [
           ['Chain details', '+1 buttons for each input of a building on this island.'],
           ['Growth gap cards', 'the same for a planned milestone.'],
         ]} />
-        <p>Build next follows where the chain already stands. Chains with inputs are suggested on every island already running a producer, as “N short empire-wide”. The short island itself gets the button when it already runs that producer, when nobody does yet, or when the producer needs no inputs (a fishery or a mine). Suggestions respect island type, fertilities, deposits and population unlocks.</p>
+        <p>Build next follows where the chain already stands. Chains with inputs are suggested on every island already running a producer, as “N short overall”. The short island itself gets the button when it already runs that producer, when nobody does yet, or when the producer needs no inputs (a fishery or a mine). Suggestions respect island type, fertilities, deposits and population unlocks.</p>
       </> },
       { id: 'trade-or-build', title: 'Should I build or ship?', body: <>
-        <p>If another island has <Term kind="spare">spare</Term>, a trade route fixes the gap: Build next then stays quiet for that good, and the island lists it as <Term kind="import">Imported</Term>. Only goods <Term kind="short">short</Term> empire-wide need another building.</p>
+        <p>If another island has <Term kind="spare">spare</Term>, a trade route fixes the gap: Build next then stays quiet for that good, and the island lists it as <Term kind="import">Imported</Term>. Only goods <Term kind="short">short</Term> overall need another building.</p>
       </> },
       { id: 'add-buildings', title: 'The building I need is not in the list', body: <>
         <Options items={[
-          ['Not unlocked yet', <>the list follows the game's population thresholds for your whole empire. <strong>Include locked or unverified</strong> shows everything, including research, blueprint and event buildings.</>],
+          ['Not unlocked yet', <>the list follows the game's population thresholds for all your islands together. <strong>Include locked or unverified</strong> shows everything, including research, blueprint and event buildings.</>],
           ['Fertility or deposit', 'missing in Configure: tick it, or use the open fertility slot for seedable crops.'],
           ['Wrong island type', 'underwater buildings only appear on underwater islands, and the other way round.'],
           ['Already owned', 'it is on the list already: use its −/+.'],
@@ -186,8 +187,8 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         <p>Add an island and turn off <strong>Settled</strong>: it becomes a placeholder you can configure and stock with buildings without affecting totals, trade or coverage. Turn Settled on when you found it in the game.</p>
       </> },
       { id: 'production-overview', title: 'What would full supply take in total?', body: <>
-        <p>The <strong>Production</strong> tab shows every chain for your current population at full supply, per faction: buildings needed (req), Prod %, operating costs, what you own, and “empire N <Term kind="short">short</Term> / <Term kind="spare">spare</Term>”. “Round up to whole buildings” and the recycling option change the requirements; each chain's footer lists complete variants with every stage rounded up.</p>
-        <Shot name="production">The Production tab: chains per faction with needed, owned and empire balance.</Shot>
+        <p>The <strong>Production</strong> tab shows every chain for your current population at full supply, per faction: buildings needed (req), Prod %, operating costs, what you own, and “overall N <Term kind="short">short</Term> / <Term kind="spare">spare</Term>”. “Round up to whole buildings” and the recycling option change the requirements; each chain's footer lists complete variants with every stage rounded up.</p>
+        <Shot name="production">The Production tab: chains per faction with needed, owned and overall balance.</Shot>
       </> },
     ],
   },

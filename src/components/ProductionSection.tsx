@@ -142,7 +142,7 @@ function ProductionFaction({
           <span>building · per-building costs</span>
           <span>req</span>
           <span>prod %</span>
-          <span>costs · rounded / fractional · owned / empire / chain target Δ</span>
+          <span>costs · rounded / fractional · owned / overall / chain target Δ</span>
         </div>
         {buildProductionTrees(faction).map((tree) => {
           const rootNode = nodeById.get(tree.rootId)!;
@@ -323,24 +323,24 @@ function ProductionFaction({
                                 </>
                               )}
                             {buildGap === null
-                              ? <span className="production-node__mini production-node__mini--actual">empire —</span>
+                              ? <span className="production-node__mini production-node__mini--actual">overall —</span>
                               : buildGap > BALANCE_EPSILON
                                 ? (
                                   <span
                                     className="production-node__mini production-node__mini--actual balance--shortfall"
-                                    aria-label={`${building.label} short empire-wide`}
+                                    aria-label={`${building.label} short overall`}
                                   >
-                                    empire {formatRequirement(buildGap)} short
+                                    overall {formatRequirement(buildGap)} short
                                   </span>
                                 )
                                 : (
                                   <span
                                     className="production-node__mini production-node__mini--actual balance--surplus"
-                                    aria-label={`${building.label} covered empire-wide`}
+                                    aria-label={`${building.label} covered overall`}
                                   >
                                     {buildGap < -BALANCE_EPSILON
-                                      ? `empire ${formatRequirement(-buildGap)} spare`
-                                      : 'empire ✓'}
+                                      ? `overall ${formatRequirement(-buildGap)} spare`
+                                      : 'overall ✓'}
                                   </span>
                                 )}
                           </>
@@ -464,7 +464,7 @@ export function ProductionSection(props: ProductionSectionProps) {
                     </span>
                     {empireShortfall && (
                       <strong className="transfer-need__net">
-                        {need.empireNet === null ? 'short empire-wide' : `${formatRequirement(-need.empireNet)} short empire-wide`}
+                        {need.empireNet === null ? 'short overall' : `${formatRequirement(-need.empireNet)} short overall`}
                       </strong>
                     )}
                   </li>

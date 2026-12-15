@@ -26,7 +26,7 @@ export function IslandChainDetails({ island, buildingId, balances, empire, avail
   const empireDemand = (goodId: GoodId) => {
     const demand = empire[goodId] === undefined ? 0 : empire[goodId].demand;
     const localDemand = balances[goodId] === undefined ? 0 : balances[goodId].demand;
-    return demand !== localDemand && <small>{amount(demand)} needed empire-wide</small>;
+    return demand !== localDemand && <small>{amount(demand)} needed overall</small>;
   };
 
   const addAction = (id: BuildingId, showName = true) => {
