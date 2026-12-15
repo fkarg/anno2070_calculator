@@ -213,6 +213,16 @@ export function App() {
         ))}
       </nav>
 
+      {/* One shared instance on top of Islands and Production keeps its tab state. */}
+      <div className="workspace-coverage" hidden={workspace === 'growth'}>
+        <CoverageSection
+          islands={state.islands}
+          planning={planning}
+          ignoredDemands={state.plan.ignoredDemands}
+          onIgnoreDemand={ignoreDemand}
+          onApplyBuilding={applyBuilding}
+        />
+      </div>
       <div id="workspace-islands" className="workspace-panel" role="tabpanel" aria-labelledby="tab-islands" hidden={workspace !== 'islands'}>
         <IslandsSection
           key={active.id}
@@ -233,13 +243,6 @@ export function App() {
         />
       </div>
       <div id="workspace-production" className="workspace-panel" role="tabpanel" aria-labelledby="tab-production" hidden={workspace !== 'production'}>
-        <CoverageSection
-          islands={state.islands}
-          planning={planning}
-          ignoredDemands={state.plan.ignoredDemands}
-          onIgnoreDemand={ignoreDemand}
-          onApplyBuilding={applyBuilding}
-        />
         <ProductionSection
               state={state.plan}
               results={production}
