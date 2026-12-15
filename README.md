@@ -26,9 +26,15 @@ Island actuals, Growth targets, manual population overrides, productivity percen
 - Named games with browser autosave, Save as for checkpoints, and versioned copy/paste export and import under Games. The previous browser save opens as an unnamed game and its original storage entry is preserved.
 - Pure calculation modules covered by example-based and property-based tests, including a derived goods-and-rates layer with load-time cross-chain consistency validation.
 
-## Reference snapshot
+## Credits and licensing
 
-The downloaded original page and its companion asset directory are kept in the repository as the behavioral and visual reference. Original game images will be reused in the rebuilt interface where they exist.
+Credit for the original [Anno 2070 Deep Ocean Supply & Demand Calculator](http://anno2070.atspace.eu/) goes to its maintainer. This project ports parts of the original population and production calculations to TypeScript and adds automatic recalculation, island tracking, and growth planning. The downloaded page and its companion files are kept as a reference.
+
+[LICENSE.txt](LICENSE.txt) sets out the license split. Felix Karg's original work is MIT-licensed. Material adapted from the original calculator follows its [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/). The archived reference retains its upstream notices.
+
+Game artwork belongs to Ubisoft and the respective rights holders. Copies came from the original calculator, the game, and the [Anno 2070 Wiki](https://anno2070.fandom.com/wiki/Icons). The MIT grant excludes this artwork, including where it appears in the guide screenshots.
+
+For copyright concerns, email [f.karg10@gmail.com](mailto:f.karg10@gmail.com).
 
 ## Development
 

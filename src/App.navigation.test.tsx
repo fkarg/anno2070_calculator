@@ -1,9 +1,22 @@
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 
 import { renderApp } from './test/app-test-utils';
 
 beforeEach(() => localStorage.clear());
+
+test('links to the original calculator, license notices, and copyright contact', () => {
+  renderApp();
+
+  expect(screen.getByRole('link', { name: 'Anno 2070 Deep Ocean Supply & Demand Calculator' }))
+    .toHaveAttribute('href', 'http://anno2070.atspace.eu/');
+  expect(screen.getByRole('link', { name: 'CC BY-NC-SA 4.0' }))
+    .toHaveAttribute('href', 'https://creativecommons.org/licenses/by-nc-sa/4.0/');
+  expect(screen.getByRole('link', { name: 'MIT license and exclusions' }))
+    .toHaveAttribute('href', expect.stringContaining('LICENSE'));
+  expect(screen.getByRole('link', { name: 'f.karg10@gmail.com' }))
+    .toHaveAttribute('href', 'mailto:f.karg10@gmail.com');
+});
 
 test('switches between Islands, Production, and Growth with accessible tabs', () => {
   renderApp();

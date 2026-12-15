@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 
+import licenseUrl from '../LICENSE.txt?url&no-inline';
 import type { Faction } from './calculations/population';
 import { resolvePopulationTarget } from './calculations/population-target';
 import { calculateAvailableProduction } from './calculations/calculate-production';
@@ -296,9 +297,16 @@ export function App() {
       </aside>
 
       <footer>
-        Rebuilt from the{' '}
-        <a href="http://anno2070.atspace.eu/">archived Anno 2070 Deep Ocean calculator</a>. Source work licensed under{' '}
-        <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.
+        <div>
+          Fan project by Felix Karg, built on the original{' '}
+          <a href="http://anno2070.atspace.eu/">Anno 2070 Deep Ocean Supply &amp; Demand Calculator</a>{' '}
+          (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>).
+          Game artwork belongs to Ubisoft and the respective rights holders.
+        </div>
+        <div>
+          <a href={licenseUrl}>MIT license and exclusions</a>
+          {' · '}Copyright concerns{' '}<a href="mailto:f.karg10@gmail.com">f.karg10@gmail.com</a>
+        </div>
       </footer>
     </main>
   );
