@@ -38,6 +38,7 @@ export function Guide() {
       </nav>
       <article className="calculator-section guide__content" aria-labelledby="guide-tab-title">
         <h2 id="guide-tab-title">{tab.title}</h2>
+        <p className="guide__intro">{tab.intro}</p>
         {tab.sections.map((section) => (
           <section key={section.id} id={section.id} className={`guide__section${section.id === target ? ' guide__section--target' : ''}`}>
             <h3><a href={`#${section.id}`}>{section.title}</a></h3>

@@ -135,7 +135,7 @@ function milestoneSummary(milestone: GrowthMilestone): string {
   const carried = milestone.gaps.length - changed;
   const coverage = milestone.gaps.length === 0
     ? 'full supply covered'
-    : `${milestone.gaps.length} full-supply gaps · ${changed} changed here · ${carried} carried`;
+    : `${milestone.gaps.length} gaps · ${changed} changed here · ${carried} carried`;
   return `${growthMilestonePopulationSummary(milestone)} · ${coverage}`;
 }
 

@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useContext, useState } from 'react';
 
 import { BUILDINGS } from '../calculations/building-data';
 import { goodLabel } from '../calculations/good-labels';
@@ -12,6 +12,7 @@ import {
   type TransferNeed,
 } from '../calculations/island-balance';
 import { formatRequirement } from '../calculations/production';
+import { PreferenceStorage } from '../preference-storage';
 
 function cell(value: number | null | undefined): string {
   if (value === undefined) return '0';
@@ -34,23 +35,25 @@ const isGroup = (value: unknown): value is Group => typeof value === 'string' &&
 // Browser-local view preference per island, deliberately outside game saves.
 const FILTER_KEY = 'anno2070-calculator-coverage-filters';
 
-function readFilters(): Record<string, unknown> {
+type PreferenceStore = Pick<Storage, 'getItem' | 'setItem'>;
+
+function readFilters(storage: PreferenceStore): Record<string, unknown> {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(FILTER_KEY) ?? '{}');
+    const parsed: unknown = JSON.parse(storage.getItem(FILTER_KEY) ?? '{}');
     return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {};
   } catch {
     return {};
   }
 }
 
-function loadHidden(islandId: string): ReadonlySet<Group> {
-  const stored = readFilters()[islandId];
+function loadHidden(storage: PreferenceStore, islandId: string): ReadonlySet<Group> {
+  const stored = readFilters(storage)[islandId];
   return new Set(Array.isArray(stored) ? stored.filter(isGroup) : []);
 }
 
-function saveHidden(islandId: string, hidden: ReadonlySet<Group>) {
+function saveHidden(storage: PreferenceStore, islandId: string, hidden: ReadonlySet<Group>) {
   try {
-    localStorage.setItem(FILTER_KEY, JSON.stringify({ ...readFilters(), [islandId]: [...hidden] }));
+    storage.setItem(FILTER_KEY, JSON.stringify({ ...readFilters(storage), [islandId]: [...hidden] }));
   } catch {
     // Storage full or blocked: the filter still applies for this session.
   }
@@ -98,7 +101,8 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
   islandId: string;
   transfers: ReadonlyMap<GoodId, TransferNeed>;
 }) {
-  const [hidden, setHidden] = useState<ReadonlySet<Group>>(() => loadHidden(islandId));
+  const storage = useContext(PreferenceStorage);
+  const [hidden, setHidden] = useState<ReadonlySet<Group>>(() => loadHidden(storage, islandId));
   const rows = (Object.entries(islandBalances) as [GoodId, GoodBalance][])
     // Owned-at-zero entries create all-zero rows; only goods this island
     // actually produces or demands are worth a line.
@@ -117,7 +121,7 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
     if (next.has(group)) next.delete(group);
     else next.add(group);
     setHidden(next);
-    saveHidden(islandId, next);
+    saveHidden(storage, islandId, next);
   };
 
   return <>

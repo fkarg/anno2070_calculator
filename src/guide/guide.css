@@ -1,25 +1,30 @@
 /* The guide reads as a document: one comfortable column, not the calculator's wide grid. */
-main.guide { width: auto; min-width: 0; max-width: 62rem; margin: 0 auto; padding-inline: 1rem; }
+main.guide { width: auto; min-width: 0; max-width: 78rem; margin: 0 auto; padding-inline: 1rem; }
+/* Prose stays at a readable width; figures and live examples use the full column. */
+.guide__section > p, .guide__section > ul, .guide__section > ol, .guide-callout { max-width: 52rem; }
 .guide__header a, .guide__content a { color: #8fc9f6; }
 
 .guide__tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: .35rem;
-  margin-bottom: 1rem;
+  gap: 0 1.6rem;
+  border-bottom: 1px solid var(--line-strong);
 }
+/* A tab strip, not chips: choosing one topic replaces the page (unlike the
+   calculator's filter chips, which combine). */
 .guide__tabs a {
-  padding: .45rem .9rem;
-  border: 1px solid var(--line-control);
-  border-radius: 4px;
-  color: var(--text-primary);
-  background: var(--surface-control);
+  padding: .55rem .1rem .5rem;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  color: var(--text-muted);
+  font-weight: 600;
   text-decoration: none;
 }
-.guide__tabs a:hover { background: var(--surface-control-hover); }
-.guide__tabs a[aria-current="page"] { border-color: var(--select); background: var(--surface-selected); box-shadow: inset 0 -3px var(--select); }
+.guide__tabs a:hover { color: var(--text-primary); }
+.guide__tabs a[aria-current="page"] { color: var(--text-strong); border-bottom-color: var(--focus); }
 
-.guide__content { padding: 1rem 1.4rem 1.4rem; line-height: 1.55; }
+.guide__content { padding: 1.2rem 1.4rem 1.4rem; line-height: 1.55; border-top: 0; border-radius: 0 0 5px 5px; }
+.guide__intro { color: var(--text-muted); margin-bottom: 1rem; }
 .guide__content > h2 { margin-bottom: .8rem; font-size: 1.35rem; }
 .guide__section { padding: .6rem .8rem; margin: 0 -.8rem .4rem; border-radius: 5px; scroll-margin-top: 1rem; }
 .guide__section--target { background: var(--surface-selected); }
@@ -33,3 +38,44 @@ main.guide { width: auto; min-width: 0; max-width: 62rem; margin: 0 auto; paddin
 .guide__glossary th, .guide__glossary td { padding: .45rem .6rem; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
 .guide__glossary thead th { color: var(--text-muted); font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; }
 .guide__glossary td:last-child { color: var(--text-muted); }
+
+/* Vocabulary words in the calculator's own colours. */
+.guide-term { padding: 0 .3rem; border-radius: 3px; font-weight: 600; white-space: nowrap; }
+.guide-term--short { color: var(--deficit); background: rgb(255 157 122 / 12%); }
+.guide-term--spare, .guide-term--export, .guide-term--covered { color: #7fe08f; background: rgb(127 224 143 / 10%); }
+.guide-term--import { color: #7fb8ff; background: rgb(127 184 255 / 12%); }
+.guide-term--stockpile { color: var(--text-muted); background: rgb(168 182 191 / 12%); }
+.guide-term--needed, .guide-term--made { color: var(--text-strong); background: rgb(255 255 255 / 7%); }
+
+.guide-options { list-style: none; padding: 0; display: grid; gap: .35rem; }
+.guide-options li { padding: .4rem .6rem; border-left: 3px solid var(--select); background: var(--surface-subtle); border-radius: 0 4px 4px 0; }
+.guide-options__where { font-weight: 700; color: var(--text-strong); }
+.guide-options__where::after { content: ' —'; color: var(--text-muted); font-weight: 400; }
+
+.guide-callout { margin: .6rem 0; padding: .55rem .8rem; border-radius: 5px; border: 1px solid; }
+.guide-callout strong { margin-right: .3rem; }
+.guide-callout--try { border-color: rgb(244 167 94 / 55%); background: rgb(244 167 94 / 10%); }
+.guide-callout--try strong { color: var(--focus); }
+.guide-callout--tip { border-color: rgb(127 184 255 / 45%); background: rgb(127 184 255 / 8%); }
+.guide-callout--tip strong { color: #7fb8ff; }
+.guide-callout--note { border-color: var(--line-strong); background: var(--surface-subtle); }
+
+/* Screenshots are pictures: a flat frame and a label, no interaction. */
+.guide-shot { margin: .8rem 0 1rem; }
+.guide-shot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line-soft); border-radius: 4px; opacity: .96; }
+.guide-shot figcaption { margin-top: .35rem; color: var(--text-muted); font-size: .85rem; }
+.guide-shot a { display: block; cursor: zoom-in; }
+.guide-shot__hint { opacity: .75; }
+.guide-shot__badge, .guide-live__badge {
+  padding: .05rem .4rem; border-radius: 3px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+}
+.guide-shot__badge { color: var(--text-muted); border: 1px solid var(--line-strong); }
+
+/* Live examples are the real controls: a bright dashed frame marks the sandbox. */
+.guide-live { margin: .8rem 0 1rem; padding: .7rem; border: 2px dashed rgb(244 167 94 / 70%); border-radius: 6px; background: rgb(244 167 94 / 4%); }
+.guide-live__caption { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .2rem; }
+.guide-live__caption button { margin-left: auto; }
+.guide-live__badge { color: #1b1206; background: var(--focus); }
+.guide-live__note { margin: 0 0 .6rem; color: var(--text-muted); font-size: .82rem; }
+.guide-live .calculator-section { box-shadow: none; }

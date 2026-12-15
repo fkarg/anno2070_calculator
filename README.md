@@ -45,6 +45,13 @@ By default Vite prints the local URL when it starts. To expose a specific port o
 pnpm dev --host 0.0.0.0 --port 63096
 ```
 
+The user guide is a separate page, `guide.html` (`src/guide/`). Its screenshots in `public/guide/` are generated from a demo empire; refresh them after visible UI changes:
+
+```bash
+pnpm dev --port 5199
+node scripts/guide-shots/capture.mjs   # in a second terminal
+```
+
 Run the automated verification with:
 
 ```bash

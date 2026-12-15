@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { act } from 'react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -23,11 +23,11 @@ describe('Guide page', () => {
   });
 
   test('a section link opens the tab that holds it', () => {
-    window.location.hash = '#coverage-filters';
+    window.location.hash = '#build-next';
     render(<Guide />);
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Islands');
-    expect(document.getElementById('coverage-filters')).toHaveClass('guide__section--target');
-    expect(screen.getByRole('link', { name: 'Islands' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Fixing shortages');
+    expect(document.getElementById('build-next')).toHaveClass('guide__section--target');
+    expect(screen.getByRole('link', { name: 'Fixing shortages' })).toHaveAttribute('aria-current', 'page');
 
     act(() => {
       window.location.hash = '#glossary';
@@ -41,5 +41,20 @@ describe('Guide page', () => {
     window.location.hash = '#islands';
     render(<Guide />);
     expect(localStorage.length).toBe(0);
+  });
+
+  test('live examples run the real island cards in memory, without touching storage', () => {
+    window.location.hash = '#local-coverage';
+    render(<Guide />);
+    const example = document.getElementById('local-coverage')!.querySelector('figure.guide-live') as HTMLElement;
+    const tea = () => within(example).getByLabelText('Northbay owned Tea plantation');
+    expect(tea()).toHaveValue('1');
+    fireEvent.click(within(example).getByRole('button', { name: 'One more Tea plantation on Northbay' }));
+    expect(tea()).toHaveValue('2');
+    fireEvent.click(within(example).getAllByRole('button', { name: /^Spare \d+$/ })[0]);
+    expect(localStorage.length).toBe(0);
+
+    fireEvent.click(within(example).getByRole('button', { name: 'Reset example' }));
+    expect(tea()).toHaveValue('1');
   });
 });
