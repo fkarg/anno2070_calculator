@@ -316,6 +316,22 @@ describe('islands section', () => {
     expect(input('island-0-owned-fishery')).toHaveValue('1');
   });
 
+  test('build next appears on every island already running the producer', async () => {
+    renderApp();
+    addIsland();
+    addIsland();
+    addIsland();
+    addBuilding(0, 'fishery');
+    addBuilding(1, 'fishery');
+    await setIslandHouses(2, 'eco', '100');
+
+    expect(byTestId('island-2').querySelector('[aria-label^="Build one Fishery"]')).toBeNull();
+    for (const [index, name] of [[0, 'Island 1'], [1, 'Island 2']] as const) {
+      fireEvent.click(buttonWithLabel(`Build one Fishery on ${name}`, byTestId(`island-${index}-suggestions`)));
+      expect(input(`island-${index}-owned-fishery`)).toHaveValue('2');
+    }
+  });
+
   test('build next uses an entered Worker count for the Distillery unlock', async () => {
     renderApp();
     addIsland();
@@ -619,15 +635,14 @@ describe('islands section', () => {
     expect(cell()).toHaveTextContent('30% covered via imports');
     expect(cell().querySelector('.coverage-bar__fill--import')).toHaveStyle({ width: '30%' });
 
-    // Genuinely short empire-wide: the next Fishery joins the island that
-    // already runs them, named on the importer's card.
-    const suggestions = byTestId('island-1-suggestions');
-    expect(suggestions.querySelector('[aria-label="Build one Fishery on Island 2"]')).toBeNull();
-    const remote = buttonWithLabel('Build one Fishery on Island 1', suggestions);
-    expect(remote).toHaveTextContent('+1 Fishery · Island 1');
-    fireEvent.click(remote);
+    // Genuinely short empire-wide: the shortcut sits on the island already
+    // running fisheries, not on the importer.
+    expect(byTestId('island-1').querySelector('[aria-label^="Build one Fishery"]')).toBeNull();
+    const producerSuggestions = byTestId('island-0-suggestions');
+    expect(producerSuggestions).toHaveTextContent('+1 Fishery');
+    expect(producerSuggestions).toHaveTextContent('current full demand 2.8 short empire-wide');
+    fireEvent.click(buttonWithLabel('Build one Fishery on Island 1', producerSuggestions));
     expect(input('island-0-owned-fishery')).toHaveValue('3');
-    expect(byTestId('island-1').querySelector('[data-testid="island-1-ledger-fishery"]')).toBeNull();
 
     // Fully covered empire-wide, with the local deficit still visible.
     await replaceInput(input('island-0-owned-fishery'), '5');
