@@ -42,13 +42,42 @@ describe('effectiveCapacities', () => {
 
 describe('throttleCause', () => {
   test('names the deepest under-supplied input of a throttled good', () => {
-    // 2 plastic factories + 1 carbon factory both draw refined oil: demand 3
-    // vs 2 refineries -> the plastics fleet runs at 2/3. The cause is oil.
+    // 2 refineries; the carbon factory (stockpile, full rate) takes 1, leaving
+    // 1 for two plastic factories that draw 2 at full rate. The cause is oil.
     const island = withOwned({ plasticsFactory: 2, oilRefinery: 2, oilRig: 3, carbonFactory: 1 });
     expect(throttleCause([island], 'plasticsFactory', []))
-      .toEqual({ goodId: 'oilRefinery', supply: 2, demand: 3 });
+      .toEqual({ goodId: 'oilRefinery', supply: 1, demand: 2 });
     // The refineries themselves are crude-fed adequately (3 rigs vs 2 needed).
     expect(throttleCause([island], 'oilRefinery', [])).toBeNull();
+  });
+});
+
+describe('starved chains follow what is actually taken', () => {
+  const pastaIsland = (owned: Record<string, number>) => {
+    const island = withOwned(owned);
+    island.factions.eco.houses = editable(40);
+    island.factions.eco.maxTier = 3; // engineers eat pasta and health food
+    return island;
+  };
+
+  test('overbuilt health food factories do not starve pasta of vegetables', () => {
+    // 8 health food factories would draw 16 vegetables flat out, but residents
+    // take little health food; the 6 farms easily cover pasta's own draw.
+    const island = pastaIsland({
+      healthFoodFactory: 8, riceFarm: 8, farmhouse: 6, pastaProduction: 2, flourMill: 1, grainFarm: 3,
+    });
+    expect(throttleCause([island], 'pastaProduction', [])).toBeNull();
+    expect(effectiveCapacities([island], []).pastaProduction).toBeCloseTo(2, 9);
+  });
+
+  test('a missing grain farm is named, not the mill', () => {
+    const island = pastaIsland({ pastaProduction: 2, flourMill: 1, grainFarm: 1, farmhouse: 4 });
+    expect(throttleCause([island], 'pastaProduction', [])?.goodId).toBe('grainFarm');
+  });
+
+  test('a missing mill is named when the farms suffice', () => {
+    const island = pastaIsland({ pastaProduction: 4, flourMill: 1, grainFarm: 6, farmhouse: 4 });
+    expect(throttleCause([island], 'pastaProduction', [])?.goodId).toBe('flourMill');
   });
 });
 

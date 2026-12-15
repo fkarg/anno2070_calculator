@@ -7,7 +7,7 @@ import {
 } from './demand-policy';
 import { tierCapacities, type Faction } from './population';
 import { GOODS, producedGood, type GoodId } from './goods';
-import { aggregateGoodLoads } from './island-balance';
+import { proportionalGoodLoads } from './island-balance';
 import { demandUnlocks } from './progression';
 import { effectiveCapacities } from './supported-population';
 
@@ -30,7 +30,7 @@ function surpluses(
   islands: readonly IslandState[],
   ignoredDemands: readonly IgnoredDemandSource[],
 ): Surplus {
-  const loads = aggregateGoodLoads(islands, ignoredDemands);
+  const loads = proportionalGoodLoads(islands, ignoredDemands);
   const capacities = effectiveCapacities(islands, ignoredDemands);
   const result: Surplus = {};
   for (const [goodId, load] of Object.entries(loads) as [GoodId, NonNullable<typeof loads[GoodId]>][]) {
@@ -46,7 +46,7 @@ export function calculateCoverage(
   islands: readonly IslandState[],
   ignoredDemands: readonly IgnoredDemandSource[],
 ): Partial<Record<GoodId, GoodCoverage | null>> {
-  const loads = aggregateGoodLoads(islands, ignoredDemands);
+  const loads = proportionalGoodLoads(islands, ignoredDemands);
   const capacities = effectiveCapacities(islands, ignoredDemands);
   const result: Partial<Record<GoodId, GoodCoverage | null>> = {};
   for (const [goodId, load] of Object.entries(loads) as [GoodId, NonNullable<typeof loads[GoodId]>][]) {

@@ -115,13 +115,14 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       </> },
       { id: 'headroom', title: 'How many more residents can I support?', body: <>
         <p>The <strong>Headroom</strong> line shows, for each faction's top occupied tier, how many more inhabitants your spare could feed, and what stops you first: “then X runs out”, “then X unlocks” (a new need starts), or “no headroom — X has nothing spare”. The residences overview shows the same per tier.</p>
-        <Callout kind="note">Headroom counts what owned buildings could do running flat out, so it ignores the input scaling of the island cards.</Callout>
+        <Callout kind="note">Headroom assumes the buildings you own run flat out, while every other chain takes only what it needs; it does not add the extra inputs new residents would need from shared chains, so it can be slightly optimistic there.</Callout>
       </> },
       { id: 'chain-details', title: 'What does this building need, and who uses it?', body: <>
         <p>“Chain” on a ledger row opens the building's chain on this island: its good (made · needed here, and needed overall when that differs), its <strong>inputs</strong> with +1 buttons for their producers, and the buildings that <strong>use this output</strong>.</p>
       </> },
       { id: 'input-demand-scaling', title: 'Why does an overbuilt mill not draw its full input?', body: <>
-        <p>On the island cards, a producer only draws inputs for the share of its output that is actually taken, overall. Two flour mills feeding pasta that needs only 1.5 flour draw 4.5 wheat, not 6. Stockpile producers and fuel always draw at the full rate.</p>
+        <p>Everywhere in the calculator, a producer only draws inputs for the share of its output that is actually taken, overall. Two flour mills feeding pasta that needs only 1.5 flour draw 4.5 wheat, not 6. Stockpile producers and fuel always draw at the full rate.</p>
+        <p>When a card asks how much a chain could make, that chain's own buildings draw in full and every other chain takes only what it needs. So overbuilt health food factories do not starve pasta, and a starved card points at the real gap: the missing grain farm or oil drill, or the missing mill or refinery.</p>
       </> },
     ],
   },

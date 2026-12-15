@@ -122,12 +122,13 @@ export function islandGoodLoads(
 export function aggregateGoodLoads(
   islands: readonly IslandState[],
   ignoredDemands: readonly IgnoredDemandSource[],
+  utilization: Utilization = FULL_RATE,
 ): GoodLoads {
   const empire: GoodLoads = {};
   const unlockPopulations = sumIslandPopulations(islands);
   for (const island of islands) {
     if (!island.settled) continue;
-    for (const [goodId, load] of Object.entries(islandGoodLoads(island, unlockPopulations, ignoredDemands)) as [GoodId, GoodLoad][]) {
+    for (const [goodId, load] of Object.entries(islandGoodLoads(island, unlockPopulations, ignoredDemands, utilization)) as [GoodId, GoodLoad][]) {
       const current = empire[goodId] ?? { capacity: 0, intermediateDemand: 0, finalDemand: 0 };
       empire[goodId] = {
         capacity: add(current.capacity, load.capacity),
@@ -139,18 +140,10 @@ export function aggregateGoodLoads(
   return empire;
 }
 
-// Empire-wide, because the island cards assume surpluses ship to deficits: a
-// flour mill exporting to a pasta island still runs. Walks down each chain
-// from final demand; stockpile goods have no recurring demand and run in full.
-// Invalid (null) inputs fall back to full rate — their balances are null anyway.
-export function empireUtilization(
-  islands: readonly IslandState[],
-  ignoredDemands: readonly IgnoredDemandSource[],
-): Utilization {
-  const loads = aggregateGoodLoads(islands, ignoredDemands);
-  // Full-rate input draw per consumer building, summed over settled islands.
-  // Fuel burns regardless of productivity; power plants make no good, so
-  // their draw is never scaled below.
+// Full-rate input draw per consumer building, summed over settled islands.
+// Fuel burns regardless of productivity; power plants make no good, so their
+// draw is never scaled below.
+function fullDrawsByConsumer(islands: readonly IslandState[]): Map<BuildingId, Map<GoodId, number | null>> {
   const draws = new Map<BuildingId, Map<GoodId, number | null>>();
   for (const island of islands) {
     if (!island.settled) continue;
@@ -168,6 +161,19 @@ export function empireUtilization(
       if (draw.size > 0) draws.set(buildingId, draw);
     }
   }
+  return draws;
+}
+
+// Empire-wide, because the island cards assume surpluses ship to deficits: a
+// flour mill exporting to a pasta island still runs. Walks down each chain
+// from final demand; stockpile goods have no recurring demand and run in full.
+// Invalid (null) inputs fall back to full rate — their balances are null anyway.
+export function empireUtilization(
+  islands: readonly IslandState[],
+  ignoredDemands: readonly IgnoredDemandSource[],
+): Utilization {
+  const loads = aggregateGoodLoads(islands, ignoredDemands);
+  const draws = fullDrawsByConsumer(islands);
 
   const utilization = new Map<GoodId, number>();
   const share = (goodId: GoodId): number => {
@@ -191,6 +197,39 @@ export function empireUtilization(
   };
   for (const goodId of GOODS.keys()) share(goodId);
   return utilization;
+}
+
+export type ConsumerDraws = ReadonlyMap<GoodId, ReadonlyMap<BuildingId, number | null>>;
+
+// Per input good, each consumer building's overall draw at full rate and the
+// share it actually takes. Lets "how much could X make" charge X's own
+// producers in full while every other consumer takes only what it needs.
+export function inputDraws(
+  islands: readonly IslandState[],
+  ignoredDemands: readonly IgnoredDemandSource[],
+): Readonly<{ full: ConsumerDraws; taken: ConsumerDraws }> {
+  const utilization = empireUtilization(islands, ignoredDemands);
+  const full = new Map<GoodId, Map<BuildingId, number | null>>();
+  const taken = new Map<GoodId, Map<BuildingId, number | null>>();
+  for (const [consumer, draws] of fullDrawsByConsumer(islands)) {
+    const output = producedGood(consumer);
+    const share = output === null ? 1 : utilization.get(output) ?? 1;
+    for (const [goodId, amount] of draws) {
+      full.set(goodId, (full.get(goodId) ?? new Map()).set(consumer, amount));
+      taken.set(goodId, (taken.get(goodId) ?? new Map()).set(consumer, amount === null ? null : amount * share));
+    }
+  }
+  return { full, taken };
+}
+
+// Overall loads with inputs drawn only for what is taken, as on the island
+// cards. Coverage, starved chains and headroom read these, so an overbuilt
+// mill or refinery does not look like it starves the chain behind it.
+export function proportionalGoodLoads(
+  islands: readonly IslandState[],
+  ignoredDemands: readonly IgnoredDemandSource[],
+): GoodLoads {
+  return aggregateGoodLoads(islands, ignoredDemands, empireUtilization(islands, ignoredDemands));
 }
 
 export function calculateIslandBalance(

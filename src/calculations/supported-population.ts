@@ -3,7 +3,7 @@ import type { BuildingId } from './building-data';
 import type { IgnoredDemandSource } from './demand-policy';
 import type { Faction } from './population';
 import { CONSUMPTION, GOODS, producedGood, type GoodId } from './goods';
-import { aggregateGoodLoads, BALANCE_EPSILON } from './island-balance';
+import { BALANCE_EPSILON, inputDraws, proportionalGoodLoads, type GoodLoads } from './island-balance';
 
 // How much population the actual buildings can feed, assuming the current
 // tier distribution scales proportionally. Chain shortages throttle
@@ -52,12 +52,35 @@ function capacityByBuilding(islands: readonly IslandState[]): Map<BuildingId, nu
   return capacities;
 }
 
+// How much of an input one producer type can count on: what is made, minus
+// what every other consumer actually takes and what residents eat of it.
+// The producer type itself is charged its full draw by the caller, so this
+// answers "how much could these buildings make" without letting an
+// overbuilt neighbour (idle health food factories) starve it.
+function inputLeftFor(
+  inputId: GoodId,
+  producer: BuildingId,
+  supply: number,
+  draws: ReturnType<typeof inputDraws>,
+  loads: GoodLoads,
+): number | null {
+  let others = loads[inputId]?.finalDemand ?? 0;
+  if (others === null) return null;
+  for (const [consumer, taken] of draws.taken.get(inputId) ?? []) {
+    if (consumer === producer) continue;
+    if (taken === null) return null;
+    others += taken;
+  }
+  return Math.max(0, supply - others);
+}
+
 export function effectiveCapacities(
   islands: readonly IslandState[],
   ignoredDemands: readonly IgnoredDemandSource[],
 ): Partial<Record<GoodId, number | null>> {
   const nominal = capacityByBuilding(islands);
-  const loads = aggregateGoodLoads(islands, ignoredDemands);
+  const loads = proportionalGoodLoads(islands, ignoredDemands);
+  const draws = inputDraws(islands, ignoredDemands);
   const memo = new Map<GoodId, number | null>();
 
   const effective = (goodId: GoodId): number | null => {
@@ -73,18 +96,15 @@ export function effectiveCapacities(
       }
       let runFactor: number | null = 1;
       for (const input of CONSUMPTION.get(producer.buildingId) ?? []) {
-        const demand = loads[input.goodId]?.intermediateDemand;
-        if (demand === undefined || demand === 0) continue;
-        if (demand === null) {
+        const own = draws.full.get(input.goodId)?.get(producer.buildingId);
+        if (own === undefined || own === 0) continue;
+        const supply = own === null ? null : effective(input.goodId);
+        const left = supply === null ? null : inputLeftFor(input.goodId, producer.buildingId, supply, draws, loads);
+        if (left === null) {
           runFactor = null;
           break;
         }
-        const supply = effective(input.goodId);
-        if (supply === null) {
-          runFactor = null;
-          break;
-        }
-        runFactor = Math.min(runFactor, supply / demand);
+        runFactor = Math.min(runFactor, left / own!);
       }
       total = runFactor === null ? null : total + capacity * runFactor;
     }
@@ -105,14 +125,16 @@ export type ThrottleCause = Readonly<{ goodId: GoodId; supply: number; demand: n
 
 // When a good's producers are chain-throttled (effective < nominal capacity),
 // name the under-supplied input responsible — walked to the deepest shortage,
-// so the fix ("build one of these") lands at the true bottleneck.
+// so the fix ("build one of these") lands at the true bottleneck. Supply is
+// what the producers can count on, demand what they draw at full rate.
 export function throttleCause(
   islands: readonly IslandState[],
   goodId: GoodId,
   ignoredDemands: readonly IgnoredDemandSource[],
 ): ThrottleCause | null {
   const nominal = capacityByBuilding(islands);
-  const loads = aggregateGoodLoads(islands, ignoredDemands);
+  const loads = proportionalGoodLoads(islands, ignoredDemands);
+  const draws = inputDraws(islands, ignoredDemands);
   const capacities = effectiveCapacities(islands, ignoredDemands);
 
   const visit = (id: GoodId, seen: Set<GoodId>): ThrottleCause | null => {
@@ -123,14 +145,16 @@ export function throttleCause(
     for (const producer of GOODS.get(id)?.producers ?? []) {
       if (!nominal.has(producer.buildingId)) continue;
       for (const input of CONSUMPTION.get(producer.buildingId) ?? []) {
-        const demand = loads[input.goodId]?.intermediateDemand;
-        if (demand === undefined || demand === null || demand === 0) continue;
+        const own = draws.full.get(input.goodId)?.get(producer.buildingId);
+        if (own === undefined || own === null || own === 0) continue;
         const supply = input.goodId in capacities ? capacities[input.goodId] : 0;
         if (supply === null || supply === undefined) continue;
-        const ratio = supply / demand;
+        const left = inputLeftFor(input.goodId, producer.buildingId, supply, draws, loads);
+        if (left === null) continue;
+        const ratio = left / own;
         if (ratio < worstRatio - BALANCE_EPSILON) {
           worstRatio = ratio;
-          worst = { goodId: input.goodId, supply, demand };
+          worst = { goodId: input.goodId, supply: left, demand: own };
         }
       }
     }
@@ -154,7 +178,7 @@ export function calculateSupportedPopulation(
     constraints: [],
   };
 
-  const loads = aggregateGoodLoads(islands, ignoredDemands);
+  const loads = proportionalGoodLoads(islands, ignoredDemands);
   const capacities = effectiveCapacities(islands, ignoredDemands);
 
   // A null building count on a constraint good makes its effective capacity
