@@ -111,7 +111,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       </> },
       { id: 'bottleneck-cards', title: 'Reading a bottleneck card', body: <>
         <p>The title reads “Good · N <Term kind="short">short</Term>” or “Good · N <Term kind="spare">spare</Term>”. The line below reads “X of Y <Term kind="needed">needed</Term> (Z% <Term kind="covered">covered</Term>)”: X is what your buildings make for residents after the inputs other buildings draw, Y what residents need. Above 100% means spare.</p>
-        <p>The outcome line says what covering the good changes; “Why required?” lists each faction and chain that needs it. <strong>Chains not built yet</strong> lists needed goods nobody makes at all.</p>
+        <p>The outcome line says what covering the good changes; “Why needed?” lists each faction and chain that needs it. <strong>Chains not built yet</strong> lists needed goods nobody makes at all.</p>
       </> },
       { id: 'headroom', title: 'How many more residents can I support?', body: <>
         <p>The <strong>Headroom</strong> line shows, for each faction's top occupied tier, how many more inhabitants your spare could feed, and what stops you first: “then X runs out”, “then X unlocks” (a new need starts), or “no headroom — X has nothing spare”. The residences overview shows the same per tier.</p>

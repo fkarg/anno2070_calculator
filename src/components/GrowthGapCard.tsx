@@ -34,7 +34,7 @@ export function GrowthGapCard({ gap, islands, subtitle, testId, onApplyBuilding,
       </dl>
     </header>
     <details className="growth-gap__why">
-      <summary>Why required?</summary>
+      <summary>Why needed?</summary>
       <ul>
         {gap.chains.map((chain) => <li key={`${chain.source.faction}-${chain.source.tier}-${chain.source.goodId}-${chain.pathNodeIds.join('-')}`}>
           <span>{FACTION_CONFIGS[chain.faction].label} · {chain.pathNodeIds

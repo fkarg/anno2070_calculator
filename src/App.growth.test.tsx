@@ -73,7 +73,7 @@ test('separates actual shortages from parallel faction growth steps', async () =
   expect(carried).toHaveTextContent('Already required by current population');
   expect(carried?.querySelector('[data-testid="growth-gap-eco-3-ascend-at-1-aquafarm"]'))
     .not.toBeNull();
-  expect(carried).toHaveTextContent('Why required?');
+  expect(carried).toHaveTextContent('Why needed?');
   expect(carried).toHaveTextContent('Tech');
   expect(carried).toHaveTextContent('Functional food factory');
 });

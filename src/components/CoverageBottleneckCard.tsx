@@ -16,34 +16,39 @@ type Props = {
 };
 
 export function CoverageBottleneckCard({ card, rank, islands, sources, onIgnoreDemand, onApplyBuilding }: Props) {
-  return <li className="bottleneck-card" data-testid={`bottleneck-${card.id}`}>
+  // "Fishery → current population" says nothing new; show real chains only.
+  const breadcrumb = card.breadcrumb.length === 2 && card.breadcrumb[1] === 'current population' ? [] : card.breadcrumb;
+  const paths = Math.max(card.why.length, sources.length);
+  return <li className={`bottleneck-card bottleneck-card--${card.status}`} data-testid={`bottleneck-${card.id}`}>
     <h3>
       <img src={`/assets/${BUILDINGS[card.goodId].image}`} alt="" width="26" height="26" />
-      <span>{rank}. {card.title}</span>
+      <span>{rank}. {card.label} · <span className={`bottleneck-card__amount bottleneck-card__amount--${card.status}`}>
+        {formatRequirement(card.amount)} {card.status}
+      </span></span>
     </h3>
-    <p className="bottleneck-card__requirement">{card.requirement}</p>
-    {card.breadcrumb.length > 0 && <p className="bottleneck-card__breadcrumb">
-      {card.breadcrumb.join(' → ')}
-    </p>}
+    <p className="bottleneck-card__requirement">
+      {card.requirement}
+      {card.shortOn.length > 0 && <span className="bottleneck-card__short-on">
+        {' · short on '}{card.shortOn.map(({ islandName, amount }, index) => <span key={islandName}>
+          {index > 0 && ', '}<strong>{islandName}</strong> {formatRequirement(amount)}
+        </span>)}
+      </span>}
+    </p>
+    {breadcrumb.length > 0 && <p className="bottleneck-card__breadcrumb">{breadcrumb.join(' → ')}</p>}
     {card.outcome && <p className="bottleneck-card__outcome">{card.outcome}</p>}
-    {card.shortOn.length > 0 && <p className="bottleneck-card__short-on">
-      Short on {card.shortOn.map(({ islandName, amount }, index) => <span key={islandName}>
-        {index > 0 && ' · '}<strong>{islandName}</strong> {formatRequirement(amount)}
-      </span>)}
-    </p>}
     <ProducerActions
       goodId={card.actionGoodId}
       islands={islands}
       variant="compact"
       onApplyBuilding={onApplyBuilding}
     />
-    <DemandSourceActions sources={sources} onIgnore={onIgnoreDemand} />
-    {card.why.length > 0 && <details className="bottleneck-card__why">
-      <summary>Why required? · {card.why.length} demand {card.why.length === 1 ? 'path' : 'paths'}</summary>
-      <ul>{card.why.map((reason, index) => <li key={`${reason.label}-${index}`}>
+    {paths > 0 && <details className="bottleneck-card__why">
+      <summary>Why needed? · {paths} demand {paths === 1 ? 'path' : 'paths'}</summary>
+      {card.why.length > 0 && <ul>{card.why.map((reason, index) => <li key={`${reason.label}-${index}`}>
         <span>{reason.label} · {reason.kind}</span>
         <output>{formatRequirement(reason.amount)}</output>
-      </li>)}</ul>
+      </li>)}</ul>}
+      <DemandSourceActions sources={sources} onIgnore={onIgnoreDemand} />
     </details>}
   </li>;
 }

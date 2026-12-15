@@ -56,6 +56,13 @@ describe('coverage and bottlenecks', () => {
 
     selectWorkspace('Production');
     const card = within(byTestId('bottleneck-demand-fishery'));
+    // The amount carries the status colour; Ignore rows wait in "Why needed?".
+    expect(byTestId('bottleneck-demand-fishery')).toHaveClass('bottleneck-card--short');
+    expect(byTestId('bottleneck-demand-fishery').querySelector('.bottleneck-card__amount--short'))
+      .toHaveTextContent(/^[\d.]+ short$/);
+    expect(byTestId('bottleneck-demand-fishery').querySelector('details .demand-source-actions')).not.toBeNull();
+    expect(byTestId('bottleneck-demand-fishery').querySelector(':scope > .demand-source-actions')).toBeNull();
+    expect(byTestId('bottleneck-demand-fishery').querySelector('.bottleneck-card__breadcrumb')).toBeNull();
     expect(card.getByRole('button', { name: 'Build one Fishery on Island 1' })).toHaveTextContent('2 here');
     // Islands not yet making the good wait behind a toggle.
     expect(card.queryByRole('button', { name: 'Build one Fishery on Island 2' })).toBeNull();
@@ -118,7 +125,7 @@ describe('coverage and bottlenecks', () => {
     expect(document.querySelector('.bottleneck-card__requirement')).toHaveTextContent('needed at this milestone');
     expect(document.querySelector('.bottleneck-card__outcome')).not.toBeInTheDocument();
     expect(document.querySelector('.producer-actions--compact')).toBeInTheDocument();
-    expect(document.querySelector('.bottleneck-card details summary')).toHaveTextContent('Why required?');
+    expect(document.querySelector('.bottleneck-card details summary')).toHaveTextContent('Why needed?');
     expect(document.querySelector('.demand-source-actions:empty')).toBeNull();
   });
 

@@ -30,6 +30,10 @@ export type CoverageCardModel = Readonly<{
   goodId: GoodId;
   actionGoodId: GoodId;
   title: string;
+  // The title's parts, so the card can colour the amount.
+  label: string;
+  status: 'short' | 'spare';
+  amount: number;
   requirement: string;
   breadcrumb: readonly string[];
   outcome?: string;
@@ -114,6 +118,9 @@ export function currentCoverageView(
       title: missing > EPSILON
         ? `${buildingLabel(constraint.goodId)} · ${formatRequirement(missing)} short`
         : `${buildingLabel(constraint.goodId)} · ${formatRequirement(-missing)} spare`,
+      label: buildingLabel(constraint.goodId),
+      status: missing > EPSILON ? 'short' : 'spare',
+      amount: Math.abs(missing),
       requirement: starved
         ? `${needed} — owned buildings could make ${formatRequirement(constraint.nominalCapacity)}, but are starved: ${buildingLabel(actionGoodId)} supplies ${formatRequirement(starved.supply)} of the ${formatRequirement(starved.demand)} they need`
         : needed,
@@ -145,6 +152,9 @@ export function milestoneCoverageCards(milestone: GrowthMilestone): CoverageCard
       goodId: gap.goodId,
       actionGoodId: gap.goodId,
       title: `${buildingLabel(gap.goodId)} · ${formatRequirement(gap.remaining)} short`,
+      label: buildingLabel(gap.goodId),
+      status: 'short',
+      amount: gap.remaining,
       requirement: `${formatRequirement(gap.capacity)} made of ${formatRequirement(gap.required)} needed at this milestone`,
       breadcrumb: chain
         ? chainPathLabels(chain).reverse().concat(milestoneEndpoint(milestone))
