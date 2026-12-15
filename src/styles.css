@@ -1714,3 +1714,7 @@ main > footer a { color: #8fc9f6; }
 .production-section__derived { padding: .35rem .6rem; border-left: 3px solid var(--select); background: var(--surface-subtle); color: var(--text-primary); }
 .production-options__label { color: var(--text-muted); font-size: .72rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; align-self: center; }
 .production-node output.production-node__productivity { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.game-manager__file { position: relative; display: inline-flex; align-items: center; padding: .35rem .7rem; border: 1px solid var(--line-control); border-radius: 4px; background: var(--surface-control); cursor: pointer; }
+.game-manager__file:hover { background: var(--surface-control-hover); }
+.game-manager__file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.game-manager__file:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }

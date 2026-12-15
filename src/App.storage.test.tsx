@@ -24,6 +24,46 @@ function openGames() {
 }
 
 describe('saved calculator state', () => {
+  test('games download as a JSON file and open from one', async () => {
+    const created: Blob[] = [];
+    const createObjectURL = vi.fn((blob: Blob) => { created.push(blob); return 'blob:game'; });
+    const revokeObjectURL = vi.fn();
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    // First the imported game's name, then a name for the unnamed game being left.
+    const prompt = vi.spyOn(window, 'prompt').mockReturnValueOnce('From file').mockReturnValueOnce('Before');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    try {
+      renderApp();
+      await setGrowthResidenceTarget('eco', '42');
+      const games = openGames();
+      fireEvent.click(games.getByRole('button', { name: 'Download file' }));
+      expect(click).toHaveBeenCalledTimes(1);
+      expect(click.mock.instances[0]).toHaveProperty('download', 'anno2070-game.anno2070.json');
+      const text = await created[0].text();
+      expect(JSON.parse(text)).toMatchObject({ format: 'anno2070-calculator-game' });
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:game');
+
+      await setGrowthResidenceTarget('eco', '7');
+      const file = new File([text], 'game.json', { type: 'application/json' });
+      await act(async () => {
+        fireEvent.change(games.getByLabelText('Open a game file'), { target: { files: [file] } });
+      });
+      expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('From file'));
+      expect(input('growth-eco-houses')).toHaveValue('42');
+
+      const broken = new File(['not a game'], 'broken.json');
+      await act(async () => {
+        fireEvent.change(games.getByLabelText('Open a game file'), { target: { files: [broken] } });
+      });
+      expect(games.getByRole('alert')).toHaveTextContent('That file is not a game export.');
+    } finally {
+      click.mockRestore();
+      prompt.mockRestore();
+      confirm.mockRestore();
+    }
+  });
+
   test('the games panel says plainly that saves stay in this browser', () => {
     renderApp();
     expect(openGames().getByText(/saved only in this browser on this device, never on a server/)).toBeInTheDocument();

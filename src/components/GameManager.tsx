@@ -78,6 +78,19 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
     });
   }
 
+  const importText = (text: string, invalidMessage: string) => {
+    setError('');
+    const imported = importGame(text);
+    if (imported === null) {
+      setError(invalidMessage);
+      return;
+    }
+    const name = chooseName('Name the imported game.', imported.name ?? '');
+    if (name !== null && window.confirm(`Import as “${name}” and switch to the new game?`)) {
+      switchGame(createGame(name, imported.state), true);
+    }
+  };
+
   return (
     <details className="game-manager">
       <summary><span>Games</span> <small>{active.name ?? 'Unnamed game'}</small></summary>
@@ -141,21 +154,35 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
             <img src="/assets/ui/export-game.png" alt="" width="18" height="18" />
             Export game
           </button>
-          <button type="button" disabled={!transferText.trim()} onClick={() => {
-            setError('');
-            const imported = importGame(transferText);
-            if (imported === null) {
-              setError('Paste a valid game export.');
-              return;
-            }
-            const name = chooseName('Name the imported game.', imported.name ?? '');
-            if (name !== null && window.confirm(`Import as “${name}” and switch to the new game?`)) {
-              switchGame(createGame(name, imported.state), true);
-            }
-          }}>
+          <button type="button" disabled={!transferText.trim()} onClick={() => importText(transferText, 'Paste a valid game export.')}>
             <img src="/assets/ui/import-game.png" alt="" width="18" height="18" />
             Import game
           </button>
+        </div>
+        <div className="game-manager__actions">
+          <button type="button" onClick={() => {
+            setError('');
+            // The export text is JSON; a file is the same text, saved by the browser.
+            const url = URL.createObjectURL(new Blob([exportGame(active)], { type: 'application/json' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${(active.name ?? 'anno2070-game').replace(/[\\/:*?"<>|]+/g, '-')}.anno2070.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+          }}>Download file</button>
+          <label className="game-manager__file">
+            <span>Open file…</span>
+            <input
+              type="file"
+              accept=".json,application/json"
+              aria-label="Open a game file"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (file) void file.text().then((text) => importText(text, 'That file is not a game export.'));
+              }}
+            />
+          </label>
         </div>
         {error && <p role="alert">{error}</p>}
       </div>

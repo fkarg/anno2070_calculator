@@ -202,7 +202,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       { id: 'saving-and-games', title: 'Saving, games and backups', body: <>
         <Options items={[
           ['Autosave', 'every change is saved in this browser.'],
-          ['Games', 'New game, Save as… a named copy, Load, and Export / Import as text for backups or other browsers.'],
+          ['Games', 'New game, Save as… a named copy, Load, and Download file / Open file… (a .json file) or Export / Import as text, for backups or other browsers.'],
           ['View preferences', 'such as coverage filters stay in this browser and are not part of games or exports.'],
         ]} />
         <Callout kind="note">Even when the calculator is hosted on a server, your games stay in this browser's storage on this device: another browser, another device, or clearing site data will not have them. Export a game to keep a copy.</Callout>
