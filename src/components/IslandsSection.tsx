@@ -29,6 +29,7 @@ import {
   canBuildOn,
   createIsland,
   islandPopulation,
+  ownedCount,
   stepOwnedBuilding,
   sumIslandPopulations,
   type IslandFactionState,
@@ -108,17 +109,36 @@ function balanceClass(value: number | null | undefined): string {
 
 // A deficit good suggests a producer actually buildable on this island —
 // an underwater island's chip deficit suggests recyclers, not chip factories.
-function buildableProducer(island: IslandState, goodId: GoodId): BuildingId | null {
-  const producers = GOODS.get(goodId)?.producers ?? [];
-  const canonical = producers.find((producer) => producer.buildingId === goodId);
-  const ordered = canonical ? [canonical, ...producers.filter((producer) => producer !== canonical)] : producers;
-  return ordered.find((producer) => canBuildOn(island, producer.buildingId))?.buildingId ?? null;
+function orderedProducers(goodId: GoodId): BuildingId[] {
+  const producers = (GOODS.get(goodId)?.producers ?? []).map((producer) => producer.buildingId);
+  return producers.includes(goodId as BuildingId)
+    ? [goodId as BuildingId, ...producers.filter((buildingId) => buildingId !== goodId)]
+    : producers;
 }
 
-type Suggestion = { buildingId: BuildingId; reason: string };
+type Suggestion = { buildingId: BuildingId; target: IslandState; reason: string };
+
+// Once a producer runs somewhere, the next one joins the island running the
+// most of it (this island on ties) — that is where its chain already stands.
+// Only the first one of a chain is suggested locally.
+function suggestedTarget(island: IslandState, islands: readonly IslandState[], goodId: GoodId) {
+  const producers = orderedProducers(goodId);
+  for (const buildingId of producers) {
+    const running = islands
+      .filter((candidate) => (candidate.settled || candidate.id === island.id) && canBuildOn(candidate, buildingId))
+      .map((candidate) => ({ candidate, owned: ownedCount(candidate, buildingId) ?? 0 }))
+      .filter(({ owned }) => owned > 0)
+      .sort((left, right) => right.owned - left.owned
+        || Number(right.candidate.id === island.id) - Number(left.candidate.id === island.id));
+    if (running.length > 0) return { buildingId, target: running[0].candidate };
+  }
+  const local = producers.find((buildingId) => canBuildOn(island, buildingId));
+  return local === undefined ? null : { buildingId: local, target: island };
+}
 
 function buildSuggestions(
   island: IslandState,
+  islands: readonly IslandState[],
   balances: IslandBalances,
   empire: IslandBalances,
 ): Suggestion[] {
@@ -131,9 +151,9 @@ function buildSuggestions(
     })
     .sort(([, left], [, right]) => (left.balance ?? 0) - (right.balance ?? 0))
     .flatMap(([goodId, balance]): Suggestion[] => {
-      const buildingId = buildableProducer(island, goodId);
-      return buildingId === null ? [] : [{
-        buildingId,
+      const suggestion = suggestedTarget(island, islands, goodId);
+      return suggestion === null ? [] : [{
+        ...suggestion,
         reason: `current full demand ${formatRequirement(-(balance.balance ?? 0))} short`,
       }];
     });
@@ -477,18 +497,22 @@ function AddBuildingPicker({ islandName, id, buildings, empire, onAdd }: {
 
 function BuildingLedger({
   island,
+  islands,
   idPrefix,
   balances,
   empire,
   availableBuildings,
   onChange,
+  onBuildOn,
 }: {
   island: IslandState;
+  islands: readonly IslandState[];
   idPrefix: string;
   balances: IslandBalances;
   empire: IslandBalances;
   availableBuildings: ReadonlySet<BuildingId>;
   onChange: IslandChange;
+  onBuildOn: (islandId: string, buildingId: BuildingId) => void;
 }) {
   const [showAllBuildings, setShowAllBuildings] = useState(false);
   const [expandedChain, setExpandedChain] = useState<BuildingId | null>(null);
@@ -515,7 +539,7 @@ function BuildingLedger({
     onChange((current) => stepOwnedBuilding(current, buildingId, delta));
   };
 
-  const suggestions = buildSuggestions(island, balances, empire);
+  const suggestions = buildSuggestions(island, islands, balances, empire);
   const mixedCategories = new Set(rows.map((buildingId) => BUILDINGS[buildingId].category)).size > 1;
 
   return (
@@ -544,15 +568,15 @@ function BuildingLedger({
       {suggestions.length > 0 && (
         <div className="island-card__suggestions" data-testid={`${idPrefix}suggestions`}>
           <span>Build next:</span>
-          {suggestions.map(({ buildingId, reason }) => (
+          {suggestions.map(({ buildingId, target, reason }) => (
             <button
               key={buildingId}
               type="button"
-              aria-label={`Build one ${BUILDINGS[buildingId].label} on ${island.name}`}
-              onClick={() => step(buildingId, 1)}
+              aria-label={`Build one ${BUILDINGS[buildingId].label} on ${target.name}`}
+              onClick={() => onBuildOn(target.id, buildingId)}
             >
               <img src={`/assets/${BUILDINGS[buildingId].image}`} alt="" width="20" height="20" />
-              <span>+1 {BUILDINGS[buildingId].label}</span>
+              <span>+1 {BUILDINGS[buildingId].label}{target.id !== island.id && <> · {target.name}</>}</span>
               <small>{reason}</small>
             </button>
           ))}
@@ -1036,11 +1060,14 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
               {!isCollapsed && <div className="island-card__operations">
                 <BuildingLedger
                   island={island}
+                  islands={islands}
                   idPrefix={idPrefix}
                   balances={balances}
                   empire={empire}
                   availableBuildings={availableBuildings}
                   onChange={onChange}
+                  onBuildOn={(islandId, buildingId) => onIslandsChange((current) => current.map((candidate) =>
+                    candidate.id === islandId ? stepOwnedBuilding(candidate, buildingId, 1) : candidate))}
                 />
 
                 <details className="island-card__balances" open>

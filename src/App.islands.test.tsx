@@ -619,9 +619,15 @@ describe('islands section', () => {
     expect(cell()).toHaveTextContent('30% covered via imports');
     expect(cell().querySelector('.coverage-bar__fill--import')).toHaveStyle({ width: '30%' });
 
-    // Genuinely short empire-wide: still worth suggesting locally.
-    expect(byTestId('island-1-suggestions')
-      .querySelector('[aria-label="Build one Fishery on Island 2"]')).not.toBeNull();
+    // Genuinely short empire-wide: the next Fishery joins the island that
+    // already runs them, named on the importer's card.
+    const suggestions = byTestId('island-1-suggestions');
+    expect(suggestions.querySelector('[aria-label="Build one Fishery on Island 2"]')).toBeNull();
+    const remote = buttonWithLabel('Build one Fishery on Island 1', suggestions);
+    expect(remote).toHaveTextContent('+1 Fishery · Island 1');
+    fireEvent.click(remote);
+    expect(input('island-0-owned-fishery')).toHaveValue('3');
+    expect(byTestId('island-1').querySelector('[data-testid="island-1-ledger-fishery"]')).toBeNull();
 
     // Fully covered empire-wide, with the local deficit still visible.
     await replaceInput(input('island-0-owned-fishery'), '5');
