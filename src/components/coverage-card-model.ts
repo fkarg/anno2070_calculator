@@ -90,14 +90,19 @@ export function currentCoverageView(
     const baselineGap = baselineByGood.get(constraint.goodId);
     const chain = baselineGap ? breadcrumbChain(baselineGap) : null;
     const actionGoodId = starved?.goodId ?? constraint.goodId;
+    // Same form as milestone cards: an amount missing (or spare), not a multiple.
+    const missing = constraint.finalDemand - available;
+    const covered = `${Math.round(constraint.scale * 100)}% covered`;
     return {
       id: `demand-${constraint.goodId}`,
       goodId: constraint.goodId,
       actionGoodId,
-      title: `${buildingLabel(constraint.goodId)} · ×${formatRequirement(constraint.scale)}`,
+      title: missing > EPSILON
+        ? `${buildingLabel(constraint.goodId)} · ${formatRequirement(missing)} missing for full supply`
+        : `${buildingLabel(constraint.goodId)} · ${formatRequirement(-missing)} spare`,
       requirement: starved
-        ? `${formatRequirement(available)} available vs ${formatRequirement(constraint.finalDemand)} current full demand — ${formatRequirement(constraint.nominalCapacity)} nominal capacity is starved because ${buildingLabel(actionGoodId)} covers ${formatRequirement(starved.supply)} of ${formatRequirement(starved.demand)} input demand`
-        : `${formatRequirement(available)} available vs ${formatRequirement(constraint.finalDemand)} current full demand`,
+        ? `${formatRequirement(available)} available vs ${formatRequirement(constraint.finalDemand)} current full demand (${covered}) — ${formatRequirement(constraint.nominalCapacity)} nominal capacity is starved because ${buildingLabel(actionGoodId)} covers ${formatRequirement(starved.supply)} of ${formatRequirement(starved.demand)} input demand`
+        : `${formatRequirement(available)} available vs ${formatRequirement(constraint.finalDemand)} current full demand (${covered})`,
       breadcrumb: chain ? chainPathLabels(chain).reverse().concat('current population') : [],
       outcome: starved
         ? `Adding ${buildingLabel(actionGoodId)} feeds this starved chain.`

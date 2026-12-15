@@ -19,6 +19,24 @@ describe('Coverage card models', () => {
 
     expect(card.actionGoodId).not.toBe(card.goodId);
     expect(card.outcome).toContain('starved');
+    expect(card.title).toMatch(/^Health food factory · [\d.]+ missing for full supply$/);
+  });
+
+  test('current cards state an amount missing or spare, like milestone cards', () => {
+    const island = createIsland('Supply');
+    island.factions.eco.houses = editable(10);
+    island.factions.eco.maxTier = 1;
+    island.owned.fishery = editable(1);
+    island.owned.teaPlantation = editable(2);
+    const cards = currentCoverageView([island], null, []).cards;
+    const fish = cards.find((card) => card.goodId === 'fishery')!;
+    const tea = cards.find((card) => card.goodId === 'teaPlantation')!;
+
+    // 80 workers eat 0.32 fish and drink 0.21 tea.
+    expect(fish.title).toBe('Fishery · 0.68 spare');
+    expect(fish.requirement).toMatch(/\(313% covered\)$/);
+    expect(tea.title).toMatch(/^Tea plantation · [\d.]+ spare$/);
+    expect(cards.every((card) => !card.title.includes('×'))).toBe(true);
   });
 
   test('chooses a changed milestone chain for the visible breadcrumb', () => {
