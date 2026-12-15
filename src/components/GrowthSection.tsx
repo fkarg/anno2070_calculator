@@ -2,6 +2,7 @@ import type { Faction } from '../calculations/population';
 import type { ResolvedPopulationTarget } from '../calculations/population-target';
 import { FACTIONS, type CalculatorState, type PlanFactionState } from '../model';
 import { GrowthTargetFaction } from './GrowthTargetFaction';
+import { HelpTip } from './HelpTip';
 import { GrowthMilestones } from './GrowthMilestones';
 import type { GrowthPlanningResult } from '../calculations/planning';
 import type { BuildingId } from '../calculations/building-data';
@@ -28,7 +29,7 @@ export function GrowthSection({ state, targets, planning, islands, actualPopulat
 
   return <section className="calculator-section growth-section">
     <div className="calculator-section__heading">
-      <h2>Growth</h2>
+      <div><h2>Growth</h2> <HelpTip topic="growthTargets" /></div>
       <p>Set population targets and see progression and full supply for each milestone</p>
     </div>
     <div className="growth-targets">

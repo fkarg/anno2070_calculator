@@ -30,7 +30,7 @@ export function GrowthGapCard({ gap, islands, subtitle, testId, onApplyBuilding,
       <dl>
         <div><dt>Required</dt><dd>{formatRequirement(gap.required)}</dd></div>
         <div><dt>Made now</dt><dd data-testid="growth-gap-capacity">{formatRequirement(gap.capacity)}</dd></div>
-        <div><dt>Remaining</dt><dd data-testid="growth-gap-remaining">{formatRequirement(gap.remaining)}</dd></div>
+        <div><dt>Short</dt><dd data-testid="growth-gap-remaining">{formatRequirement(gap.remaining)}</dd></div>
       </dl>
     </header>
     <details className="growth-gap__why">

@@ -254,7 +254,7 @@ describe('islands section', () => {
     const island = byTestId('island-0');
     const ledger = island.querySelector('.island-card__ledger')!;
     expect([...ledger.querySelectorAll('thead th')].map((heading) => heading.textContent))
-      .toEqual(['Building', 'Owned here', 'Prod %']);
+      .toEqual(['Building', 'Owned here', 'Prod % ?']);
     expect(input('island-0-owned-fishery')).toHaveValue('1');
     expect(input('island-0-productivity-fishery')).toHaveValue('100');
 
@@ -315,7 +315,7 @@ describe('islands section', () => {
     const suggestions = byTestId('island-0-suggestions');
     expect(suggestions).toHaveTextContent('Build next:');
     expect(suggestions).toHaveTextContent(/[0-9.]+ short/);
-    expect(suggestions).not.toHaveTextContent('plan');
+    expect(suggestions).not.toHaveTextContent(/\bplan\b/);
     expect(byTestId('island-0').querySelector('th[title="Empire-wide plan requirement"]')).toBeNull();
     fireEvent.click(buttonWithLabel('Build one Fishery on Island 1', suggestions));
     expect(input('island-0-owned-fishery')).toHaveValue('1');
@@ -349,6 +349,25 @@ describe('islands section', () => {
     expect(byTestId('island-1').querySelector('[aria-label^="Build one Food supply factory"]')).toBeNull();
     expect(buttonWithLabel('Build one Food supply factory on Island 1', byTestId('island-0-suggestions')))
       .toHaveTextContent('short empire-wide');
+  });
+
+  test('build next skips producers the population has not unlocked, unless locked ones are included', async () => {
+    renderApp();
+    addIsland();
+    openConfiguration('Island 1');
+    fireEvent.click(buttonWithLabel('Tech Geniuses', byTestId('island-0')));
+    // Enough Geniuses (600+) that bionic suits are needed and the factory runs.
+    await setIslandHouses(0, 'tech', '100');
+    const island = within(byTestId('island-0'));
+    const showAll = island.getByRole('button', { name: 'Include locked or unverified' });
+    fireEvent.click(showAll);
+    addBuilding(0, 'bionicsFactory');
+    fireEvent.click(showAll);
+
+    // Biopolymers are short, but their factory needs 1200 Eco Executives.
+    expect(byTestId('island-0').querySelector('[aria-label="Build one Biopolymer factory on Island 1"]')).toBeNull();
+    fireEvent.click(showAll);
+    expect(buttonWithLabel('Build one Biopolymer factory on Island 1', byTestId('island-0-suggestions'))).toBeInTheDocument();
   });
 
   test('build next uses an entered Worker count for the Distillery unlock', async () => {
@@ -635,8 +654,10 @@ describe('islands section', () => {
     fireEvent.click(importer.getByRole('button', { name: 'Collapse island Island 2' }));
 
     // Only the matched amount ships; the rest is named on each side.
-    const supplierTrade = () => supplier.getByRole('list', { name: 'Island trade balances' }).textContent;
-    const importerTrade = () => importer.getByRole('list', { name: 'Island trade balances' }).textContent;
+    const tradeText = (card: typeof supplier) => [...card.getByRole('list', { name: 'Island trade balances' })
+      .querySelectorAll('.island-card__trade')].map((item) => item.textContent).join(' | ');
+    const supplierTrade = () => tradeText(supplier);
+    const importerTrade = () => tradeText(importer);
     // Sign and colour show the direction; screen readers still hear the word.
     expect(supplierTrade()).toBe('Fish +1');
     expect(importerTrade()).toBe('Fish −1 · 3 short');

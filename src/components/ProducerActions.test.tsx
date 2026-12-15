@@ -20,8 +20,8 @@ describe('ProducerActions', () => {
 
     const chip = screen.getByRole('button', { name: 'Build one Chip factory on Land' });
     const recycler = screen.getByRole('button', { name: 'Build one Electronics recycler on Deep' });
-    expect(chip).toHaveTextContent('+1 nominal output');
-    expect(recycler).toHaveTextContent('+1.5 nominal output');
+    expect(chip).toHaveTextContent('+1 made');
+    expect(recycler).toHaveTextContent('+1.5 made');
 
     fireEvent.click(recycler);
     expect(apply).toHaveBeenCalledWith(deep.id, 'electronicsRecycler');

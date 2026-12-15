@@ -33,7 +33,7 @@ test('applies a concrete producer to an island and shrinks the current full-dema
   const updatedFish = byTestId('growth-gap-eco-1-expand-fishery');
   expect(updatedFish.querySelector('[data-testid="growth-gap-capacity"]')).not.toHaveTextContent(beforeCapacity!);
   expect(updatedFish.querySelector('[data-testid="growth-gap-remaining"]')).not.toHaveTextContent(beforeRemaining!);
-  expect(updated).toHaveTextContent('nominal output');
+  expect(updated).toHaveTextContent(/\+[\d.]+ made/);
 });
 
 test('shows faction-local current and future milestones without pretending a target is current island demand', async () => {

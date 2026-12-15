@@ -14,6 +14,7 @@ import { PRODUCTION_NODES, type ProductionNode } from '../calculations/productio
 import { buildProductionTrees, type ProductionTreeRow } from '../calculations/production-tree';
 import type { IslandState } from '../island';
 import { FACTIONS, FACTION_CONFIGS, type CalculatorState, type EditableNumber } from '../model';
+import { HelpTip } from './HelpTip';
 import { NumericInput } from './NumericInput';
 import { OperatingImpactValues } from './OperatingImpactValues';
 
@@ -301,8 +302,8 @@ function ProductionFaction({
                               ? (
                                 <span
                                   className="production-node__mini"
-                                  aria-label={`${building.label} owned across all islands and their capacity`}
-                                  title="Owned producer inventory and capacity in canonical units"
+                                  aria-label={`${building.label} owned across all islands and what they make`}
+                                  title="Owned buildings and what they make, in standard-producer units"
                                 >
                                   {ownedStatus}
                                 </span>
@@ -438,7 +439,7 @@ export function ProductionSection(props: ProductionSectionProps) {
       </div>
 
       <section className="transfer-needs" aria-label="Transfer needs">
-        <h3>Transfer needs</h3>
+        <div className="transfer-needs__heading"><h3>Transfer needs</h3> <HelpTip topic="transferNeeds" /></div>
         {props.needs.length === 0
           ? <p>No cross-island imbalances.</p>
           : (

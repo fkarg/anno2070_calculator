@@ -37,7 +37,7 @@ export function ProducerActions({ goodId, islands, variant, onApplyBuilding }: P
           />
           <span>+1 {building.label} · {island.name}</span>
           <small>
-            +{formatRequirement(contribution)} nominal output
+            +{formatRequirement(contribution)} made
             {owned > 0 && <> · <strong>{owned} here</strong></>}
           </small>
           {variant === 'detailed' && <OperatingImpactValues

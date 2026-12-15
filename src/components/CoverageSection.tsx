@@ -21,6 +21,7 @@ import {
 import type { IslandState } from '../island';
 import { CoverageBottleneckCard } from './CoverageBottleneckCard';
 import { DemandSourceActions } from './DemandSourceActions';
+import { HelpTip } from './HelpTip';
 import { currentCoverageView, milestoneCoverageCards } from './coverage-card-model';
 import {
   growthMilestonePopulationSummary,
@@ -171,9 +172,9 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
     <section className="calculator-section coverage-section">
       <div className="calculator-section__heading">
         <div>
-          <h2>Coverage &amp; bottlenecks</h2>
+          <h2>Coverage &amp; bottlenecks</h2> <HelpTip topic="bottlenecks" />
         </div>
-        <p>Current bottlenecks and full-supply gaps at growth milestones</p>
+        <p>Current bottlenecks and gaps at growth milestones</p>
       </div>
 
       <div className="coverage-contexts" role="tablist" aria-label="Coverage context">
@@ -222,7 +223,7 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
 
       {effectiveSelection === 'current' && headroom.length > 0 && (
         <div className="coverage-section__headroom-wrap">
-          <strong>Headroom</strong>
+          <strong>Headroom</strong> <HelpTip topic="headroom" />
         <ul className="coverage-section__headroom" data-testid="coverage-headroom">
           {headroom.map((row) => (
             <li key={row.faction} className={`coverage-headroom coverage-headroom--${row.faction}`}>

@@ -741,6 +741,9 @@ main > footer a { color: #8fc9f6; }
 }
 
 .transfer-needs { margin-top: 1rem; }
+.transfer-needs__heading { display: flex; align-items: center; gap: .4rem; }
+.transfer-needs__heading h3 { margin: 0; }
+.island-card__trade-help { margin-left: auto; }
 
 .transfer-needs ul {
   list-style: none;
@@ -863,11 +866,10 @@ main > footer a { color: #8fc9f6; }
   overflow: hidden;
 }
 
+.island-card__balances-heading { display: flex; align-items: center; gap: .4rem; padding: .5rem .65rem; background: var(--surface-card); }
 .island-card__balances h4 {
   margin: 0;
-  padding: .5rem .65rem;
   color: var(--text-muted);
-  background: var(--surface-card);
   font-size: .78rem;
   font-weight: 650;
   letter-spacing: .055em;

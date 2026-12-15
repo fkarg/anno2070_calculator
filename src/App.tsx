@@ -180,7 +180,10 @@ export function App() {
           <h1>Anno 2070 Deep Ocean</h1>
           <p>Supply &amp; demand calculator</p>
         </div>
-        <GameManager library={library} active={active} onChange={changeLibrary} />
+        <div className="app-header__actions">
+          <a className="app-header__guide" href="/guide.html" target="_blank" rel="noopener">Guide</a>
+          <GameManager library={library} active={active} onChange={changeLibrary} />
+        </div>
       </header>
       {!saved && <p role="status">Changes could not be saved in this browser. Export your work before leaving this page.</p>}
       <div role="status">

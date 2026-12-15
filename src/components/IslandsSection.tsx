@@ -45,6 +45,7 @@ import {
   type EditableNumber,
 } from '../model';
 import { IslandCardGrid, type IslandDrop } from './IslandCardGrid';
+import { HelpTip } from './HelpTip';
 import { IslandChainDetails } from './IslandChainDetails';
 import { LocalCoverageTable } from './LocalCoverageTable';
 import { FertilityPicker } from './FertilityPicker';
@@ -124,6 +125,8 @@ function buildSuggestions(
   islands: readonly IslandState[],
   islandBalances: ReadonlyMap<string, IslandBalances>,
   empire: IslandBalances,
+  // null: everything counts as unlocked (Include locked or unverified).
+  availableBuildings: ReadonlySet<BuildingId> | null,
 ): Suggestion[] {
   const shortGoods = new Set<GoodId>();
   for (const balances of islandBalances.values()) {
@@ -138,7 +141,8 @@ function buildSuggestions(
     const producers = orderedProducers(goodId);
     const runningHere = producers.find((candidate) => isRunning(island, candidate));
     const runningAnywhere = islands.some((candidate) => producers.some((buildingId) => isRunning(candidate, buildingId)));
-    const localProducer = runningHere ?? producers.find((candidate) => canBuildOn(island, candidate));
+    const localProducer = runningHere ?? producers.find((candidate) => canBuildOn(island, candidate)
+      && (availableBuildings === null || availableBuildings.has(candidate)));
     const localBalance = islandBalances.get(island.id)?.[goodId]?.balance;
     if (typeof localBalance === 'number' && localBalance < -BALANCE_EPSILON && localProducer !== undefined
       && (runningHere !== undefined || !runningAnywhere || !CONSUMPTION.has(localProducer))) {
@@ -284,6 +288,7 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transf
               </span>
             </li>
           ))}
+          <li className="island-card__trade-help"><HelpTip topic="islandTrade" /></li>
         </ul>
       )}
     </header>
@@ -553,7 +558,7 @@ function BuildingLedger({
     onChange((current) => stepOwnedBuilding(current, buildingId, delta));
   };
 
-  const suggestions = buildSuggestions(island, islands, islandBalances, empire);
+  const suggestions = buildSuggestions(island, islands, islandBalances, empire, showAllBuildings ? null : availableBuildings);
   const mixedCategories = new Set(rows.map((buildingId) => BUILDINGS[buildingId].category)).size > 1;
 
   return (
@@ -574,6 +579,7 @@ function BuildingLedger({
         >
           Include locked or unverified
         </button>
+        <HelpTip topic="includeLocked" />
       </div>
       {addable.length === 0 && (
         <p className="island-card__ledger-empty">No new building types to add. Use + on an existing row or check deposits and build sites in Configure.</p>
@@ -581,7 +587,7 @@ function BuildingLedger({
 
       {suggestions.length > 0 && (
         <div className="island-card__suggestions" data-testid={`${idPrefix}suggestions`}>
-          <span>Build next:</span>
+          <span>Build next: <HelpTip topic="buildNext" /></span>
           {suggestions.map(({ buildingId, reason }) => (
             <button
               key={buildingId}
@@ -609,7 +615,7 @@ function BuildingLedger({
               <tr>
                 <th>Building</th>
                 <th>Owned here</th>
-                <th title="Productivity on this island">Prod %</th>
+                <th title="Productivity on this island">Prod % <HelpTip topic="prodPercent" /></th>
               </tr>
             </thead>
             <tbody>
@@ -987,7 +993,9 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
                 />
 
                 <section className="island-card__balances" aria-labelledby={`${idPrefix}coverage-heading`}>
-                  <h4 id={`${idPrefix}coverage-heading`}>Local coverage</h4>
+                  <div className="island-card__balances-heading">
+                    <h4 id={`${idPrefix}coverage-heading`}>Local coverage</h4> <HelpTip topic="localCoverage" />
+                  </div>
                   <LocalCoverageTable
                     balances={balances}
                     idPrefix={idPrefix}
