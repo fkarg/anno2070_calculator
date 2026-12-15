@@ -251,8 +251,10 @@ describe('empireUtilization', () => {
     expect(balances.oilRig!.demand).toBeCloseTo(plasticsTaken + 1, 9);
   });
 
-  test('an airport burns a refinery’s worth of oil whatever else runs', () => {
-    expect(aggregateBalances([withOwned({ airport: 1 })], []).oilRefinery?.demand).toBeCloseTo(1, 9);
+  test('an airport burns a fuel factory’s kerosene, which draws a refinery’s oil', () => {
+    const empire = aggregateBalances([withOwned({ airport: 1, fuelFactory: 1 })], []);
+    expect(empire.fuelFactory?.demand).toBeCloseTo(1, 9);
+    expect(empire.oilRefinery?.demand).toBeCloseTo(1, 9);
   });
 
   test('invalid counts keep full rate rather than inventing a share', () => {

@@ -61,7 +61,7 @@ const POPULATION_GATES: readonly PopulationGate[] = [
   // Tech residents imply that Tech rights have already been purchased.
   ['tech', 0, 1, ['techCityCenter', 'carbonFactory', 'marineCurrentPowerPlant', 'underwaterWarehouse', 'oilRefinery', 'oilRig']],
   ['tech', 0, 50, ['aquafarm', 'functionalFoodFactory', 'submarineBase']],
-  ['tech', 0, 100, ['sugarBeetPlantation', 'coffeePlantation', 'energyDrinkFactory', 'airport']],
+  ['tech', 0, 100, ['sugarBeetPlantation', 'coffeePlantation', 'energyDrinkFactory', 'airport', 'fuelFactory']],
   ['tech', 0, 150, ['laboratory']],
   ['tech', 1, 1, ['academy', 'copperMine', 'chipFactory', 'genFarmingLaboratory', 'coralBreeder', 'immunityDrugManufacturers']],
   ['tech', 1, 600, ['electronicsRecycler', 'spongeFarm', 'cyberneticFactory']],

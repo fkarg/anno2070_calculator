@@ -51,6 +51,7 @@ const STANDALONE_PRODUCERS: readonly (readonly [GoodId, BuildingId, number])[] =
   ['steelworks', 'steelworks', 1],                 // steel
   ['toolsWorkshop', 'toolsWorkshop', 1],           // tools
   ['carbonFactory', 'carbonFactory', 1],           // carbon
+  ['fuelFactory', 'fuelFactory', 1],               // kerosene
   ['uraniumMine', 'uraniumMine', 1],               // uranium
   ['fuelElementFactory', 'fuelElementFactory', 1], // fuel rods
 ];
@@ -67,6 +68,7 @@ const STANDALONE_CONSUMPTION: readonly (readonly [BuildingId, GoodId, number])[]
   ['carbonFactory', 'oilRefinery', 1],      // 1 refinery : 1 carbon factory
   ['carbonFactory', 'coalMine', 0.5],       // coal mine at 50%
   ['fuelElementFactory', 'uraniumMine', 1],
+  ['fuelFactory', 'oilRefinery', 1],        // 1 refinery : 1 fuel factory (wiki)
 ];
 const standaloneGoodByBuilding = new Map<BuildingId, GoodId>(
   STANDALONE_PRODUCERS.map(([goodId, buildingId]) => [buildingId, goodId]),
@@ -175,8 +177,8 @@ const excavatorRate = producerRates.get(coalGood)!.get('rotaryExcavator')!;
 export const FUEL_CONSUMPTION: Partial<Record<BuildingId, readonly InputRate[]>> = {
   coalPowerStation: [{ goodId: coalGood, rate: excavatorRate }],
   nuclearPowerPlant: [{ goodId: 'fuelElementFactory', rate: 1 }],
-  // Airports need refinery output just to operate; assumed one refinery's worth.
-  airport: [{ goodId: 'oilRefinery', rate: 1 }],
+  // Airports need kerosene just to operate; assumed one fuel factory's worth.
+  airport: [{ goodId: 'fuelFactory', rate: 1 }],
 };
 
 // Reverse index for navigating from a good to the buildings that use it.

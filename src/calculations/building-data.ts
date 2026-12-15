@@ -151,6 +151,8 @@ export const BUILDINGS = {
   carbonFactory: materialBuilding('Carbon factory', 'Carbon.png', -40, -6, -6, 'Carbon_Producing_Factory'),
   uraniumMine: materialBuilding('Uranium mine', 'Uranium.png', -50, -4, -6, 'Uranium_Mine'),
   fuelElementFactory: materialBuilding('Fuel element factory', 'Fuel.png', -60, -4, -6, 'Fuel_Element_Factory'),
+  // Kerosene for aircraft (airports). No game icon in the assets yet.
+  fuelFactory: building('Fuel factory', 'Fuel.png', -40, -6, -6, 'Fuel_Factory'),
 
   // City & civic buildings (wiki infoboxes, researched 2026-08-31). Broadcast
   // buildings show base upkeep: active channels cost extra.
@@ -357,6 +359,7 @@ export const BUILDING_PLACEMENTS: Record<BuildingId, Placement> = {
   carbonFactory: 'land',
   uraniumMine: 'land',
   fuelElementFactory: 'land',
+  fuelFactory: 'land',
   // Plateaus hold no residences, so no city or civic buildings either.
   ecoCityCenter: 'land',
   tycoonCityCenter: 'land',
