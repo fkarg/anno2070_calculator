@@ -1,0 +1,14 @@
+*
+!package.json
+!pnpm-lock.yaml
+!tsconfig*.json
+!vite.config.ts
+!index.html
+!guide.html
+!LICENSE.txt
+!src/
+!src/**
+!public/
+!public/**
+public/assets/orig/
+public/design/
