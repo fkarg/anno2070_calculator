@@ -268,9 +268,16 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transf
       {trade.length > 0 && (
         <ul className="island-card__plaque-trade" role="list" aria-label="Island trade balances">
           {trade.map(({ goodId, direction, amount, rest }) => (
-            <li key={goodId} className={direction === 'Export' ? 'balance--surplus' : 'balance--import'}>
+            // Colour and sign carry the direction; the label keeps the word for screen readers.
+            <li
+              key={goodId}
+              className={`island-card__trade island-card__trade--${direction === 'Export' ? 'export' : 'import'}`}
+              aria-label={`${direction} ${goodLabel(goodId)} ${formatRequirement(amount)}${rest > DISPLAY_EPSILON
+                ? `, ${formatRequirement(rest)} ${direction === 'Export' ? 'spare' : 'short'}` : ''}`}
+              title={`${direction} — ${direction === 'Export' ? 'shipped to islands that are short' : 'received from islands with spare'}`}
+            >
               <img src={`/assets/${BUILDINGS[goodId].image}`} alt="" width="20" height="20" />
-              <span>{direction} {goodLabel(goodId)} <strong>{direction === 'Export' ? '+' : '−'}{formatRequirement(amount)}</strong>
+              <span aria-hidden="true">{goodLabel(goodId)} <strong>{direction === 'Export' ? '+' : '−'}{formatRequirement(amount)}</strong>
                 {rest > DISPLAY_EPSILON && (direction === 'Export'
                   ? <small> · {formatRequirement(rest)} spare</small>
                   : <small className="balance--shortfall"> · {formatRequirement(rest)} short</small>)}

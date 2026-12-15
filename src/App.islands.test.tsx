@@ -637,13 +637,16 @@ describe('islands section', () => {
     // Only the matched amount ships; the rest is named on each side.
     const supplierTrade = () => supplier.getByRole('list', { name: 'Island trade balances' }).textContent;
     const importerTrade = () => importer.getByRole('list', { name: 'Island trade balances' }).textContent;
-    expect(supplierTrade()).toBe('Export Fish +1');
-    expect(importerTrade()).toBe('Import Fish −1 · 3 short');
+    // Sign and colour show the direction; screen readers still hear the word.
+    expect(supplierTrade()).toBe('Fish +1');
+    expect(importerTrade()).toBe('Fish −1 · 3 short');
+    expect(supplier.getByRole('listitem', { name: 'Export Fish 1' })).toHaveClass('island-card__trade--export');
+    expect(importer.getByRole('listitem', { name: 'Import Fish 1, 3 short' })).toHaveClass('island-card__trade--import');
 
     fireEvent.click(supplier.getByRole('button', { name: 'Expand island Island 1' }));
     await replaceInput(input('island-0-owned-fishery'), '7');
-    expect(supplierTrade()).toBe('Export Fish +4 · 3 spare');
-    expect(importerTrade()).toBe('Import Fish −4');
+    expect(supplierTrade()).toBe('Fish +4 · 3 spare');
+    expect(importerTrade()).toBe('Fish −4');
   });
 
   test('the header lists fertilities in catalog order, not click order, and only for the island type', () => {
@@ -737,7 +740,7 @@ describe('islands section', () => {
     expect(cell().querySelector('.coverage-bar__fill--import')).toHaveStyle({ width: '30%' });
     // The header names the same split.
     expect(within(byTestId('island-1')).getByRole('list', { name: 'Island trade balances' }))
-      .toHaveTextContent('Import Fish −1.2 · 2.8 short');
+      .toHaveTextContent('Fish −1.2 · 2.8 short');
 
     // Genuinely short empire-wide: a fishery has no chain to join, so the
     // importer gets a local shortcut next to the producing island's one.

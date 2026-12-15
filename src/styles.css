@@ -1026,6 +1026,17 @@ main > footer a { color: #8fc9f6; }
   gap: .3rem;
 }
 
+.island-card__trade {
+  padding: .1rem .45rem .1rem .3rem;
+  border: 1px solid;
+  border-left-width: 3px;
+  border-radius: 4px;
+}
+.island-card__trade--export { color: #86dd98; border-color: rgb(110 200 130 / .45); background: rgb(80 170 100 / .14); }
+.island-card__trade--import { color: #8cc4ff; border-color: rgb(110 165 240 / .45); background: rgb(70 130 220 / .16); }
+.island-card__trade small { color: var(--text-muted); }
+.island-card__trade small.balance--shortfall { color: var(--deficit); }
+
 .island-card__ledger-group th,
 .island-card__coverage-group th {
   padding: .5rem 0 .1rem;
