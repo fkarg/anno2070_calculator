@@ -1026,14 +1026,9 @@ main > footer a { color: #8fc9f6; }
   gap: .3rem;
 }
 
-.island-card__trade {
-  padding: .1rem .45rem .1rem .3rem;
-  border: 1px solid;
-  border-left-width: 3px;
-  border-radius: 4px;
-}
-.island-card__trade--export { color: #86dd98; border-color: rgb(110 200 130 / .45); background: rgb(80 170 100 / .14); }
-.island-card__trade--import { color: #8cc4ff; border-color: rgb(110 165 240 / .45); background: rgb(70 130 220 / .16); }
+/* Plain text on the plaque; hue alone (plus the sign) tells the direction. */
+.island-card__trade--export { color: #7fe08f; }
+.island-card__trade--import { color: #7fb8ff; }
 .island-card__trade small { color: var(--text-muted); }
 .island-card__trade small.balance--shortfall { color: var(--deficit); }
 
@@ -1683,3 +1678,27 @@ main > footer a { color: #8fc9f6; }
 .island-card__coverage-filter[aria-pressed="true"] { opacity: 1; border-color: var(--select); background: var(--surface-selected); }
 .island-card__coverage-filter--short[aria-pressed="true"] { box-shadow: inset 0 -2px var(--deficit); }
 .island-card__coverage-missing { display: block; font-size: .7rem; opacity: .8; }
+
+.app-header__actions { display: flex; align-items: flex-start; gap: 1rem; }
+.app-header__guide { padding: .3rem .7rem; border: 1px solid var(--line-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-control); text-decoration: none; }
+.app-header__guide:hover { background: var(--surface-control-hover); }
+
+.help-tip { position: relative; display: inline-flex; vertical-align: middle; text-transform: none; letter-spacing: normal; font-weight: 400; }
+.help-tip__button {
+  width: 1.15rem; height: 1.15rem; padding: 0;
+  border-radius: 50%;
+  font-size: .72rem; font-weight: 700; line-height: 1;
+  color: var(--text-muted);
+}
+.help-tip__button[aria-expanded="true"] { color: var(--text-strong); border-color: var(--select); }
+.help-tip__note {
+  position: absolute; z-index: 20; top: calc(100% + .35rem); left: 0;
+  display: grid; gap: .3rem;
+  width: max-content; max-width: 22rem;
+  padding: .6rem .75rem;
+  border: 1px solid var(--line-strong); border-radius: 5px;
+  color: var(--text-primary); background: var(--surface-raised);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 35%);
+  font-size: .8rem; line-height: 1.45; text-align: left; white-space: normal;
+}
+.help-tip__note a { color: #8fc9f6; }
