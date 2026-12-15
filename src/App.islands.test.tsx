@@ -426,9 +426,10 @@ describe('islands section', () => {
     expect(byTestId('island-0')).toHaveTextContent('underwater');
     expect(addableBuildings(0)).toContain('electronicsRecycler');
     expect(addableBuildings(0)).not.toContain('fishery');
-    // 'any'-placement civic buildings serve underwater cities; land ones not.
-    expect(addableBuildings(0)).toContain('techCityCenter');
-    expect(addableBuildings(0)).not.toContain('ecoCityCenter');
+    expect(addableBuildings(0)).toContain('energyTransmitter');
+    // Plateaus hold no residences, so no city center or academy either.
+    expect(addableBuildings(0)).not.toContain('techCityCenter');
+    expect(addableBuildings(0)).not.toContain('academy');
   });
 
   test('settled islands feed the plan houses Auto mode', async () => {
