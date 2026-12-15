@@ -182,6 +182,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       </> },
       { id: 'ascension-gates', title: 'Preparing an ascension', body: <>
         <p>Ascending needs a minimum population in the tier below: Eco and Tycoon 144 Workers, 750 Employees and 1200 Engineers; Tech 150 Lab Assistants and 1200 Researchers. A step whose gate is not met reads “Reach N … to unlock …”, and planning stops there.</p>
+        <p>When you ascend in the game, press <strong>▲ Next tier</strong> on the island's residence row; ▼ undoes it. The button stays greyed out, with the reason on hover, until the population gate is met overall and every chain your current tier needs is built somewhere (ignored needs excepted).</p>
       </> },
       { id: 'new-island', title: 'Planning a new island', body: <>
         <p>Add an island and turn off <strong>Settled</strong>: it becomes a placeholder you can configure and stock with buildings without affecting totals, trade or coverage. Turn Settled on when you found it in the game.</p>
