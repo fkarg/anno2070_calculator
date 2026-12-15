@@ -13,6 +13,7 @@ import {
   BALANCE_EPSILON,
   DISPLAY_EPSILON,
   calculateIslandBalance,
+  empireUtilization,
   transferNeeds,
   type GoodBalance,
   type IslandBalances,
@@ -179,12 +180,21 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transf
     : [];
   const editAction = editing ? 'Finish configuring' : 'Configure';
   const collapseAction = collapsed ? 'Expand' : 'Collapse';
+  // Shipments are what surpluses and deficits can actually match: exporters
+  // share the total wanted, importers share the total spare, in proportion.
   const trade = [...transfers.values()].flatMap(({ goodId, surpluses, deficits }) => {
     if (STOCKPILE_GOODS.has(goodId) || surpluses.length === 0) return [];
+    const spare = surpluses.reduce((total, { amount }) => total + amount, 0);
+    const wanted = deficits.reduce((total, { amount }) => total + amount, 0);
     const surplus = surpluses.find(({ islandId }) => islandId === island.id);
-    if (surplus) return [{ goodId, direction: 'Export', amount: surplus.amount }];
+    if (surplus) {
+      const shipped = surplus.amount * Math.min(1, wanted / spare);
+      return [{ goodId, direction: 'Export', amount: shipped, rest: surplus.amount - shipped }];
+    }
     const deficit = deficits.find(({ islandId }) => islandId === island.id);
-    return deficit ? [{ goodId, direction: 'Import', amount: deficit.amount }] : [];
+    if (!deficit) return [];
+    const received = deficit.amount * Math.min(1, spare / wanted);
+    return [{ goodId, direction: 'Import', amount: received, rest: deficit.amount - received }];
   }).sort((left, right) => left.direction.localeCompare(right.direction)
     || goodLabel(left.goodId).localeCompare(goodLabel(right.goodId)));
 
@@ -267,10 +277,14 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transf
       </button>
       {trade.length > 0 && (
         <ul className="island-card__plaque-trade" role="list" aria-label="Island trade balances">
-          {trade.map(({ goodId, direction, amount }) => (
+          {trade.map(({ goodId, direction, amount, rest }) => (
             <li key={goodId} className={direction === 'Export' ? 'balance--surplus' : 'balance--import'}>
               <img src={`/assets/${BUILDINGS[goodId].image}`} alt="" width="20" height="20" />
-              <span>{direction} {goodLabel(goodId)} <strong>{direction === 'Export' ? '+' : '−'}{cell(amount)}</strong></span>
+              <span>{direction} {goodLabel(goodId)} <strong>{direction === 'Export' ? '+' : '−'}{cell(amount)}</strong>
+                {rest > DISPLAY_EPSILON && (direction === 'Export'
+                  ? <small> · {cell(rest)} spare</small>
+                  : <small className="balance--shortfall"> · {cell(rest)} short</small>)}
+              </span>
             </li>
           ))}
         </ul>
@@ -923,8 +937,9 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
   const empire = aggregateBalances(islands, ignoredDemands);
   const unlockPopulations = sumIslandPopulations(islands);
   const availableBuildings = estimatedAvailableBuildings(unlockPopulations);
+  const utilization = empireUtilization(islands, ignoredDemands);
   const islandBalances = new Map(islands.map((island) =>
-    [island.id, calculateIslandBalance(island, unlockPopulations, ignoredDemands)]));
+    [island.id, calculateIslandBalance(island, unlockPopulations, ignoredDemands, utilization)]));
   const transfers = new Map(transferNeeds(islands, ignoredDemands).map((need) => [need.goodId, need]));
 
   const toggleConfigure = (islandId: string) => {

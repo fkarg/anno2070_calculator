@@ -6,7 +6,7 @@ import {
 } from '../island';
 import type { BuildingId } from './building-data';
 import { maskSatisfaction, type IgnoredDemandSource } from './demand-policy';
-import { CONSUMPTION, FUEL_CONSUMPTION, GOODS, producedGood, type GoodId } from './goods';
+import { CONSUMERS, CONSUMPTION, FUEL_CONSUMPTION, GOODS, STOCKPILE_GOODS, producedGood, type GoodId } from './goods';
 import type { Faction } from './population';
 
 export const BALANCE_EPSILON = 1e-9;
@@ -38,10 +38,17 @@ export type GoodLoad = {
 export type GoodLoads = Partial<Record<GoodId, GoodLoad>>;
 export type UnlockPopulations = Record<Faction, readonly number[] | null>;
 
+// Share of each good's owned capacity that current demand draws on (0–1).
+// Overbuilt producers idle, so they only consume inputs for what is taken.
+// Goods missing from the map run at full rate.
+export type Utilization = ReadonlyMap<GoodId, number>;
+const FULL_RATE: Utilization = new Map();
+
 export function islandGoodLoads(
   island: IslandState,
   unlockPopulations: UnlockPopulations,
   ignoredDemands: readonly IgnoredDemandSource[],
+  utilization: Utilization = FULL_RATE,
 ): GoodLoads {
   const capacity: Partial<Record<GoodId, number | null>> = {};
   const intermediate: Partial<Record<GoodId, number | null>> = {};
@@ -64,10 +71,11 @@ export function islandGoodLoads(
         * GOODS.get(goodId)!.producers.find((producer) => producer.buildingId === buildingId)!.rate;
     capacity[goodId] = add(capacity[goodId], output);
 
+    const share = utilization.get(goodId) ?? 1;
     for (const input of CONSUMPTION.get(buildingId) ?? []) {
       const consumed = entry.value === null || productivity === null
         ? null
-        : entry.value * (productivity / 100) * input.rate;
+        : entry.value * (productivity / 100) * input.rate * share;
       intermediate[input.goodId] = add(intermediate[input.goodId], consumed);
     }
   }
@@ -131,13 +139,68 @@ export function aggregateGoodLoads(
   return empire;
 }
 
+// Empire-wide, because the island cards assume surpluses ship to deficits: a
+// flour mill exporting to a pasta island still runs. Walks down each chain
+// from final demand; stockpile goods have no recurring demand and run in full.
+// Invalid (null) inputs fall back to full rate — their balances are null anyway.
+export function empireUtilization(
+  islands: readonly IslandState[],
+  ignoredDemands: readonly IgnoredDemandSource[],
+): Utilization {
+  const loads = aggregateGoodLoads(islands, ignoredDemands);
+  // Full-rate input draw per consumer building, summed over settled islands.
+  // Fuel burns regardless of productivity; power plants make no good, so
+  // their draw is never scaled below.
+  const draws = new Map<BuildingId, Map<GoodId, number | null>>();
+  for (const island of islands) {
+    if (!island.settled) continue;
+    for (const [ownedId, entry] of Object.entries(island.owned)) {
+      const buildingId = ownedId as BuildingId;
+      const productivity = islandProductivity(island, buildingId);
+      const draw = draws.get(buildingId) ?? new Map<GoodId, number | null>();
+      for (const input of CONSUMPTION.get(buildingId) ?? []) {
+        const amount = entry.value === null || productivity === null ? null : entry.value * (productivity / 100) * input.rate;
+        draw.set(input.goodId, add(draw.get(input.goodId), amount));
+      }
+      for (const input of FUEL_CONSUMPTION[buildingId] ?? []) {
+        draw.set(input.goodId, add(draw.get(input.goodId), entry.value === null ? null : entry.value * input.rate));
+      }
+      if (draw.size > 0) draws.set(buildingId, draw);
+    }
+  }
+
+  const utilization = new Map<GoodId, number>();
+  const share = (goodId: GoodId): number => {
+    const known = utilization.get(goodId);
+    if (known !== undefined) return known;
+    utilization.set(goodId, 1); // cycle guard; the production graph is validated acyclic
+    const load = loads[goodId];
+    let demand = load === undefined ? 0 : load.finalDemand;
+    for (const consumer of CONSUMERS.get(goodId) ?? []) {
+      const draw = draws.get(consumer)?.get(goodId);
+      if (draw === undefined) continue;
+      const output = producedGood(consumer);
+      demand = add(demand, draw === null ? null : draw * (output === null ? 1 : share(output)));
+    }
+    const capacity = load?.capacity;
+    const result = STOCKPILE_GOODS.has(goodId) || demand === null || !capacity
+      ? 1
+      : Math.min(1, demand / capacity);
+    utilization.set(goodId, result);
+    return result;
+  };
+  for (const goodId of GOODS.keys()) share(goodId);
+  return utilization;
+}
+
 export function calculateIslandBalance(
   island: IslandState,
   unlockPopulations: UnlockPopulations,
   ignoredDemands: readonly IgnoredDemandSource[],
+  utilization: Utilization = FULL_RATE,
 ): IslandBalances {
   const balances: IslandBalances = {};
-  for (const [goodId, load] of Object.entries(islandGoodLoads(island, unlockPopulations, ignoredDemands)) as [GoodId, GoodLoad][]) {
+  for (const [goodId, load] of Object.entries(islandGoodLoads(island, unlockPopulations, ignoredDemands, utilization)) as [GoodId, GoodLoad][]) {
     const demand = add(load.intermediateDemand, load.finalDemand);
     balances[goodId] = {
       capacity: load.capacity,
@@ -154,9 +217,10 @@ export function aggregateBalances(
 ): IslandBalances {
   const empire: IslandBalances = {};
   const unlockPopulations = sumIslandPopulations(islands);
+  const utilization = empireUtilization(islands, ignoredDemands);
   for (const island of islands) {
     if (!island.settled) continue;
-    for (const [goodId, balance] of Object.entries(calculateIslandBalance(island, unlockPopulations, ignoredDemands)) as [GoodId, GoodBalance][]) {
+    for (const [goodId, balance] of Object.entries(calculateIslandBalance(island, unlockPopulations, ignoredDemands, utilization)) as [GoodId, GoodBalance][]) {
       const current = empire[goodId] ?? { capacity: 0, demand: 0, balance: 0 };
       empire[goodId] = {
         capacity: add(current.capacity, balance.capacity),
@@ -173,9 +237,10 @@ export function transferNeeds(
   ignoredDemands: readonly IgnoredDemandSource[],
 ): readonly TransferNeed[] {
   const unlockPopulations = sumIslandPopulations(islands);
+  const utilization = empireUtilization(islands, ignoredDemands);
   const perIsland = islands
     .filter((island) => island.settled)
-    .map((island) => ({ island, balances: calculateIslandBalance(island, unlockPopulations, ignoredDemands) }));
+    .map((island) => ({ island, balances: calculateIslandBalance(island, unlockPopulations, ignoredDemands, utilization) }));
   const goodIds = new Set(perIsland.flatMap(({ balances }) => Object.keys(balances)) as GoodId[]);
 
   const needs: TransferNeed[] = [];

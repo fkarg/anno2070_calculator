@@ -3,7 +3,14 @@ import { describe, expect, test } from 'vitest';
 import { createIsland, sumIslandPopulations, type IslandState } from '../island';
 import type { EditableNumber } from '../model';
 import type { IgnoredDemandSource } from './demand-policy';
-import { aggregateBalances, aggregateGoodLoads, calculateIslandBalance, islandGoodLoads, transferNeeds } from './island-balance';
+import {
+  aggregateBalances,
+  aggregateGoodLoads,
+  calculateIslandBalance,
+  empireUtilization,
+  islandGoodLoads,
+  transferNeeds,
+} from './island-balance';
 
 const editable = (value: number): EditableNumber => ({ raw: String(value), value });
 const ignoredBionics = [
@@ -195,5 +202,39 @@ describe('aggregateBalances and transferNeeds', () => {
     const fish = transferNeeds([short], []).find((need) => need.goodId === 'fishery')!;
     expect(fish.deficits).toHaveLength(1);
     expect(fish.empireNet).toBeCloseTo(-0.02, 9);
+  });
+});
+
+describe('empireUtilization', () => {
+  test('overbuilt producers draw inputs only for the output actually needed, across islands', () => {
+    // 3 pasta productions need 1.5 flour; 2 flour mills on another island
+    // run at 75% and draw 4.5 wheat, not their full-rate 6.
+    const pasta = withOwned({ pastaProduction: 3 });
+    pasta.factions.eco.houses = editable(1000);
+    pasta.factions.eco.maxTier = 3;
+    const mills = { ...withOwned({ flourMill: 2 }), id: 'mills' };
+    const utilization = empireUtilization([pasta, mills], []);
+    expect(utilization.get('pastaProduction')).toBe(1);
+    expect(utilization.get('flourMill')).toBeCloseTo(0.75, 9);
+
+    const millBalance = calculateIslandBalance(mills, sumIslandPopulations([pasta, mills]), [], utilization);
+    expect(millBalance.grainFarm?.demand).toBeCloseTo(4.5, 9);
+    expect(balance(mills).grainFarm?.demand).toBeCloseTo(6, 9);
+    expect(transferNeeds([pasta, mills], []).find((need) => need.goodId === 'grainFarm')?.empireNet)
+      .toBeCloseTo(-4.5, 9);
+  });
+
+  test('idle chains draw nothing while stockpile producers and fuel keep full rate', () => {
+    const island = withOwned({ flourMill: 2, toolsWorkshop: 2, coalPowerStation: 2 });
+    const empire = aggregateBalances([island], []);
+    expect(empire.grainFarm?.demand).toBe(0);
+    expect(empire.ironSmeltery?.demand).toBeCloseTo(1, 9);
+    expect(empire.coalMine?.demand).toBeCloseTo(1, 9);
+  });
+
+  test('invalid counts keep full rate rather than inventing a share', () => {
+    const island = withOwned({ flourMill: 2 });
+    island.owned.pastaProduction = { raw: 'x', value: null };
+    expect(empireUtilization([island], []).get('flourMill')).toBe(1);
   });
 });

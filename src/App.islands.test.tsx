@@ -292,7 +292,9 @@ describe('islands section', () => {
     fireEvent.click(showAll);
     fireEvent.click(chain.getByRole('button', { name: 'Add one Food supply factory on Island 1' }));
     expect(input('island-0-owned-foodSupplyFactory')).toHaveValue('1');
-    expect(chain.getByText('Local capacity 1 · demand 1')).toBeInTheDocument();
+    // Nobody eats convenience food yet, so the factory idles and draws nothing.
+    const flavorHeading = byTestId('island-0-chain-flavorLab').querySelector('p.island-chain__consumer-heading');
+    expect(flavorHeading).toHaveTextContent('Local capacity 1 · demand 0');
     fireEvent.click(chain.getByRole('button', { name: 'Add one Meat factory on Island 1' }));
     expect(input('island-0-owned-meatFactory')).toHaveValue('1');
 
@@ -301,6 +303,8 @@ describe('islands section', () => {
     fireEvent.click(buttonWithLabel('Tycoon Employees', byTestId('island-1')));
     await setIslandHouses(1, 'tycoon', '30');
     expect(chain.getByText('Empire demand 0.63')).toBeInTheDocument();
+    // The factory now runs at 63% and draws flavors to match.
+    expect(flavorHeading).toHaveTextContent('Local capacity 1 · demand 0.63');
   });
 
   test('build-next suggestions add a buildable producer for the biggest deficit', async () => {
@@ -613,8 +617,16 @@ describe('islands section', () => {
     fireEvent.click(supplier.getByRole('button', { name: 'Collapse island Island 1' }));
     fireEvent.click(importer.getByRole('button', { name: 'Collapse island Island 2' }));
 
-    expect(supplier.getByRole('list', { name: 'Island trade balances' }).textContent).toBe('Export Fish +1');
-    expect(importer.getByRole('list', { name: 'Island trade balances' }).textContent).toBe('Import Fish −4');
+    // Only the matched amount ships; the rest is named on each side.
+    const supplierTrade = () => supplier.getByRole('list', { name: 'Island trade balances' }).textContent;
+    const importerTrade = () => importer.getByRole('list', { name: 'Island trade balances' }).textContent;
+    expect(supplierTrade()).toBe('Export Fish +1');
+    expect(importerTrade()).toBe('Import Fish −1 · 3 short');
+
+    fireEvent.click(supplier.getByRole('button', { name: 'Expand island Island 1' }));
+    await replaceInput(input('island-0-owned-fishery'), '7');
+    expect(supplierTrade()).toBe('Export Fish +4 · 3 spare');
+    expect(importerTrade()).toBe('Import Fish −4');
   });
 
   test('deposit-gated material buildings appear only with the deposit configured', () => {
