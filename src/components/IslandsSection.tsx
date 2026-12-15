@@ -121,8 +121,10 @@ type Suggestion = { buildingId: BuildingId; shortfall: number; reason: string };
 const isRunning = (island: IslandState, buildingId: BuildingId) => (ownedCount(island, buildingId) ?? 0) > 0;
 
 // A good short somewhere and not covered empire-wide gets its next producer
-// on every island already running one — that is where its chain stands. Only
-// while nobody produces it yet does the short island itself get the shortcut.
+// on every island already running one — that is where its chain stands. The
+// short island itself gets the shortcut too when it already produces the good,
+// when nobody does yet, or when the producer needs no inputs (a fishery or a
+// mine has no chain to join).
 function buildSuggestions(
   island: IslandState,
   islands: readonly IslandState[],
@@ -140,21 +142,22 @@ function buildSuggestions(
   }
   return [...shortGoods].flatMap((goodId): Suggestion[] => {
     const producers = orderedProducers(goodId);
-    if (islands.some((candidate) => producers.some((buildingId) => isRunning(candidate, buildingId)))) {
-      const buildingId = producers.find((candidate) => isRunning(island, candidate));
-      if (buildingId === undefined) return [];
-      const empireBalance = empire[goodId]?.balance;
-      const shortfall = typeof empireBalance === 'number' ? -empireBalance : null;
-      return [{
-        buildingId,
-        shortfall: shortfall ?? 0,
-        reason: `current full demand ${shortfall === null ? '' : `${formatRequirement(shortfall)} `}short empire-wide`,
-      }];
-    }
+    const runningHere = producers.find((candidate) => isRunning(island, candidate));
+    const runningAnywhere = islands.some((candidate) => producers.some((buildingId) => isRunning(candidate, buildingId)));
+    const localProducer = runningHere ?? producers.find((candidate) => canBuildOn(island, candidate));
     const localBalance = islandBalances.get(island.id)?.[goodId]?.balance;
-    const buildingId = producers.find((candidate) => canBuildOn(island, candidate));
-    if (typeof localBalance !== 'number' || localBalance >= -BALANCE_EPSILON || buildingId === undefined) return [];
-    return [{ buildingId, shortfall: -localBalance, reason: `current full demand ${formatRequirement(-localBalance)} short` }];
+    if (typeof localBalance === 'number' && localBalance < -BALANCE_EPSILON && localProducer !== undefined
+      && (runningHere !== undefined || !runningAnywhere || !CONSUMPTION.has(localProducer))) {
+      return [{ buildingId: localProducer, shortfall: -localBalance, reason: `current full demand ${formatRequirement(-localBalance)} short` }];
+    }
+    if (runningHere === undefined) return [];
+    const empireBalance = empire[goodId]?.balance;
+    const shortfall = typeof empireBalance === 'number' ? -empireBalance : null;
+    return [{
+      buildingId: runningHere,
+      shortfall: shortfall ?? 0,
+      reason: `current full demand ${shortfall === null ? '' : `${formatRequirement(shortfall)} `}short empire-wide`,
+    }];
   })
     .sort((left, right) => right.shortfall - left.shortfall)
     .slice(0, 4);

@@ -325,11 +325,25 @@ describe('islands section', () => {
     addBuilding(1, 'fishery');
     await setIslandHouses(2, 'eco', '100');
 
-    expect(byTestId('island-2').querySelector('[aria-label^="Build one Fishery"]')).toBeNull();
     for (const [index, name] of [[0, 'Island 1'], [1, 'Island 2']] as const) {
       fireEvent.click(buttonWithLabel(`Build one Fishery on ${name}`, byTestId(`island-${index}-suggestions`)));
       expect(input(`island-${index}-owned-fishery`)).toHaveValue('2');
     }
+  });
+
+  test('a producer with inputs is suggested only where its chain already runs', async () => {
+    renderApp();
+    addIsland();
+    addIsland();
+    fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
+    addBuilding(0, 'foodSupplyFactory');
+    openConfiguration('Island 2');
+    fireEvent.click(buttonWithLabel('Tycoon Employees', byTestId('island-1')));
+    await setIslandHouses(1, 'tycoon', '100');
+
+    expect(byTestId('island-1').querySelector('[aria-label^="Build one Food supply factory"]')).toBeNull();
+    expect(buttonWithLabel('Build one Food supply factory on Island 1', byTestId('island-0-suggestions')))
+      .toHaveTextContent('short empire-wide');
   });
 
   test('build next uses an entered Worker count for the Distillery unlock', async () => {
@@ -635,9 +649,10 @@ describe('islands section', () => {
     expect(cell()).toHaveTextContent('30% covered via imports');
     expect(cell().querySelector('.coverage-bar__fill--import')).toHaveStyle({ width: '30%' });
 
-    // Genuinely short empire-wide: the shortcut sits on the island already
-    // running fisheries, not on the importer.
-    expect(byTestId('island-1').querySelector('[aria-label^="Build one Fishery"]')).toBeNull();
+    // Genuinely short empire-wide: a fishery has no chain to join, so the
+    // importer gets a local shortcut next to the producing island's one.
+    expect(buttonWithLabel('Build one Fishery on Island 2', byTestId('island-1-suggestions')))
+      .toHaveTextContent('current full demand 4 short');
     const producerSuggestions = byTestId('island-0-suggestions');
     expect(producerSuggestions).toHaveTextContent('+1 Fishery');
     expect(producerSuggestions).toHaveTextContent('current full demand 2.8 short empire-wide');
