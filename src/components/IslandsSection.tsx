@@ -60,7 +60,6 @@ type IslandsSectionProps = {
 type IslandChange = (updater: (current: IslandState) => IslandState) => void;
 
 const ALL_BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
-const requirementById = new Map(ISLAND_REQUIREMENTS.map((requirement) => [requirement.id, requirement]));
 
 // Chain/tier ordering: buildings group by the population tier their chain
 // first unlocks (fisheries before health food before robots), alphabetical
@@ -208,14 +207,17 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transf
       </div>
       <div className="island-card__plaque-fertilities" data-testid={`island-${index}-fertilities`}>
         {(['fertility', 'deposit'] as const).map((kind) => {
-          const icons = island.fertilities
-            .filter((id) => id !== OPEN_FERTILITY_SLOT && requirementById.get(id)?.kind === kind)
-            .map((id) => (
+          // Catalog order, not click order; only what fits the island type.
+          const icons = ISLAND_REQUIREMENTS
+            .filter((requirement) => requirement.kind === kind
+              && requirement.placement === (island.underwater ? 'underwater' : 'land')
+              && island.fertilities.includes(requirement.id))
+            .map((requirement) => (
               <img
-                key={id}
-                src={`/assets/${requirementById.get(id)?.image}`}
-                alt={requirementById.get(id)?.label ?? id}
-                title={requirementById.get(id)?.label ?? id}
+                key={requirement.id}
+                src={`/assets/${requirement.image}`}
+                alt={requirement.label}
+                title={requirement.label}
                 width="22"
                 height="22"
               />

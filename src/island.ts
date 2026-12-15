@@ -43,7 +43,8 @@ export function createIsland(name: string): IslandState {
     name,
     settled: true,
     underwater: false,
-    fertilities: [],
+    // Most islands have most deposits; fertilities are the rarer pick.
+    fertilities: ISLAND_REQUIREMENTS.filter((requirement) => requirement.kind === 'deposit').map(({ id }) => id),
     factions: { eco: islandFaction('eco'), tycoon: islandFaction('tycoon'), tech: islandFaction('tech') },
     owned: {},
     productivity: {},

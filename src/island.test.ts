@@ -11,7 +11,10 @@ describe('island model', () => {
     expect(island.underwater).toBe(false);
     expect(island.owned).toEqual({});
     expect(island.productivity).toEqual({});
-    expect(island.fertilities).toEqual([]);
+    // Deposits start present (most islands have most), fertilities absent.
+    expect(island.fertilities).toContain('copperDeposit');
+    expect(island.fertilities).toContain('rubbleHeap');
+    expect(island.fertilities).not.toContain('tea');
     expect(island.id).not.toBe(createIsland('Walbruck').id);
   });
 

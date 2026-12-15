@@ -393,8 +393,7 @@ describe('islands section', () => {
     expect(addableBuildings(0)).not.toContain('distillery');
 
     fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
-    expect(addableBuildings(0)).toEqual(expect.arrayContaining(['distillery', 'casino', 'guardian']));
-    expect(addableBuildings(0)).not.toContain('uraniumMine');
+    expect(addableBuildings(0)).toEqual(expect.arrayContaining(['distillery', 'casino', 'guardian', 'uraniumMine']));
     expect(addableBuildings(0)).not.toContain('electronicsRecycler');
     fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
     expect(addableBuildings(0)).not.toContain('guardian');
@@ -417,6 +416,7 @@ describe('islands section', () => {
     fireEvent.click(buttonWithLabel('Island 1 open fertility slot: none'));
     expect(addableBuildings(0)).toContain('teaPlantation');
     // The open slot never enables deposit buildings.
+    fireEvent.click(buttonWithLabel('Island 1 Copper deposit: present'));
     expect(addableBuildings(0)).not.toContain('copperMine');
   });
 
@@ -429,9 +429,10 @@ describe('islands section', () => {
     await setIslandHouses(0, 'tech', '46');
     openConfiguration('Island 2');
     fireEvent.click(flagCheckbox(1, 'underwater'));
-    expect(addableBuildings(1)).not.toContain('electronicsRecycler');
-    fireEvent.click(buttonWithLabel('Island 2 Rubble heap: not present'));
+    // New islands start with every deposit, so the rubble heap is present.
     expect(addableBuildings(1)).toContain('electronicsRecycler');
+    fireEvent.click(buttonWithLabel('Island 2 Rubble heap: present'));
+    expect(addableBuildings(1)).not.toContain('electronicsRecycler');
   });
 
   test('underwater islands only offer underwater buildings', () => {
@@ -643,16 +644,29 @@ describe('islands section', () => {
     expect(importerTrade()).toBe('Import Fish −4');
   });
 
+  test('the header lists fertilities in catalog order, not click order, and only for the island type', () => {
+    renderApp();
+    addIsland();
+    openConfiguration('Island 1');
+    fireEvent.click(buttonWithLabel('Island 1 Rice: not present'));
+    fireEvent.click(buttonWithLabel('Island 1 Tea: not present'));
+    const icons = () => [...byTestId('island-0-fertilities').querySelectorAll('img')].map((icon) => icon.alt);
+    expect(icons().slice(0, 2)).toEqual(['Tea', 'Rice']);
+    expect(icons()).toContain('Copper deposit');
+    expect(icons()).not.toContain('Rubble heap');
+  });
+
   test('deposit-gated material buildings appear only with the deposit configured', () => {
     renderApp();
     addIsland();
     fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
     expect(addableBuildings(0)).toContain('smelter');
-    expect(addableBuildings(0)).not.toContain('uraniumMine');
+    // New islands start with every deposit present.
+    expect(addableBuildings(0)).toContain('uraniumMine');
 
     openConfiguration('Island 1');
-    fireEvent.click(buttonWithLabel('Island 1 Uranium deposit: not present'));
-    expect(addableBuildings(0)).toContain('uraniumMine');
+    fireEvent.click(buttonWithLabel('Island 1 Uranium deposit: present'));
+    expect(addableBuildings(0)).not.toContain('uraniumMine');
   });
 
   test('the import bar and label show the same coverage, with an explicit local balance', async () => {
@@ -718,7 +732,6 @@ describe('islands section', () => {
     fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
     openConfiguration('Island 1');
     fireEvent.click(flagCheckbox(0, 'underwater'));
-    fireEvent.click(buttonWithLabel('Island 1 Rubble heap: not present'));
     addBuilding(0, 'electronicsRecycler');
     // Deep sea warehouse base -60/+8 plus the recycler.
     expect(byTestId('island-0-operating-load'))
