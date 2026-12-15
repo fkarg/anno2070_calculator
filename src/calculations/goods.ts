@@ -175,6 +175,8 @@ const excavatorRate = producerRates.get(coalGood)!.get('rotaryExcavator')!;
 export const FUEL_CONSUMPTION: Partial<Record<BuildingId, readonly InputRate[]>> = {
   coalPowerStation: [{ goodId: coalGood, rate: excavatorRate }],
   nuclearPowerPlant: [{ goodId: 'fuelElementFactory', rate: 1 }],
+  // Airports need refinery output just to operate; assumed one refinery's worth.
+  airport: [{ goodId: 'oilRefinery', rate: 1 }],
 };
 
 // Reverse index for navigating from a good to the buildings that use it.

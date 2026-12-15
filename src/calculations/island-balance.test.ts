@@ -233,6 +233,28 @@ describe('empireUtilization', () => {
     expect(empire.coalMine?.demand).toBeCloseTo(1, 9);
   });
 
+  test('fractional chains scale too: overbuilt plastics and refineries draw only the oil taken', () => {
+    // 20 plastics factories and 30 refineries, far more than the residents
+    // take; one carbon factory (stockpile) draws at full rate.
+    const island = withOwned({ plasticsFactory: 20, oilRefinery: 30, oilDriller: 90, carbonFactory: 1, coalMine: 1 });
+    island.factions.tycoon.houses = editable(100);
+    island.factions.tycoon.maxTier = 2;
+    const islands = [island];
+    const utilization = empireUtilization(islands, []);
+    const balances = calculateIslandBalance(island, sumIslandPopulations(islands), [], utilization);
+    const plasticsTaken = balances.plasticsFactory!.demand!;
+    expect(plasticsTaken).toBeGreaterThan(0);
+    expect(utilization.get('plasticsFactory')).toBeLessThan(1);
+    // Refinery output taken = plastics' share plus the carbon factory's full draw.
+    expect(balances.oilRefinery!.demand).toBeCloseTo(plasticsTaken + 1, 9);
+    // Crude oil (in oil rig units; a driller makes a third) follows the refineries.
+    expect(balances.oilRig!.demand).toBeCloseTo(plasticsTaken + 1, 9);
+  });
+
+  test('an airport burns a refinery’s worth of oil whatever else runs', () => {
+    expect(aggregateBalances([withOwned({ airport: 1 })], []).oilRefinery?.demand).toBeCloseTo(1, 9);
+  });
+
   test('invalid counts keep full rate rather than inventing a share', () => {
     const island = withOwned({ flourMill: 2 });
     island.owned.pastaProduction = { raw: 'x', value: null };
