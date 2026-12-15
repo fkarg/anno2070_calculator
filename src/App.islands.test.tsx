@@ -43,6 +43,23 @@ function addableBuildings(islandIndex: number): string[] {
 }
 
 describe('islands section', () => {
+  test('shows the shared kerosene icon for the Fuel factory and its output', () => {
+    // Both views used the fuel-rod icon because they share the producer's image.
+    renderApp();
+    addIsland();
+    const island = within(byTestId('island-0'));
+    fireEvent.click(island.getByRole('button', { name: 'Include locked or unverified' }));
+    fireEvent.click(buildingPickerTrigger(0));
+    const factory = island.getByRole('button', { name: /^Fuel factory/ });
+    const factoryImage = factory.querySelector('img');
+    fireEvent.click(factory);
+    const kerosene = byTestId('island-0-balance-fuelFactory');
+
+    expect(kerosene).toHaveTextContent('Kerosene');
+    expect(kerosene.querySelector('img')).toHaveAttribute('src', '/assets/Kerosene.png');
+    expect(factoryImage).toHaveAttribute('src', '/assets/Kerosene.png');
+  });
+
   test('dragging a collapsed card reorders it and saves its preferred column', () => {
     const page = renderApp();
     addIsland();
