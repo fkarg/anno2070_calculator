@@ -4,14 +4,14 @@ A local rebuild of the Anno 2070 Deep Ocean supply-and-demand calculator, based 
 
 The goal is to preserve the original population and production formulas while providing automatic recalculation, clearer controls, and thoroughly tested calculation modules.
 
-Island actuals, Growth targets, manual population overrides, productivity percentages, and calculation options are saved in the browser automatically and restored on reload.
+Island actuals, Growth targets, manual population overrides, productivity percentages, and calculation options are saved automatically in the browser's local storage, only on that device and never on a server, and restored on reload. Games → Export game makes portable backups.
 
 ## Current functionality
 
 - Automatic Eco, Tycoon, and Tech population calculations from residences, highest tiers, and population bonuses.
 - Individually editable population values that remain fixed until returned to `Auto` mode.
 - Automatic requirements for the complete Deep Ocean production data set.
-- Per-building productivity controls, faction-wide productivity adjustments, recycling, and optional whole-building rounding.
+- A read-only Production report calculated from the islands, using the owned buildings' average productivity, with recycling and optional whole-building rounding as view options.
 - Connector-tree production chains with every source alternative shown at full demand.
 - Per-building and directly required operating impacts, plus buildable complete-chain totals that round every production stage up to a whole building.
 - Per-island actuals: residences, owned production buildings with per-island productivity, present-fertility and open-slot annotations, land/underwater island types with placement-filtered buildings, and settled/unsettled placeholders.

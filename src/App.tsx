@@ -8,20 +8,14 @@ import type { BuildingId } from './calculations/building-data';
 import { sameDemandSource, type IgnoredDemandSource } from './calculations/demand-policy';
 import { aggregateBalances, transferNeeds } from './calculations/island-balance';
 import { calculateOperatingImpacts, calculateOwnedImpact } from './calculations/operating-impact';
-import { PRODUCTION_NODES } from './calculations/production-data';
 import { CoverageSection } from './components/CoverageSection';
 import { GameManager } from './components/GameManager';
 import { GrowthSection } from './components/GrowthSection';
 import { IslandsSection } from './components/IslandsSection';
 import { PopulationSection } from './components/PopulationSection';
 import { ProductionSection } from './components/ProductionSection';
-import { stepOwnedBuilding, sumIslandHouses, sumIslandPopulations, type AppState } from './island';
-import {
-  parsePositiveNumber,
-  type CalculatorState,
-  type EditableNumber,
-  type PlanFactionState,
-} from './model';
+import { ownedProductivity, stepOwnedBuilding, sumIslandHouses, sumIslandPopulations, type AppState } from './island';
+import { type CalculatorState, type PlanFactionState } from './model';
 import { loadGameLibrary, type GameLibrary } from './game-storage';
 
 function AutosaveToast() {
@@ -87,9 +81,8 @@ export function App() {
     tech: resolvePopulationTarget('tech', state.plan.factions.tech, islandHouses.tech, islandPopulations.tech),
   };
   const planning = calculateGrowthPlanning(state.plan, state.islands);
-  const productivity = Object.fromEntries(
-    Object.entries(state.plan.productivity).map(([id, entry]) => [id, entry.value]),
-  );
+  // Production runs at what the owned buildings run at; it is not edited there.
+  const productivity = ownedProductivity(state.islands);
   const production = calculateAvailableProduction({
     population: islandPopulations,
     productivity,
@@ -255,22 +248,7 @@ export function App() {
               empireBalances={empireBalances}
               needs={needs}
               ownedImpact={ownedImpact}
-              onProductivityChange={(id: string, value: EditableNumber) => updatePlan((current) => ({
-                ...current,
-                productivity: {
-                  ...current.productivity,
-                  [id]: { raw: value.raw, value: parsePositiveNumber(value.raw) },
-                },
-              }))}
-              onFactionProductivityChange={(faction, delta) => updatePlan((current) => ({
-                ...current,
-                productivity: Object.fromEntries(Object.entries(current.productivity).map(([id, entry]) => {
-                  const node = PRODUCTION_NODES.find((candidate) => candidate.id === id)!;
-                  if (node.faction !== faction || entry.value === null || entry.value + delta <= 0) return [id, entry];
-                  const value = entry.value + delta;
-                  return [id, { raw: String(value), value }];
-                })),
-              }))}
+              productivity={productivity}
               onRecyclingChange={(recycling) => updatePlan((current) => ({ ...current, recycling }))}
               onWholeBuildingsChange={(wholeBuildings) => updatePlan((current) => ({ ...current, wholeBuildings }))}
         />

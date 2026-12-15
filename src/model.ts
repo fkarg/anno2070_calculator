@@ -1,6 +1,5 @@
 import { applyPopulationOverrides, type Faction } from './calculations/population';
 import type { IgnoredDemandSource } from './calculations/demand-policy';
-import { PRODUCTION_NODES } from './calculations/production-data';
 
 export type EditableNumber = {
   raw: string;
@@ -51,7 +50,6 @@ export function resolveHouses(state: FactionState, settledIslandHouses: number |
 export type CalculatorState = {
   factions: Record<Faction, PlanFactionState>;
   ignoredDemands: readonly IgnoredDemandSource[];
-  productivity: Record<string, EditableNumber>;
   recycling: boolean;
   wholeBuildings: boolean;
 };
@@ -128,9 +126,6 @@ export function createInitialState(): CalculatorState {
       tech: createPlanFactionState('tech'),
     },
     ignoredDemands: [],
-    productivity: Object.fromEntries(
-      PRODUCTION_NODES.map((node) => [node.id, { raw: '100', value: 100 }]),
-    ),
     recycling: false,
     wholeBuildings: false,
   };

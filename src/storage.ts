@@ -1,5 +1,4 @@
 import { BUILDINGS, ISLAND_REQUIREMENTS, OPEN_FERTILITY_SLOT } from './calculations/building-data';
-import { PRODUCTION_NODES } from './calculations/production-data';
 import { GOODS, type GoodId } from './calculations/goods';
 import { sameDemandSource, type IgnoredDemandSource } from './calculations/demand-policy';
 import type { Faction } from './calculations/population';
@@ -148,23 +147,6 @@ function sanitizePlanFaction(
   };
 }
 
-function sanitizeKnownMap(
-  value: unknown,
-  knownIds: readonly string[],
-  parse: Parser,
-  defaultRaw: string,
-  loss: Loss,
-): Record<string, EditableNumber> {
-  const record = isRecord(value) ? value : {};
-  const fallback: EditableNumber = { raw: defaultRaw, value: parse(defaultRaw) };
-  return Object.fromEntries(knownIds.map((id) => {
-    // Missing ids default silently: the catalog legitimately grows between versions.
-    if (!(id in record)) return [id, fallback];
-    const entry = sanitizeEntry(record[id], parse, loss);
-    return [id, entry ?? fallback];
-  }));
-}
-
 function sanitizeSparseMap(value: unknown, knownIds: ReadonlySet<string>, parse: Parser, loss: Loss): Record<string, EditableNumber> {
   if (!isRecord(value)) {
     loss.markUnless(value === undefined);
@@ -190,13 +172,7 @@ function sanitizePlan(value: unknown, loss: Loss, legacy: boolean): CalculatorSt
       tech: legacy ? migrateLegacyPlanFaction(factions.tech, 'tech', loss) : sanitizePlanFaction(factions.tech, 'tech', loss),
     },
     ignoredDemands: sanitizeIgnoredDemands(record.ignoredDemands, loss),
-    productivity: sanitizeKnownMap(
-      record.productivity,
-      PRODUCTION_NODES.map((node) => node.id),
-      parsePositiveNumber,
-      '100',
-      loss,
-    ),
+    // Plan-level productivity was retired: Production follows the islands.
     recycling: loss.markUnless(typeof record.recycling === 'boolean') ? Boolean(record.recycling) : false,
     wholeBuildings: loss.markUnless(typeof record.wholeBuildings === 'boolean') ? Boolean(record.wholeBuildings) : false,
   };

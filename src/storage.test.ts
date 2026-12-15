@@ -73,15 +73,13 @@ describe('loadAppState', () => {
     expect(localStorage.getItem(STORAGE_KEY)).toBe(payload);
   });
 
-  test('missing and unknown productivity keys tolerate catalog changes', () => {
+  test('retired plan productivity in older saves is ignored', () => {
     const stored = validV2();
-    delete stored.plan.productivity.ecoFish;
-    stored.plan.productivity.unknownNode = { raw: '100', value: 100 };
+    stored.plan.productivity = { ecoFish: { raw: '150', value: 150 } };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
     const result = loadAppState();
     expect(result.storable).toBe(true);
-    expect(result.state.plan.productivity.ecoFish).toEqual({ raw: '100', value: 100 });
-    expect('unknownNode' in result.state.plan.productivity).toBe(false);
+    expect('productivity' in result.state.plan).toBe(false);
   });
 
   test('unknown owned building ids are dropped without wiping the island', () => {

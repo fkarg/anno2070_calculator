@@ -20,7 +20,7 @@ export const GLOSSARY: readonly Readonly<{ word: string; kind?: TermKind; meanin
   { word: 'overall', meaning: 'All your settled islands together, as opposed to one island.', aliases: 'empire, empire-wide' },
   { word: 'headroom', meaning: 'How many more inhabitants your current buildings could support before a good runs out or a new need unlocks.', aliases: 'supply room, built-chain supply room' },
   { word: 'starved', meaning: 'A chain whose producers could make more, but one of their inputs is short.', aliases: '—' },
-  { word: 'Prod %', meaning: 'Productivity of a building type. On an island it scales what is made and the inputs drawn; on the Production tab it scales how many buildings full supply needs.', aliases: 'productivity' },
+  { word: 'Prod %', meaning: 'Productivity of a building type on an island: it scales what is made and the inputs drawn. The Production tab shows the average over your owned buildings.', aliases: 'productivity' },
 ];
 
 export const GUIDE_TABS: readonly GuideTab[] = [
@@ -153,7 +153,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       { id: 'prod-percent', title: 'My buildings do not run at 100%', body: <>
         <Options items={[
           ['Island Prod %', 'per building type and island: scales what it makes and the inputs it draws. Fuel always burns at the full rate.'],
-          ['Production tab Prod %', 'per chain row: changes how many buildings full supply needs. It is separate from the island setting.'],
+          ['Production tab', 'shows the average Prod % of your owned buildings per chain row, read-only, and sizes full supply with it.'],
         ]} />
       </> },
       { id: 'ignore-demand', title: 'I do not want to supply a need right now', body: <>
@@ -187,7 +187,8 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         <p>Add an island and turn off <strong>Settled</strong>: it becomes a placeholder you can configure and stock with buildings without affecting totals, trade or coverage. Turn Settled on when you found it in the game.</p>
       </> },
       { id: 'production-overview', title: 'What would full supply take in total?', body: <>
-        <p>The <strong>Production</strong> tab shows every chain for your current population at full supply, per faction: buildings needed (req), Prod %, operating costs, what you own, and “overall N <Term kind="short">short</Term> / <Term kind="spare">spare</Term>”. “Round up to whole buildings” and the recycling option change the requirements; each chain's footer lists complete variants with every stage rounded up.</p>
+        <p>The <strong>Production</strong> tab shows every chain for your current population at full supply, per faction: buildings needed (req), Prod %, operating costs, what you own, and “overall N <Term kind="short">short</Term> / <Term kind="spare">spare</Term>”. Each chain's footer lists complete variants with every stage rounded up.</p>
+        <Callout kind="note">The Production tab is a read-only report calculated from your islands: its Prod % is the average of your owned buildings. Change residents, buildings and Prod % on the Islands tab. Only the view options (round up to whole buildings, recycling) are set there.</Callout>
         <Shot name="production">The Production tab: chains per faction with needed, owned and overall balance.</Shot>
       </> },
     ],

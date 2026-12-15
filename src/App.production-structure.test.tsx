@@ -1,9 +1,10 @@
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test } from 'vitest';
 
 import { BUILDINGS } from './calculations/building-data';
 import { PRODUCTION_NODES } from './calculations/production-data';
 import {
+  addBuilding,
   buttonWithLabel,
   addIsland,
   byTestId,
@@ -30,12 +31,10 @@ describe('production structure and impacts', () => {
 
     const healthFoodTree = productionRow('ecoHealthFood').closest('.production-tree')!;
     expect(healthFoodTree).toHaveClass('production-tree--inactive');
-    expect(input('ecoHealthFood-productivity')).toBeDisabled();
 
     fireEvent.click(buttonWithLabel('Eco Employees', byTestId('island-0')));
 
     expect(healthFoodTree).not.toHaveClass('production-tree--inactive');
-    expect(input('ecoHealthFood-productivity')).not.toBeDisabled();
   });
 
   test('renders all archived production fields as output-only live requirements', () => {
@@ -130,11 +129,14 @@ describe('production structure and impacts', () => {
   test('invalid alternate productivity suppresses only variants using that route', async () => {
     renderApp();
     addIsland();
-    await setIslandHouses(0, 'eco', '100');
-    await replaceInput(
-      input('ecoElectronicsRecyclerCommunicators-productivity'),
-      '',
-    );
+    await setIslandHouses(0, 'eco', '100', true);
+    // An owned recycler with an invalid island Prod % blanks only its route.
+    addIsland();
+    fireEvent.click(buttonWithLabel('Configure island Island 2'));
+    fireEvent.click(byTestId('island-1').querySelectorAll<HTMLInputElement>('.island-card__flags input[type="checkbox"]')[1]);
+    fireEvent.click(within(byTestId('island-1')).getByRole('button', { name: 'Include locked or unverified' }));
+    addBuilding(1, 'electronicsRecycler');
+    await replaceInput(input('island-1-productivity-electronicsRecycler'), '');
 
     expect(byTestId('variant-ecoCommunicators-ecoMicrochipsCommunicators'))
       .not.toHaveTextContent('—');

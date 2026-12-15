@@ -278,11 +278,11 @@ input[aria-invalid="true"] { border-color: var(--invalid); background: #321d1f; 
   white-space: nowrap;
   border: 0;
 }
+/* Read-only results: plain values, nothing that looks like an input field. */
 .production-node output {
   color: var(--value-gold-bright);
-  border: 1px solid #59676e;
-  border-radius: 3px;
-  background: var(--surface-input);
+  border: 0;
+  background: none;
   padding: .35rem .25rem;
   text-align: center;
   font-size: .78rem;
@@ -1711,3 +1711,6 @@ main > footer a { color: #8fc9f6; }
 .island-card__ascension { display: inline-flex; gap: .25rem; margin-left: auto; }
 .island-card__ascension button { padding: .15rem .45rem; font-size: .75rem; }
 .island-card__ascend[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.production-section__derived { padding: .35rem .6rem; border-left: 3px solid var(--select); background: var(--surface-subtle); color: var(--text-primary); }
+.production-options__label { color: var(--text-muted); font-size: .72rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; align-self: center; }
+.production-node output.production-node__productivity { color: var(--text-muted); font-variant-numeric: tabular-nums; }

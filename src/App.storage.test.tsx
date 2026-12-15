@@ -85,7 +85,6 @@ describe('saved calculator state', () => {
 
     await setGrowthResidenceTarget('eco', '100');
     await replaceInput(input('growth-eco-population-2'), '999');
-    await replaceInput(input('ecoFish-productivity'), '117.5');
     fireEvent.click(productionCheckbox(0));
     firstPage.unmount();
 
@@ -93,7 +92,6 @@ describe('saved calculator state', () => {
 
     expect(input('growth-eco-houses')).toHaveValue('100');
     expect(input('growth-eco-population-2')).toHaveValue('999');
-    expect(input('ecoFish-productivity')).toHaveValue('117.5');
     expect(productionCheckbox(0)).toBeChecked();
     expect(byTestId('overview-eco-target-tier-2')).toHaveTextContent('999');
   });

@@ -15,7 +15,6 @@ import { buildProductionTrees, type ProductionTreeRow } from '../calculations/pr
 import type { IslandState } from '../island';
 import { FACTIONS, FACTION_CONFIGS, type CalculatorState, type EditableNumber } from '../model';
 import { HelpTip } from './HelpTip';
-import { NumericInput } from './NumericInput';
 import { OperatingImpactValues } from './OperatingImpactValues';
 
 type ProductionSectionProps = {
@@ -27,8 +26,8 @@ type ProductionSectionProps = {
   empireBalances: IslandBalances;
   needs: readonly TransferNeed[];
   ownedImpact: OperatingImpact | null;
-  onProductivityChange: (id: string, value: EditableNumber) => void;
-  onFactionProductivityChange: (faction: Faction, delta: number) => void;
+  // Prod % per chain row, derived from the owned buildings on the islands.
+  productivity: Record<string, number | null>;
   onRecyclingChange: (checked: boolean) => void;
   onWholeBuildingsChange: (checked: boolean) => void;
 };
@@ -100,18 +99,16 @@ function compactProducerCount(buildingId: BuildingId, goodId: GoodId, count: num
 
 function ProductionFaction({
   faction,
-  state,
   results,
   targetResults,
   operatingImpacts,
   owned,
   demandByGood,
   empireBalances,
-  onProductivityChange,
-  onFactionProductivityChange,
+  productivity: productivities,
 }: Pick<
   ProductionSectionProps,
-  'state' | 'results' | 'targetResults' | 'operatingImpacts' | 'empireBalances' | 'onProductivityChange' | 'onFactionProductivityChange'
+  'results' | 'targetResults' | 'operatingImpacts' | 'empireBalances' | 'productivity'
 > & {
   faction: Faction;
   owned: Map<BuildingId, number | null>;
@@ -123,18 +120,6 @@ function ProductionFaction({
     <section className={`production-faction production-faction--${faction}`}>
       <header className="production-faction__heading">
         <h3>{factionLabel}</h3>
-        <div className="productivity-adjustment">
-          <button
-            type="button"
-            aria-label={`Decrease all ${factionLabel} productivity by 1%`}
-            onClick={() => onFactionProductivityChange(faction, -1)}
-          >−1%</button>
-          <button
-            type="button"
-            aria-label={`Increase all ${factionLabel} productivity by 1%`}
-            onClick={() => onFactionProductivityChange(faction, 1)}
-          >+1%</button>
-        </div>
       </header>
 
       <div className="production-faction__nodes">
@@ -157,7 +142,7 @@ function ProductionFaction({
             {tree.rows.map((row) => {
               const node = nodeById.get(row.nodeId)!;
               const building = BUILDINGS[node.buildingId];
-              const productivity = state.productivity[node.id];
+              const productivity = productivities[node.id];
               const result = results[node.id];
               const fractionalImpact = operatingImpacts.direct[node.id];
               const roundedImpact = operatingImpacts.roundedDirect[node.id];
@@ -264,18 +249,13 @@ function ProductionFaction({
                   <output aria-label={`${building.label} required buildings (${labelContext})`}>
                     {result === null ? '—' : formatRequirement(result)}
                   </output>
-                  <NumericInput
-                    id={`${node.id}-productivity`}
-                    label={`${building.label} productivity (${labelContext})`}
-                    raw={productivity.raw}
-                    valid={productivity.value !== null}
-                    inputMode="decimal"
-                    disabled={inactive}
-                    onChange={(raw) => onProductivityChange(node.id, {
-                      raw,
-                      value: raw.trim() === '' ? null : Number(raw),
-                    })}
-                  />
+                  <output
+                    className="production-node__productivity"
+                    aria-label={`${building.label} productivity (${labelContext})`}
+                    title="Average Prod % of the owned buildings, set on the Islands tab"
+                  >
+                    {productivity === null ? '—' : `${formatRequirement(productivity)}%`}
+                  </output>
                   <div className="production-node__impact">
                     <div className="production-node__impact-lines">
                       <div className="production-node__impact-line production-node__impact-line--rounded">
@@ -397,7 +377,7 @@ export function ProductionSection(props: ProductionSectionProps) {
           <img src="/assets/calculations_Qoor.png" alt="" />
           <h2>Production chains</h2>
         </div>
-        <p>Every requirement updates as you type</p>
+        <p className="production-section__derived">Calculated from your islands: change residents, buildings and Prod % on the Islands tab.</p>
         <div className="production-section__owned-impact" data-testid="owned-operating-impact">
           <span>Actual operating impact (owned buildings): </span>
           {props.ownedImpact === null
@@ -406,7 +386,8 @@ export function ProductionSection(props: ProductionSectionProps) {
         </div>
       </div>
 
-      <div className="production-options">
+      <div className="production-options" role="group" aria-label="View options">
+        <span className="production-options__label">View options</span>
         <label>
           <input
             type="checkbox"
