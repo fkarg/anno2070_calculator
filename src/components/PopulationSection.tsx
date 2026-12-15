@@ -1,3 +1,4 @@
+import { unitLimit } from '../calculations/military';
 import { BUILDINGS } from '../calculations/building-data';
 import { tierHeadroom } from '../calculations/coverage';
 import type { IgnoredDemandSource } from '../calculations/demand-policy';
@@ -17,9 +18,10 @@ type Props = {
   onBonusChange: (faction: Faction, bonus: 'livingSpace' | 'senate', checked: boolean) => void;
 };
 
+// Military points come from the same actual inhabitants shown here.
 export function PopulationSection({ actualHouses, actualPopulations, targets, factionStates, ignoredDemands, islands, onBonusChange, onManageIgnoredDemands }: Props) {
   return <section className="calculator-section population-section">
-    <div className="calculator-section__heading"><h2>Residences &amp; inhabitants</h2><p>Actual, Growth target, and headroom</p>{ignoredDemands.length > 0 && <button type="button" className="ignored-demand-status" aria-label={`Manage ${ignoredDemands.length} ignored ${ignoredDemands.length === 1 ? 'demand' : 'demands'}`} onClick={onManageIgnoredDemands}>{ignoredDemands.length} {ignoredDemands.length === 1 ? 'demand' : 'demands'} ignored</button>}</div>
+    <div className="calculator-section__heading"><h2>Residences &amp; inhabitants</h2><p>Actual, Growth target, and headroom</p><p className="population-section__units" data-testid="unit-limit" title="Military unit limit: 10 plus points from inhabitants (Eco and Tycoon counted separately)">Unit limit <strong>{unitLimit(actualPopulations) ?? '—'}</strong></p>{ignoredDemands.length > 0 && <button type="button" className="ignored-demand-status" aria-label={`Manage ${ignoredDemands.length} ignored ${ignoredDemands.length === 1 ? 'demand' : 'demands'}`} onClick={onManageIgnoredDemands}>{ignoredDemands.length} {ignoredDemands.length === 1 ? 'demand' : 'demands'} ignored</button>}</div>
     <div className="population-section__factions">{FACTIONS.map((faction) => {
       const config = FACTION_CONFIGS[faction];
       const actual = actualPopulations[faction];

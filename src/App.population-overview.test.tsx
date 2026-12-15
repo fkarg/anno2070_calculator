@@ -55,3 +55,12 @@ test('shows headroom and its chain limit for every population tier', async () =>
   expect(byTestId('overview-eco-headroom-tier-3')).toHaveTextContent('+1 · 3D projector plant');
   expect(byTestId('overview-eco-headroom-tier-0')).toHaveClass('population-overview__headroom');
 });
+
+test('the residences overview shows the military unit limit from actual inhabitants', async () => {
+  renderApp();
+  expect(byTestId('unit-limit')).toHaveTextContent('Unit limit 10');
+  addIsland();
+  // 10 Eco houses hold 80 Workers: floor(80 / 30) = 2 points.
+  await setIslandHouses(0, 'eco', '10');
+  expect(byTestId('unit-limit')).toHaveTextContent('Unit limit 12');
+});

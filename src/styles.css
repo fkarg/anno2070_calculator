@@ -1722,3 +1722,5 @@ main > footer a { color: #8fc9f6; }
 .game-manager__file:hover { background: var(--surface-control-hover); }
 .game-manager__file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .game-manager__file:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.population-section__units { margin: 0; color: var(--text-muted); white-space: nowrap; }
+.population-section__units strong { color: var(--text-strong); }
