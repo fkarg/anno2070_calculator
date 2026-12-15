@@ -1706,3 +1706,5 @@ main > footer a { color: #8fc9f6; }
 }
 .help-tip__note a { color: #8fc9f6; }
 .producer-actions__others { align-self: center; padding: .2rem .55rem; font-size: .75rem; color: var(--text-muted); border-style: dashed; }
+.bottleneck-card__short-on { margin: .25rem 0 0; font-size: .82rem; color: var(--text-muted); }
+.bottleneck-card__short-on strong { color: var(--deficit); font-weight: 600; }

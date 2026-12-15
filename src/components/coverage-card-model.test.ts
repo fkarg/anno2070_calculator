@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { calculateGrowthPlanning } from '../calculations/planning';
+import { formatRequirement } from '../calculations/production';
 import { createInitialAppState, createIsland } from '../island';
 import type { EditableNumber } from '../model';
 import { currentCoverageView, milestoneCoverageCards } from './coverage-card-model';
@@ -37,6 +38,21 @@ describe('Coverage card models', () => {
     expect(fish.requirement).toMatch(/\(313% covered\)$/);
     expect(tea.title).toMatch(/^Tea plantation · [\d.]+ spare$/);
     expect(cards.every((card) => !card.title.includes('×'))).toBe(true);
+  });
+
+  test('current cards name the islands still short after imports, worst first', () => {
+    const small = createIsland('Small');
+    small.factions.eco.houses = editable(20);
+    small.factions.eco.maxTier = 1;
+    const big = createIsland('Big');
+    big.factions.eco.houses = editable(80);
+    big.factions.eco.maxTier = 1;
+    big.owned.fishery = editable(1);
+    const fish = currentCoverageView([small, big], null, []).cards.find((card) => card.goodId === 'fishery')!;
+
+    expect(fish.shortOn.map(({ islandName }) => islandName)).toEqual(['Big', 'Small']);
+    const total = fish.shortOn.reduce((sum, { amount }) => sum + amount, 0);
+    expect(fish.title).toBe(`Fishery · ${formatRequirement(total)} short`);
   });
 
   test('chooses a changed milestone chain for the visible breadcrumb', () => {

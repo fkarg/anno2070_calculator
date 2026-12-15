@@ -8,6 +8,7 @@ import {
   type GrowthMilestone,
   type GrowthPlanningResult,
 } from '../calculations/planning';
+import { DISPLAY_EPSILON, islandShipment, transferNeeds } from '../calculations/island-balance';
 import { formatRequirement } from '../calculations/production';
 import { PRODUCTION_NODES } from '../calculations/production-data';
 import {
@@ -32,6 +33,8 @@ export type CoverageCardModel = Readonly<{
   requirement: string;
   breadcrumb: readonly string[];
   outcome?: string;
+  // Islands still short of the good after imports, worst first.
+  shortOn: readonly Readonly<{ islandName: string; amount: number }>[];
   why: readonly CoverageReason[];
 }>;
 
@@ -81,6 +84,16 @@ export function currentCoverageView(
   const baselineByGood = new Map(
     (planning?.baseline.gaps ?? []).map((gap) => [gap.goodId, gap]),
   );
+  const needs = new Map(transferNeeds(islands, ignoredDemands).map((need) => [need.goodId, need]));
+  const islandNames = new Map(islands.map((island) => [island.id, island.name]));
+  const shortOn = (goodId: GoodId) => {
+    const need = needs.get(goodId);
+    if (!need) return [];
+    return need.deficits
+      .map(({ islandId }) => ({ islandName: islandNames.get(islandId) ?? '', amount: islandShipment(need, islandId)?.rest ?? 0 }))
+      .filter(({ amount }) => amount > DISPLAY_EPSILON)
+      .sort((left, right) => right.amount - left.amount);
+  };
   const cards = acute.slice(0, 4).map((constraint, index): CoverageCardModel => {
     const available = Math.max(0, constraint.effectiveCapacity - constraint.intermediateDemand);
     const successor = acute[index + 1];
@@ -112,6 +125,7 @@ export function currentCoverageView(
           : successor
             ? `Covering this moves the headroom limit to ${buildingLabel(successor.goodId)}.`
             : 'Covering this adds headroom for the current population.',
+      shortOn: shortOn(constraint.goodId),
       why: baselineGap?.chains.map((item) => ({
         label: reasonLabel(item),
         amount: item.required,
@@ -135,6 +149,7 @@ export function milestoneCoverageCards(milestone: GrowthMilestone): CoverageCard
       breadcrumb: chain
         ? chainPathLabels(chain).reverse().concat(milestoneEndpoint(milestone))
         : [],
+      shortOn: [],
       why: gap.chains.map((item) => ({
         label: reasonLabel(item),
         amount: item.required,

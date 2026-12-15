@@ -26,6 +26,11 @@ export function CoverageBottleneckCard({ card, rank, islands, sources, onIgnoreD
       {card.breadcrumb.join(' → ')}
     </p>}
     {card.outcome && <p className="bottleneck-card__outcome">{card.outcome}</p>}
+    {card.shortOn.length > 0 && <p className="bottleneck-card__short-on">
+      Short on {card.shortOn.map(({ islandName, amount }, index) => <span key={islandName}>
+        {index > 0 && ' · '}<strong>{islandName}</strong> {formatRequirement(amount)}
+      </span>)}
+    </p>}
     <ProducerActions
       goodId={card.actionGoodId}
       islands={islands}
