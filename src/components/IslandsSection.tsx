@@ -78,12 +78,14 @@ const BUILDING_TIER: ReadonlyMap<BuildingId, number> = (() => {
   return tiers;
 })();
 
-const CATEGORY_ORDER = { production: 0, power: 1, eco: 2, material: 3, civic: 4, logistics: 5 } as const;
+// Supply chains first; power and ecobalance are tracked like civic and
+// logistics, as counts below them.
+const CATEGORY_ORDER = { production: 0, material: 1, power: 2, eco: 3, civic: 4, logistics: 5 } as const;
 const CATEGORY_LABELS = {
   production: 'Production',
+  material: 'Materials',
   power: 'Power',
   eco: 'Ecobalance',
-  material: 'Materials',
   civic: 'City & civic',
   logistics: 'Harbor & logistics',
 } as const;

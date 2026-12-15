@@ -573,15 +573,17 @@ describe('islands section', () => {
     addBuilding(0, 'fishery');
     addBuilding(0, 'windPark');
     addBuilding(0, 'coalPowerStation');
+    addBuilding(0, 'smelter');
     expect(byTestId('island-0-operating-load'))
-      .toHaveTextContent('maintenance credits per minute:-50power:80ecobalance:-15');
+      .toHaveTextContent('maintenance credits per minute:-55power:79ecobalance:-15');
     // Impact-only rows show no plan requirement or productivity input.
     expect(document.getElementById('island-0-productivity-windPark')).toBeNull();
     expect(input('island-0-productivity-coalPowerStation')).toHaveValue('100');
     expect(document.getElementById('island-0-productivity-fishery')).not.toBeNull();
     // Mixed categories get divider rows; a lone category (see other tests) none.
+    // Supply chains come first, power below them.
     const groups = [...byTestId('island-0').querySelectorAll('.island-card__ledger-group')];
-    expect(groups.map((group) => group.textContent)).toEqual(['Production', 'Power']);
+    expect(groups.map((group) => group.textContent)).toEqual(['Production', 'Materials', 'Power']);
   });
 
   test('terminal construction output reads as a stockpile', () => {
