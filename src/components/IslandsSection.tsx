@@ -24,6 +24,7 @@ import {
 import { goodLabel } from '../calculations/good-labels';
 import type { IgnoredDemandSource } from '../calculations/demand-policy';
 import { CONSUMERS, CONSUMPTION, FUEL_CONSUMPTION, GOODS, STOCKPILE_GOODS, producedGood, type GoodId } from '../calculations/goods';
+import { modifiedBuildings, type BuildingModifiers } from '../calculations/modifiers';
 import { islandOperatingImpact } from '../calculations/operating-impact';
 import { ascensionGate } from '../calculations/progression';
 import { calculateSupportedPopulation } from '../calculations/supported-population';
@@ -52,6 +53,7 @@ import { HelpTip } from './HelpTip';
 import { IslandChainDetails } from './IslandChainDetails';
 import { LocalCoverageTable } from './LocalCoverageTable';
 import { FertilityPicker } from './FertilityPicker';
+import { ModifiersDialog } from './ModifiersDialog';
 import { NumericInput } from './NumericInput';
 import { OperatingImpactValues } from './OperatingImpactValues';
 import { PopulationFaction } from './PopulationFaction';
@@ -60,6 +62,7 @@ import { RevealEditValue } from './RevealEditValue';
 type IslandsSectionProps = {
   islands: readonly IslandState[];
   ignoredDemands: readonly IgnoredDemandSource[];
+  globalModifiers: BuildingModifiers;
   onIslandsChange: (updater: (current: readonly IslandState[]) => IslandState[]) => void;
 };
 
@@ -164,12 +167,20 @@ function buildSuggestions(
     .slice(0, 4);
 }
 
-function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transfers, reorderControl, onToggleEdit, onToggleCollapse }: {
+// Building types with modifiers on this island, plus its ecobalance bonus.
+function islandModifierCount(island: IslandState): number {
+  return modifiedBuildings(island.modifiers).length + (island.ecoBonus.value === 0 ? 0 : 1);
+}
+
+function IslandPlaque({ island, index, editing, collapsed, operatingLoad, loadModified, transfers, reorderControl, onToggleEdit, onToggleCollapse, onOpenModifiers }: {
   island: IslandState;
   index: number;
   editing: boolean;
   collapsed: boolean;
   operatingLoad: OperatingImpact | null;
+  // Any global or island modifier touches this island's buildings or ecobalance.
+  loadModified: boolean;
+  onOpenModifiers: () => void;
   transfers: ReadonlyMap<GoodId, TransferNeed>;
   reorderControl: ReactNode;
   onToggleEdit: () => void;
@@ -245,6 +256,7 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transf
         </div>
       )}
       <div className="island-card__plaque-load" data-testid={`island-${index}-operating-load`}>
+        {loadModified && <span className="island-card__modified" title="Includes item or boon modifiers" aria-label="Includes modifiers">±</span>}
         {operatingLoad === null
           ? <span>—</span>
           : (
@@ -262,6 +274,15 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, transf
         onClick={onToggleEdit}
       >
         <img src={editing ? "/assets/ui/confirm.png" : "/assets/ui/settings.png"} alt="" width="22" height="22" />
+      </button>
+      <button
+        type="button"
+        className="island-card__modifiers-toggle"
+        aria-label={`Modifiers for island ${island.name}${islandModifierCount(island) > 0 ? ` (${islandModifierCount(island)} set)` : ''}`}
+        title="Item and boon modifiers for this island"
+        onClick={onOpenModifiers}
+      >
+        ±%{islandModifierCount(island) > 0 && <span className="island-card__modifiers-count">{islandModifierCount(island)}</span>}
       </button>
       <button
         type="button"
@@ -867,8 +888,9 @@ function IslandConfiguration({ island, index, idPrefix, onChange, onRemove }: {
   );
 }
 
-export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: IslandsSectionProps) {
+export function IslandsSection({ islands, ignoredDemands, globalModifiers, onIslandsChange }: IslandsSectionProps) {
   const [configuring, setConfiguring] = useState<ReadonlySet<string>>(new Set());
+  const [modifiersFor, setModifiersFor] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const moveIsland = (id: string, placement: IslandDrop) => onIslandsChange((current) => {
     const from = current.findIndex((island) => island.id === id);
@@ -948,7 +970,8 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
           const idPrefix = `island-${index}-`;
           const balances = islandBalances.get(island.id)!;
           // The island's own operating load, settled or not.
-          const operatingLoad = islandOperatingImpact(island);
+          const operatingLoad = islandOperatingImpact(island, globalModifiers);
+          const modifiersOpen = modifiersFor === island.id;
           const onChange: IslandChange = (updater) => onIslandsChange((current) =>
             current.map((candidate) => candidate.id === island.id ? updater(candidate) : candidate));
           const isCollapsed = collapsed.has(island.id);
@@ -971,6 +994,9 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
                 editing={configuring.has(island.id)}
                 collapsed={isCollapsed}
                 operatingLoad={operatingLoad}
+                loadModified={islandModifierCount(island) > 0 || Object.keys(island.owned)
+                  .some((buildingId) => modifiedBuildings(globalModifiers).includes(buildingId as BuildingId))}
+                onOpenModifiers={() => setModifiersFor(island.id)}
                 transfers={transfers}
                 reorderControl={<details className="island-card__reorder">
                   <summary draggable data-island-drag-handle aria-label={`Move ${island.name}`} title="Drag to move or click for move options">⠿</summary>
@@ -994,6 +1020,15 @@ export function IslandsSection({ islands, ignoredDemands, onIslandsChange }: Isl
                 onToggleEdit={() => toggleConfigure(island.id)}
                 onToggleCollapse={() => toggleCollapsed(island.id)}
               />
+              {modifiersOpen && <ModifiersDialog
+                title={`Modifiers · ${island.name}`}
+                idPrefix={idPrefix}
+                modifiers={island.modifiers}
+                onChange={(modifiers) => onChange((current) => ({ ...current, modifiers }))}
+                ecoBonus={island.ecoBonus}
+                onEcoBonusChange={(ecoBonus) => onChange((current) => ({ ...current, ecoBonus }))}
+                onClose={() => setModifiersFor(null)}
+              />}
 
               {!isCollapsed && configuring.has(island.id) && (
                 <IslandConfiguration

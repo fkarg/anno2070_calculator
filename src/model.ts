@@ -1,5 +1,6 @@
 import { applyPopulationOverrides, type Faction } from './calculations/population';
 import type { IgnoredDemandSource } from './calculations/demand-policy';
+import { createModifiers, type BuildingModifiers } from './calculations/modifiers';
 
 export type EditableNumber = {
   raw: string;
@@ -52,6 +53,8 @@ export type CalculatorState = {
   ignoredDemands: readonly IgnoredDemandSource[];
   recycling: boolean;
   wholeBuildings: boolean;
+  // Item/boon effects that apply to a building type on every island.
+  modifiers: BuildingModifiers;
 };
 
 export type FactionConfig = {
@@ -128,6 +131,7 @@ export function createInitialState(): CalculatorState {
     ignoredDemands: [],
     recycling: false,
     wholeBuildings: false,
+    modifiers: createModifiers(),
   };
 }
 

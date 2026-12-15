@@ -1,6 +1,7 @@
 import { BUILDINGS, ISLAND_REQUIREMENTS, OPEN_FERTILITY_SLOT } from './calculations/building-data';
 import { GOODS, type GoodId } from './calculations/goods';
 import { sameDemandSource, type IgnoredDemandSource } from './calculations/demand-policy';
+import { createModifiers, MODIFIER_KINDS, parseModifierPercent, type BuildingModifiers } from './calculations/modifiers';
 import type { Faction } from './calculations/population';
 import {
   createInitialAppState,
@@ -175,6 +176,7 @@ function sanitizePlan(value: unknown, loss: Loss, legacy: boolean): CalculatorSt
     // Plan-level productivity was retired: Production follows the islands.
     recycling: loss.markUnless(typeof record.recycling === 'boolean') ? Boolean(record.recycling) : false,
     wholeBuildings: loss.markUnless(typeof record.wholeBuildings === 'boolean') ? Boolean(record.wholeBuildings) : false,
+    modifiers: sanitizeModifiers(record.modifiers, loss),
   };
 }
 
@@ -267,7 +269,28 @@ function sanitizeIsland(value: unknown, loss: Loss): IslandState | null {
     factions: { eco: islandFaction('eco'), tycoon: islandFaction('tycoon'), tech: islandFaction('tech') },
     owned: sanitizeSparseMap(value.owned, BUILDING_IDS, parseNonNegativeInteger, loss),
     productivity: sanitizeSparseMap(value.productivity, BUILDING_IDS, parsePositiveNumber, loss),
+    modifiers: sanitizeModifiers(value.modifiers, loss),
+    ecoBonus: value.ecoBonus === undefined
+      ? { raw: '0', value: 0 }
+      : sanitizeEntry(value.ecoBonus, parseSignedNumber, loss) ?? { raw: '0', value: 0 },
   };
+}
+
+// Missing in older saves: no modifiers, not a loss.
+function sanitizeModifiers(value: unknown, loss: Loss): BuildingModifiers {
+  if (!isRecord(value)) {
+    loss.markUnless(value === undefined);
+    return createModifiers();
+  }
+  return Object.fromEntries(MODIFIER_KINDS.map((kind) => [
+    kind,
+    sanitizeSparseMap(value[kind], BUILDING_IDS, parseModifierPercent, loss),
+  ])) as BuildingModifiers;
+}
+
+function parseSignedNumber(raw: string): number | null {
+  const value = Number(raw.trim());
+  return raw.trim() !== '' && Number.isFinite(value) ? value : null;
 }
 
 export function loadAppState(): LoadResult {

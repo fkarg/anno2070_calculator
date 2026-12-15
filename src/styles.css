@@ -1724,3 +1724,27 @@ main > footer a { color: #8fc9f6; }
 .game-manager__file:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .population-section__units { margin: 0; color: var(--text-muted); white-space: nowrap; }
 .population-section__units strong { color: var(--text-strong); }
+
+.app-header__modifiers { display: inline-flex; align-items: center; gap: .35rem; }
+.app-header__modifiers--set { border-color: var(--focus); }
+.app-header__modifiers-count, .island-card__modifiers-count {
+  padding: 0 .35rem; border-radius: 8px; font-size: .7rem; font-weight: 700; color: #1b1206; background: var(--focus);
+}
+.island-card__modifiers-toggle { display: inline-flex; align-items: center; gap: .25rem; font-size: .78rem; font-weight: 700; }
+.island-card__modified { margin-right: .3rem; color: var(--focus); font-weight: 700; cursor: help; }
+
+.modifiers-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgb(5 10 14 / 65%); }
+.modifiers-dialog {
+  width: min(52rem, calc(100vw - 2rem)); max-height: calc(100vh - 3rem); overflow: auto;
+  padding: 1rem 1.2rem; border: 1px solid var(--line-strong); border-radius: 6px;
+  background: var(--surface-panel); box-shadow: 0 20px 50px rgb(0 0 0 / 50%);
+}
+.modifiers-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .5rem; }
+.modifiers-dialog h2 { margin: 0; font-size: 1.05rem; }
+.modifiers-dialog__hint { color: var(--text-muted); font-size: .82rem; }
+.modifiers-dialog__eco { margin: .6rem 0; max-width: 18rem; }
+.modifiers-dialog__table { width: 100%; border-collapse: collapse; margin: .5rem 0; }
+.modifiers-dialog__table th, .modifiers-dialog__table td { padding: .3rem .4rem; border-bottom: 1px solid var(--line-soft); text-align: left; }
+.modifiers-dialog__table th[scope="row"] { display: flex; align-items: center; gap: .4rem; font-weight: 500; }
+.modifiers-dialog__table input { width: 5.5rem; }
+.modifiers-dialog__add { display: flex; align-items: center; gap: .6rem; margin-top: .6rem; }

@@ -2,10 +2,13 @@ import { useState, type ReactNode } from 'react';
 
 import type { BuildingId } from '../calculations/building-data';
 import type { IgnoredDemandSource } from '../calculations/demand-policy';
+import { createModifiers } from '../calculations/modifiers';
 import { CoverageSection } from '../components/CoverageSection';
 import { IslandsSection } from '../components/IslandsSection';
 import { stepOwnedBuilding, type IslandState } from '../island';
 import { memoryStorage, PreferenceStorage } from '../preference-storage';
+
+const NO_MODIFIERS = createModifiers();
 
 // The real calculator components on in-memory demo islands. Nothing here
 // reads or writes the calculator's saved state.
@@ -37,7 +40,12 @@ export function LiveExample({ seed, coverage = false, children }: {
           onIgnoreDemand={(source) => setIgnored((current) => [...current, source])}
           onApplyBuilding={applyBuilding}
         />}
-        <IslandsSection islands={islands} ignoredDemands={ignored} onIslandsChange={(update) => setIslands(update)} />
+        <IslandsSection
+          islands={islands}
+          ignoredDemands={ignored}
+          globalModifiers={NO_MODIFIERS}
+          onIslandsChange={(update) => setIslands(update)}
+        />
       </PreferenceStorage.Provider>
     </figure>
   );

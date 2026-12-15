@@ -1,5 +1,6 @@
 import { islandProductivity, type IslandState } from '../island';
 import { BUILDINGS, TYCOON_ECO_BUILDINGS, type BuildingId, type OperatingImpact } from './building-data';
+import { applyModifiers, type BuildingModifiers } from './modifiers';
 import { PRODUCTION_NODES } from './production-data';
 import { buildProductionTrees } from './production-tree';
 
@@ -57,7 +58,8 @@ export const DEEP_SEA_WAREHOUSE_IMPACT: OperatingImpact = { maintenanceCredits: 
 // One island's summed impact, with the wiki eco rules applied: Tycoon eco
 // buildings only fill the balance up to 0, and underwater islands have no
 // ecobalance at all (their eco reads 0; the display shows a dash).
-export function islandOperatingImpact(island: IslandState): OperatingImpact | null {
+// Global modifiers come from the plan; the island's own sit on the island.
+export function islandOperatingImpact(island: IslandState, global: BuildingModifiers): OperatingImpact | null {
   let total = island.settled
     ? (island.underwater ? DEEP_SEA_WAREHOUSE_IMPACT : WAREHOUSE_IMPACT)
     : ZERO_OPERATING_IMPACT;
@@ -65,7 +67,9 @@ export function islandOperatingImpact(island: IslandState): OperatingImpact | nu
   for (const [buildingId, entry] of Object.entries(island.owned)) {
     if (entry.value === null) return null;
     const definition = BUILDINGS[buildingId as BuildingId];
-    let scaled = scaleOperatingImpact(definition.operatingImpact, entry.value);
+    const modified = applyModifiers(definition.operatingImpact, buildingId as BuildingId, [global, island.modifiers]);
+    if (modified === null) return null;
+    let scaled = scaleOperatingImpact(modified, entry.value);
     if (definition.scalableOutput) {
       // Population-scaled buildings: the % scales their positive output only;
       // maintenance and their own consumption stay full.
@@ -83,17 +87,18 @@ export function islandOperatingImpact(island: IslandState): OperatingImpact | nu
     }
     total = addOperatingImpacts(total, scaled);
   }
+  if (island.ecoBonus.value === null) return null;
   const ecoBalance = island.underwater
     ? 0
-    : total.ecoBalance + Math.min(tycoonEcoOutput, Math.max(0, -total.ecoBalance));
+    : total.ecoBalance + Math.min(tycoonEcoOutput, Math.max(0, -total.ecoBalance)) + island.ecoBonus.value;
   return { ...total, ecoBalance };
 }
 
-export function calculateOwnedImpact(islands: readonly IslandState[]): OperatingImpact | null {
+export function calculateOwnedImpact(islands: readonly IslandState[], global: BuildingModifiers): OperatingImpact | null {
   let total = ZERO_OPERATING_IMPACT;
   for (const island of islands) {
     if (!island.settled) continue;
-    const impact = islandOperatingImpact(island);
+    const impact = islandOperatingImpact(island, global);
     if (impact === null) return null;
     total = addOperatingImpacts(total, impact);
   }

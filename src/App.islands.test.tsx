@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { fireEvent, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import {
@@ -477,6 +477,37 @@ describe('islands section', () => {
     expect(buttonWithLabel('Ascend Island 1 Eco to Engineers')).toBeInTheDocument();
     fireEvent.click(buttonWithLabel('Lower Island 1 Eco to Workers'));
     expect(ascend()).toBeInTheDocument();
+  });
+
+  test('global and island modifiers change the island load, show a marker, and persist', async () => {
+    const page = renderApp();
+    addIsland();
+    addBuilding(0, 'fishery');
+    await replaceInput(input('island-0-owned-fishery'), '2');
+    const load = () => byTestId('island-0-operating-load');
+    // Warehouse base -10 credits plus 2 fisheries at -5.
+    expect(load()).toHaveTextContent('maintenance credits per minute:-20');
+    expect(load().querySelector('.island-card__modified')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Modifiers' }));
+    const global = within(screen.getByRole('dialog', { name: 'Global modifiers · every island' }));
+    fireEvent.change(global.getByRole('combobox'), { target: { value: 'fishery' } });
+    await replaceInput(global.getByLabelText('Fishery maintenance %'), '-50');
+    fireEvent.click(global.getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('button', { name: /^Modifiers1$/ })).toBeInTheDocument();
+    expect(load()).toHaveTextContent('maintenance credits per minute:-15');
+    expect(load().querySelector('.island-card__modified')).not.toBeNull();
+
+    fireEvent.click(buttonWithLabel('Modifiers for island Island 1'));
+    await replaceInput(input('island-0-eco-bonus'), '4');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(buttonWithLabel('Modifiers for island Island 1 (1 set)')).toBeInTheDocument();
+
+    page.unmount();
+    renderApp();
+    expect(buttonWithLabel('Modifiers for island Island 1 (1 set)')).toBeInTheDocument();
+    expect(byTestId('island-0-operating-load')).toHaveTextContent('maintenance credits per minute:-15');
   });
 
   test('underwater islands have no residents', async () => {

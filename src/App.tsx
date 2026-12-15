@@ -7,9 +7,11 @@ import { calculateGrowthPlanning } from './calculations/planning';
 import type { BuildingId } from './calculations/building-data';
 import { sameDemandSource, type IgnoredDemandSource } from './calculations/demand-policy';
 import { aggregateBalances, transferNeeds } from './calculations/island-balance';
+import { modifiedBuildings } from './calculations/modifiers';
 import { calculateOperatingImpacts, calculateOwnedImpact } from './calculations/operating-impact';
 import { CoverageSection } from './components/CoverageSection';
 import { GameManager } from './components/GameManager';
+import { ModifiersDialog } from './components/ModifiersDialog';
 import { GrowthSection } from './components/GrowthSection';
 import { IslandsSection } from './components/IslandsSection';
 import { PopulationSection } from './components/PopulationSection';
@@ -38,6 +40,7 @@ export function App() {
   const [saved, setSaved] = useState(initial.save !== null);
   const [saveNotice, setSaveNotice] = useState(0);
   const [workspace, setWorkspace] = useState<'islands' | 'production' | 'growth'>('islands');
+  const [modifiersOpen, setModifiersOpen] = useState(false);
   const active = library.games.find(({ id }) => id === library.activeId)!;
   const state = active.state;
 
@@ -111,7 +114,8 @@ export function App() {
   const operatingImpacts = calculateOperatingImpacts(fractionalProduction);
   const empireBalances = aggregateBalances(state.islands, state.plan.ignoredDemands);
   const needs = transferNeeds(state.islands, state.plan.ignoredDemands);
-  const ownedImpact = calculateOwnedImpact(state.islands);
+  const ownedImpact = calculateOwnedImpact(state.islands, state.plan.modifiers);
+  const globalModifierCount = modifiedBuildings(state.plan.modifiers).length;
 
   const updateFaction = (faction: Faction, next: PlanFactionState) => {
     updatePlan((current) => ({
@@ -175,9 +179,22 @@ export function App() {
         </div>
         <div className="app-header__actions">
           <a className="app-header__guide" href="/guide.html" target="_blank" rel="noopener">Guide</a>
+          <button
+            type="button"
+            className={`app-header__modifiers${globalModifierCount > 0 ? ' app-header__modifiers--set' : ''}`}
+            title="Item and boon modifiers that apply on every island"
+            onClick={() => setModifiersOpen(true)}
+          >Modifiers{globalModifierCount > 0 && <span className="app-header__modifiers-count">{globalModifierCount}</span>}</button>
           <GameManager library={library} active={active} onChange={changeLibrary} />
         </div>
       </header>
+      {modifiersOpen && <ModifiersDialog
+        title="Global modifiers · every island"
+        idPrefix="global-"
+        modifiers={state.plan.modifiers}
+        onChange={(modifiers) => updatePlan((current) => ({ ...current, modifiers }))}
+        onClose={() => setModifiersOpen(false)}
+      />}
       {!saved && <p role="status">Changes could not be saved in this browser. Export your work before leaving this page.</p>}
       <div role="status">
         {saveNotice > 0 && <AutosaveToast key={saveNotice} />}
@@ -224,6 +241,7 @@ export function App() {
           key={active.id}
             islands={state.islands}
             ignoredDemands={state.plan.ignoredDemands}
+            globalModifiers={state.plan.modifiers}
             onIslandsChange={(updater) => update((current) => ({
               ...current,
               // New or edited islands inherit the global per-faction bonuses.

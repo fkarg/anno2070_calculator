@@ -8,6 +8,9 @@ import {
   islandOperatingImpact,
   scaleOperatingImpact,
 } from './operating-impact';
+import { createModifiers } from './modifiers';
+
+const NO_MODIFIERS = createModifiers();
 
 const editable = (value: number) => ({ raw: String(value), value });
 
@@ -16,9 +19,9 @@ describe('islandOperatingImpact', () => {
     const island = createIsland('A');
     island.owned = { fishery: editable(2), windPark: editable(1) };
     // Warehouse -10/+6 + 2 fisheries -10/-2 + wind park -25/+15.
-    expect(islandOperatingImpact(island))
+    expect(islandOperatingImpact(island, NO_MODIFIERS))
       .toEqual({ maintenanceCredits: -45, power: 19, ecoBalance: 0 });
-    expect(islandOperatingImpact({ ...island, settled: false }))
+    expect(islandOperatingImpact({ ...island, settled: false }, NO_MODIFIERS))
       .toEqual({ maintenanceCredits: -35, power: 13, ecoBalance: 0 });
   });
 
@@ -27,21 +30,21 @@ describe('islandOperatingImpact', () => {
     // 3 chip factories: eco -12; 1 waste compactor outputs +50 but may only
     // neutralize, never push positive. Its power/maintenance count in full.
     island.owned = { chipFactory: editable(3), wasteCompactor: editable(1) };
-    expect(islandOperatingImpact(island))
+    expect(islandOperatingImpact(island, NO_MODIFIERS))
       .toEqual({ maintenanceCredits: -80, power: -5, ecoBalance: 0 });
   });
 
   test('eco-faction eco buildings can push the balance positive', () => {
     const island = createIsland('A');
     island.owned = { chipFactory: editable(1), weatherControlStation: editable(2) };
-    expect(islandOperatingImpact(island)!.ecoBalance).toBe(26);
+    expect(islandOperatingImpact(island, NO_MODIFIERS)!.ecoBalance).toBe(26);
   });
 
   test('population-scaled buildings follow their productivity percent', () => {
     const island = createIsland('A');
     island.owned = { thermalPowerStation: editable(1), wasteCompactor: editable(1), chipFactory: editable(3) };
     island.productivity = { thermalPowerStation: editable(50), wasteCompactor: editable(60) };
-    const impact = islandOperatingImpact(island)!;
+    const impact = islandOperatingImpact(island, NO_MODIFIERS)!;
     // Thermal at 50%: +35 power; maintenance stays -65. Warehouse +6,
     // compactor -5, chips -6 -> power total 30.
     expect(impact.power).toBeCloseTo(30, 9);
@@ -52,7 +55,7 @@ describe('islandOperatingImpact', () => {
 
     // At 20% the compactor's 10 eco no longer covers the chips' -12.
     island.productivity = { thermalPowerStation: editable(50), wasteCompactor: editable(20) };
-    expect(islandOperatingImpact(island)!.ecoBalance).toBeCloseTo(-2, 9);
+    expect(islandOperatingImpact(island, NO_MODIFIERS)!.ecoBalance).toBeCloseTo(-2, 9);
   });
 
   test('coal-station energy bonuses scale power output only', () => {
@@ -62,7 +65,7 @@ describe('islandOperatingImpact', () => {
 
     // +20% sector and +15% island energy bonuses add to 135%: 60 -> 81.
     // Warehouse power is +6; maintenance and ecobalance remain flat.
-    expect(islandOperatingImpact(island)).toEqual({
+    expect(islandOperatingImpact(island, NO_MODIFIERS)).toEqual({
       maintenanceCredits: -20,
       power: 87,
       ecoBalance: -15,
@@ -74,7 +77,7 @@ describe('islandOperatingImpact', () => {
     island.underwater = true;
     island.owned = { electronicsRecycler: editable(1), marineCurrentPowerPlant: editable(1) };
     // Deep sea warehouse -60/+8 + recycler -160/-35 + marine current -40/+25.
-    expect(islandOperatingImpact(island))
+    expect(islandOperatingImpact(island, NO_MODIFIERS))
       .toEqual({ maintenanceCredits: -260, power: -2, ecoBalance: 0 });
   });
 });
@@ -196,7 +199,7 @@ describe('calculateOwnedImpact', () => {
     b.owned = { chipFactory: { raw: '1', value: 1 } }; // -10, -2, -4
     const unsettled = { ...createIsland('C'), settled: false, owned: { fishery: { raw: '9', value: 9 } } };
     // Two settled warehouses contribute -20 credits and +12 power.
-    expect(calculateOwnedImpact([a, b, unsettled])).toEqual({
+    expect(calculateOwnedImpact([a, b, unsettled], NO_MODIFIERS)).toEqual({
       maintenanceCredits: -40, power: 8, ecoBalance: -4,
     });
   });
@@ -205,12 +208,35 @@ describe('calculateOwnedImpact', () => {
     const island = createIsland('A');
     island.owned = { fishery: { raw: '2', value: 2 } };
     island.productivity = { fishery: { raw: '250', value: 250 } };
-    expect(calculateOwnedImpact([island])!.maintenanceCredits).toBe(-20);
+    expect(calculateOwnedImpact([island], NO_MODIFIERS)!.maintenanceCredits).toBe(-20);
   });
 
   test('an invalid owned count makes the total unavailable', () => {
     const island = createIsland('A');
     island.owned = { fishery: { raw: 'x', value: null } };
-    expect(calculateOwnedImpact([island])).toBeNull();
+    expect(calculateOwnedImpact([island], NO_MODIFIERS)).toBeNull();
+  });
+});
+
+describe('modifiers', () => {
+  test('global and island % changes add up per building, and the island ecobalance bonus applies once', () => {
+    const island = createIsland('Modded');
+    island.owned.fishery = editable(2); // 2 × (-5 credits, -1 power, 0 eco) → plus warehouse base
+    const base = islandOperatingImpact(island, NO_MODIFIERS)!;
+    const global = { ...createModifiers(), maintenance: { fishery: editable(-20) } };
+    island.modifiers = { ...createModifiers(), maintenance: { fishery: editable(-30) }, energy: { fishery: editable(50) } };
+    island.ecoBonus = editable(7);
+    const modded = islandOperatingImpact(island, global)!;
+    // -50% upkeep and +50% energy draw on the two fisheries only.
+    expect(modded.maintenanceCredits).toBeCloseTo(base.maintenanceCredits + 5, 9);
+    expect(modded.power).toBeCloseTo(base.power - 1, 9);
+    expect(modded.ecoBalance).toBeCloseTo(base.ecoBalance + 7, 9);
+  });
+
+  test('an invalid modifier makes the load unknown instead of guessing', () => {
+    const island = createIsland('Broken');
+    island.owned.fishery = editable(1);
+    island.modifiers = { ...createModifiers(), energy: { fishery: { raw: '-150', value: null } } };
+    expect(islandOperatingImpact(island, NO_MODIFIERS)).toBeNull();
   });
 });

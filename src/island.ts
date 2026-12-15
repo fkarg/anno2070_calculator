@@ -5,6 +5,7 @@ import {
   OPEN_FERTILITY_SLOT,
   type BuildingId,
 } from './calculations/building-data';
+import { createModifiers, type BuildingModifiers } from './calculations/modifiers';
 import type { Faction } from './calculations/population';
 import { PRODUCTION_NODES } from './calculations/production-data';
 import {
@@ -31,6 +32,9 @@ export type IslandState = {
   factions: Record<Faction, IslandFactionState>;
   owned: Record<string, EditableNumber>;
   productivity: Record<string, EditableNumber>;
+  // Item/boon effects on this island's buildings, plus a flat ecobalance bonus.
+  modifiers: BuildingModifiers;
+  ecoBonus: EditableNumber;
 };
 
 // New islands start at the first tier (Workers, Lab Assistants) and ascend from there.
@@ -51,6 +55,8 @@ export function createIsland(name: string): IslandState {
     factions: { eco: islandFaction('eco'), tycoon: islandFaction('tycoon'), tech: islandFaction('tech') },
     owned: {},
     productivity: {},
+    modifiers: createModifiers(),
+    ecoBonus: { raw: '0', value: 0 },
   };
 }
 
