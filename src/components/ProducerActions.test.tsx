@@ -26,4 +26,16 @@ describe('ProducerActions', () => {
     fireEvent.click(recycler);
     expect(apply).toHaveBeenCalledWith(deep.id, 'electronicsRecycler');
   });
+
+  test('offers only islands already making the good, with the rest behind a toggle', () => {
+    const quant = createIsland('Quant');
+    quant.owned.fishery = { raw: '2', value: 2 };
+    const sunset = createIsland('Sunset');
+    render(<ProducerActions goodId="fishery" islands={[sunset, quant]} variant="detailed" onApplyBuilding={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'Build one Fishery on Quant' })).toHaveTextContent('2 here');
+    expect(screen.queryByRole('button', { name: 'Build one Fishery on Sunset' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Other islands (1)' }));
+    expect(screen.getByRole('button', { name: 'Build one Fishery on Sunset' })).toBeInTheDocument();
+  });
 });

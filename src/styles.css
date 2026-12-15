@@ -1646,6 +1646,7 @@ main > footer a { color: #8fc9f6; }
   align-items: center;
   gap: .35rem;
 }
+.game-manager__storage { margin: 0 0 .5rem; padding: .4rem .55rem; border-left: 3px solid var(--focus); background: var(--surface-subtle); font-size: .78rem; color: var(--text-primary); }
 .game-manager__last-saved { font-size: .75rem; }
 .game-manager__last-saved time, .game-manager__last-saved span { display: block; color: var(--text-primary); }
 .game-manager__last-saved time small { margin-inline-start: .4rem; color: var(--text-muted); }
@@ -1704,3 +1705,4 @@ main > footer a { color: #8fc9f6; }
   font-size: .8rem; line-height: 1.45; text-align: left; white-space: normal;
 }
 .help-tip__note a { color: #8fc9f6; }
+.producer-actions__others { align-self: center; padding: .2rem .55rem; font-size: .75rem; color: var(--text-muted); border-style: dashed; }

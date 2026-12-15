@@ -24,18 +24,24 @@ function openGames() {
 }
 
 describe('saved calculator state', () => {
+  test('the games panel says plainly that saves stay in this browser', () => {
+    renderApp();
+    expect(openGames().getByText(/saved only in this browser on this device, never on a server/)).toBeInTheDocument();
+  });
+
+
   test('briefly confirms and logs autosave success, without reporting manual game actions', async () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
     try {
       renderApp();
       const games = openGames();
       fireEvent.click(games.getByRole('button', { name: 'New game' }));
-      expect(screen.queryByText('Autosaved to this browser')).toBeNull();
+      expect(screen.queryByText('Autosaved in this browser only')).toBeNull();
       expect(info).not.toHaveBeenCalled();
 
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
       fireEvent.click(buttonWithLabel('Target Eco by residences'));
-      expect(screen.getByText('Autosaved to this browser')).toBeInTheDocument();
+      expect(screen.getByText('Autosaved in this browser only')).toBeInTheDocument();
       expect(info).toHaveBeenLastCalledWith('[Anno 2070] Autosave succeeded.');
       expect(screen.getByText('just now')).toBeInTheDocument();
       act(() => vi.advanceTimersByTime(1_000));
@@ -43,7 +49,7 @@ describe('saved calculator state', () => {
       act(() => vi.advanceTimersByTime(1_000));
       expect(screen.getByText('2 sec ago')).toBeInTheDocument();
       act(() => vi.advanceTimersByTime(1_000));
-      expect(screen.queryByText('Autosaved to this browser')).toBeNull();
+      expect(screen.queryByText('Autosaved in this browser only')).toBeNull();
     } finally {
       vi.useRealTimers();
       info.mockRestore();
@@ -157,7 +163,7 @@ describe('saved calculator state', () => {
         await replaceInput(input('growth-eco-houses'), '25');
         expect(input('growth-eco-houses')).toHaveValue('25');
         expect(screen.getByText(/Changes could not be saved in this browser/)).toBeInTheDocument();
-        expect(screen.queryByText('Autosaved to this browser')).toBeNull();
+        expect(screen.queryByText('Autosaved in this browser only')).toBeNull();
         expect(warn).toHaveBeenLastCalledWith('[Anno 2070] Autosave failed.');
         expect(lastSaved.querySelector('time')).toHaveAttribute('datetime', '2026-12-13T19:00:00.000Z');
       } finally {

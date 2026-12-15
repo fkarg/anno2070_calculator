@@ -57,6 +57,9 @@ describe('coverage and bottlenecks', () => {
     selectWorkspace('Production');
     const card = within(byTestId('bottleneck-demand-fishery'));
     expect(card.getByRole('button', { name: 'Build one Fishery on Island 1' })).toHaveTextContent('2 here');
+    // Islands not yet making the good wait behind a toggle.
+    expect(card.queryByRole('button', { name: 'Build one Fishery on Island 2' })).toBeNull();
+    fireEvent.click(card.getByRole('button', { name: 'Other islands (1)' }));
     expect(card.getByRole('button', { name: 'Build one Fishery on Island 2' })).not.toHaveTextContent('here');
   });
 

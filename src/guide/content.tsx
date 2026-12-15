@@ -35,7 +35,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
           <li>Type the house count per faction on the card.</li>
           <li><strong>Add new building type…</strong> and the −/+ steppers record the buildings you own.</li>
         </ol>
-        <p>Everything else, from coverage to trade and suggestions, updates as you type.</p>
+        <p>Everything else, from coverage to trade and suggestions, updates as you type. It is all saved in this browser only, never on a server (see <a href="#saving-and-games">Saving &amp; sharing</a>).</p>
         <Shot name="islands">Two island cards: header with trade, residences, owned buildings, and local coverage.</Shot>
       </> },
       { id: 'configure', title: 'Describing an island', body: <>
@@ -132,7 +132,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       { id: 'build-next', title: 'Where should I build the next one?', body: <>
         <Options items={[
           ['Build next', <>on each island card: up to four +1 buttons, largest <Term kind="short">short</Term> first.</>],
-          ['Bottleneck cards', 'a +1 button for every island that can host the producer, with what it adds and how many are already there.'],
+          ['Bottleneck cards', 'a +1 button per island that already makes the good, with what it adds and how many are there; other islands wait behind “Other islands”. Before anyone makes it, every island that can host it is offered.'],
           ['Chain details', '+1 buttons for each input of a building on this island.'],
           ['Growth gap cards', 'the same for a planned milestone.'],
         ]} />
@@ -174,9 +174,10 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         <p>Targets never change the Islands, Coverage or Production views, which always use your actual population; they feed the Growth milestones and the “target ±N” on Production.</p>
       </> },
       { id: 'milestones', title: 'What will the next step need?', body: <>
-        <p>Growth breaks the way to your target into milestones: completing the current tier, expanding, ascending, and the population where a new need unlocks. Each step lists its gaps with Required, Made now and <Term kind="short">Short</Term>, and +1 buttons for every island that can host the producer.</p>
+        <p>Growth breaks the way to your target into milestones: completing the current tier, expanding, ascending, and the population where a new need unlocks. Each step lists its gaps with Required, Made now and <Term kind="short">Short</Term>, and +1 buttons.</p>
+        <p>The +1 buttons go where the production already stands: once an island makes the good, only those islands are offered, highlighted with how many they have (“2 here”). Other islands wait behind “Other islands (N)”, for when you want to start a second site.</p>
         <p>The milestone tabs in Coverage &amp; bottlenecks show the next unfinished step of each faction next to Current.</p>
-        <Shot name="growth">Growth milestones: gaps of the current step with +1 buttons per island.</Shot>
+        <Shot name="growth">Growth milestones: each gap offers the islands already making that good, highlighted with their count.</Shot>
       </> },
       { id: 'ascension-gates', title: 'Preparing an ascension', body: <>
         <p>Ascending needs a minimum population in the tier below: Eco and Tycoon 144 Workers, 750 Employees and 1200 Engineers; Tech 150 Lab Assistants and 1200 Researchers. A step whose gate is not met reads “Reach N … to unlock …”, and planning stops there.</p>
@@ -201,7 +202,8 @@ export const GUIDE_TABS: readonly GuideTab[] = [
           ['Games', 'New game, Save as… a named copy, Load, and Export / Import as text for backups or other browsers.'],
           ['View preferences', 'such as coverage filters stay in this browser and are not part of games or exports.'],
         ]} />
-        <Callout kind="note">If saving fails, a warning asks you to export before leaving the page.</Callout>
+        <Callout kind="note">Even when the calculator is hosted on a server, your games stay in this browser's storage on this device: another browser, another device, or clearing site data will not have them. Export a game to keep a copy.</Callout>
+        <Callout kind="tip">If saving fails, a warning asks you to export before leaving the page.</Callout>
       </> },
     ],
   },

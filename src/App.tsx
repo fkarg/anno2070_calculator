@@ -32,7 +32,7 @@ function AutosaveToast() {
   }, []);
 
   return <span className="autosave-toast">
-    Autosaved to this browser
+    Autosaved in this browser only
     <small aria-hidden="true">{seconds === 0 ? 'just now' : `${seconds} sec ago`}</small>
   </span>;
 }
@@ -286,6 +286,7 @@ export function App() {
             <li>Record residences and owned buildings on Islands; the overview and what is needed update immediately.</li>
             <li>Use Production to inspect current supply chains, productivity, what is made, bottlenecks, and transfers.</li>
             <li>Use Growth to set residence or population targets, then apply its cumulative full-supply building steps to eligible islands.</li>
+            <li>Everything is saved only in this browser on this device, never on a server. Use Games → Export game for backups or to switch browsers.</li>
           </ul>
         </details>
         <section>

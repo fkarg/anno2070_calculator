@@ -82,6 +82,10 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
     <details className="game-manager">
       <summary><span>Games</span> <small>{active.name ?? 'Unnamed game'}</small></summary>
       <div className="game-manager__panel">
+        <p className="game-manager__storage">
+          Games are saved only in this browser on this device, never on a server.
+          Export a game to back it up or to open it in another browser.
+        </p>
         <LastSaved game={active} label="Active game last saved" now={now} />
         <div className="game-manager__actions">
           <button type="button" onClick={() => {
