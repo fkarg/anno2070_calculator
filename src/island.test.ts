@@ -19,10 +19,10 @@ describe('island model', () => {
     const land = createIsland('Land');
     expect(canBuildOn(land, 'fishery')).toBe(true);        // coastal on land islands
     expect(canBuildOn(land, 'chipFactory')).toBe(true);
-    expect(canBuildOn(land, 'electronicsRecycler')).toBe(false);
+    expect(canBuildOn(land, 'functionalFoodFactory')).toBe(false);
 
     const underwater = { ...createIsland('Deep'), underwater: true };
-    expect(canBuildOn(underwater, 'electronicsRecycler')).toBe(true);
+    expect(canBuildOn(underwater, 'functionalFoodFactory')).toBe(true);
     expect(canBuildOn(underwater, 'fishery')).toBe(false);
     expect(canBuildOn(underwater, 'chipFactory')).toBe(false);
   });

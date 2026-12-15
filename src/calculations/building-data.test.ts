@@ -172,7 +172,8 @@ describe('ISLAND_REQUIREMENTS', () => {
     expect(BUILDING_REQUIREMENTS.oilRig).toBe('oilUnderwater');
     expect(BUILDING_REQUIREMENTS.platinumMetalConverter).toBe('blackSmoker');
     expect(BUILDING_REQUIREMENTS.fishery).toBeUndefined();
-    expect(BUILDING_REQUIREMENTS.electronicsRecycler).toBeUndefined();
+    // Wiki infobox "Size · 1 Underwater Rubble Heap"; Deep Ocean reference guide.
+    expect(BUILDING_REQUIREMENTS.electronicsRecycler).toBe('rubbleHeap');
     expect(BUILDING_REQUIREMENTS.lithiumProductionFacility).toBeUndefined();
   });
 });

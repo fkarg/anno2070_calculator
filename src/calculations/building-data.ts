@@ -425,6 +425,7 @@ export const BUILDING_REQUIREMENTS: Partial<Record<BuildingId, string>> = {
   limestoneQuarry: 'limestoneDeposit',
   uraniumMine: 'uraniumDeposit',
   underwaterRecyclingStation: 'rubbleHeap',
+  electronicsRecycler: 'rubbleHeap',
   hydroelectricPowerPlant: 'damSlot',
   geothermicPowerPlant: 'geothermalVent',
   riverSewageTreatmentPlant: 'riverSlot',

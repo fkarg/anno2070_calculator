@@ -420,16 +420,30 @@ describe('islands section', () => {
     expect(addableBuildings(0)).not.toContain('copperMine');
   });
 
+  test('an underwater rubble heap offers the electronics recycler once researchers unlock it', async () => {
+    renderApp();
+    addIsland();
+    addIsland();
+    openConfiguration('Island 1');
+    fireEvent.click(buttonWithLabel('Tech Researchers', byTestId('island-0')));
+    await setIslandHouses(0, 'tech', '46');
+    openConfiguration('Island 2');
+    fireEvent.click(flagCheckbox(1, 'underwater'));
+    expect(addableBuildings(1)).not.toContain('electronicsRecycler');
+    fireEvent.click(buttonWithLabel('Island 2 Rubble heap: not present'));
+    expect(addableBuildings(1)).toContain('electronicsRecycler');
+  });
+
   test('underwater islands only offer underwater buildings', () => {
     renderApp();
     addIsland();
     fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
-    expect(addableBuildings(0)).not.toContain('electronicsRecycler');
+    expect(addableBuildings(0)).not.toContain('functionalFoodFactory');
 
     openConfiguration('Island 1');
     fireEvent.click(flagCheckbox(0, 'underwater'));
     expect(byTestId('island-0')).toHaveTextContent('underwater');
-    expect(addableBuildings(0)).toContain('electronicsRecycler');
+    expect(addableBuildings(0)).toContain('functionalFoodFactory');
     expect(addableBuildings(0)).not.toContain('fishery');
     expect(addableBuildings(0)).toContain('energyTransmitter');
     // Plateaus hold no residences, so no city center or academy either.
@@ -704,6 +718,7 @@ describe('islands section', () => {
     fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
     openConfiguration('Island 1');
     fireEvent.click(flagCheckbox(0, 'underwater'));
+    fireEvent.click(buttonWithLabel('Island 1 Rubble heap: not present'));
     addBuilding(0, 'electronicsRecycler');
     // Deep sea warehouse base -60/+8 plus the recycler.
     expect(byTestId('island-0-operating-load'))
