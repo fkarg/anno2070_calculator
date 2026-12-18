@@ -3,7 +3,7 @@ import type { BuildingId } from './building-data';
 import type { IgnoredDemandSource } from './demand-policy';
 import type { Faction } from './population';
 import { CONSUMPTION, GOODS, producedGood, type GoodId } from './goods';
-import { BALANCE_EPSILON, inputDraws, proportionalGoodLoads, type GoodLoads } from './island-balance';
+import { aggregateGoodLoads, BALANCE_EPSILON, inputDraws, proportionalGoodLoads, type GoodLoads } from './island-balance';
 
 // How much population the actual buildings can feed, assuming the current
 // tier distribution scales proportionally. Chain shortages throttle
@@ -14,8 +14,9 @@ import { BALANCE_EPSILON, inputDraws, proportionalGoodLoads, type GoodLoads } fr
 export type GoodConstraint = Readonly<{
   goodId: GoodId;
   effectiveCapacity: number;
-  // Unthrottled owned capacity: 0 means no producer built anywhere, which
-  // separates "chain not started" from "built but outgrown or starved".
+  // Unthrottled owned capacity plus what is bought: 0 means no producer built
+  // anywhere, which separates "chain not started" from "built but outgrown
+  // or starved".
   nominalCapacity: number;
   intermediateDemand: number;
   finalDemand: number;
@@ -81,6 +82,9 @@ export function effectiveCapacities(
   const nominal = capacityByBuilding(islands);
   const loads = proportionalGoodLoads(islands, ignoredDemands);
   const draws = inputDraws(islands, ignoredDemands);
+  // Full-rate loads: traders deliver whatever the buying island's buildings
+  // could draw, so buying never leaves an overbuilt consumer looking starved.
+  const boughtLoads = aggregateGoodLoads(islands, ignoredDemands);
   const memo = new Map<GoodId, number | null>();
 
   const effective = (goodId: GoodId): number | null => {
@@ -108,13 +112,15 @@ export function effectiveCapacities(
       }
       total = runFactor === null ? null : total + capacity * runFactor;
     }
+    // Bought goods arrive ready-made, as much as consumers could draw.
+    const bought = boughtLoads[goodId]?.bought ?? 0;
+    total = total === null || bought === null ? null : total + bought;
     memo.set(goodId, total);
     return total;
   };
 
   const result: Partial<Record<GoodId, number | null>> = {};
   for (const goodId of GOODS.keys()) {
-    if (nominal.size === 0) break;
     const value = effective(goodId);
     if (value !== 0 || goodId in loads) result[goodId] = value;
   }
@@ -188,6 +194,9 @@ export function calculateSupportedPopulation(
     if (capacity === null) continue;
     const goodId = producedGood(buildingId)!;
     nominal.set(goodId, (nominal.get(goodId) ?? 0) + capacity);
+  }
+  for (const [goodId, load] of Object.entries(aggregateGoodLoads(islands, ignoredDemands)) as [GoodId, NonNullable<typeof loads[GoodId]>][]) {
+    if (load.bought) nominal.set(goodId, (nominal.get(goodId) ?? 0) + load.bought);
   }
 
   const constraints: GoodConstraint[] = [];

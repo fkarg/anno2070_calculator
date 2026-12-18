@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { BUILDINGS, type BuildingId } from '../calculations/building-data';
 import { GOODS, type GoodId } from '../calculations/goods';
 import { formatRequirement } from '../calculations/production';
-import { canBuildOn, islandProductivity, ownedCount, type IslandState } from '../island';
+import { canBuildOn, islandProductivity, ownedCount, seedsOpenSlot, SEEDS_OPEN_SLOT, type IslandState } from '../island';
 import { OperatingImpactValues } from './OperatingImpactValues';
 
 type Props = {
@@ -56,6 +56,7 @@ export function ProducerActions({ goodId, islands, variant, onApplyBuilding }: P
       <small>
         +{formatRequirement(contribution)} made
         {owned > 0 && <> · <strong>{owned} here</strong></>}
+        {seedsOpenSlot(island, buildingId) && ` · ${SEEDS_OPEN_SLOT}`}
       </small>
       {variant === 'detailed' && <OperatingImpactValues
         impact={building.operatingImpact}

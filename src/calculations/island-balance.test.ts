@@ -62,8 +62,8 @@ describe('calculateIslandBalance', () => {
     const balances = balance(withOwned({
       nuclearPowerPlant: 1, fuelElementFactory: 1, uraniumMine: 1, carbonFactory: 2,
     }));
-    expect(balances.fuelElementFactory).toEqual({ capacity: 1, demand: 1, balance: 0 });
-    expect(balances.uraniumMine).toEqual({ capacity: 1, demand: 1, balance: 0 });
+    expect(balances.fuelElementFactory).toEqual({ capacity: 1, bought: 0, demand: 1, balance: 0 });
+    expect(balances.uraniumMine).toEqual({ capacity: 1, bought: 0, demand: 1, balance: 0 });
     // 2 carbon factories: 2 oil refinery units and 1 coal mine unit demanded.
     expect(balances.oilRefinery?.demand).toBeCloseTo(2, 9);
     expect(balances.coalMine?.demand).toBeCloseTo(1, 9);
@@ -152,6 +152,21 @@ describe('calculateIslandBalance', () => {
     expect(balances.fishery?.capacity).toBeNull();
     expect(balances.chipFactory?.capacity).toBeCloseTo(2, 9);
   });
+
+  test('a bought good is topped up to exactly what the island needs', () => {
+    // 100 worker houses eat 800 / 375 tea; one plantation makes 1.
+    const island = withOwned({ teaPlantation: 1 });
+    island.factions.eco.houses = editable(100);
+    island.factions.eco.maxTier = 1;
+    const tea = balance({ ...island, bought: ['teaPlantation'] }).teaPlantation!;
+    expect(tea.capacity).toBeCloseTo(1, 9);
+    expect(tea.bought).toBeCloseTo(800 / 375 - 1, 9);
+    expect(tea.balance).toBeCloseTo(0, 9);
+    // Buying adds nothing where the island already makes enough.
+    const ample = balance({ ...island, owned: { teaPlantation: editable(3) }, bought: ['teaPlantation'] }).teaPlantation!;
+    expect(ample.bought).toBe(0);
+    expect(ample.balance).toBeCloseTo(3 - 800 / 375, 9);
+  });
 });
 
 describe('aggregateBalances and transferNeeds', () => {
@@ -187,6 +202,13 @@ describe('aggregateBalances and transferNeeds', () => {
     expect(fish.deficits.map((entry) => entry.islandId)).toEqual([consumer.id]);
     // A good only one island touches, with no counterpart, is not a transfer need.
     expect(needs.some((need) => need.goodId === 'chipFactory')).toBe(false);
+  });
+
+  test('an island that buys a good neither imports it nor exports what it buys', () => {
+    const producer = withOwned({ fishery: 2 });
+    const buyer = { ...createIsland('B'), bought: ['fishery' as const] };
+    buyer.factions.eco.houses = editable(500);
+    expect(transferNeeds([producer, buyer], []).some((need) => need.goodId === 'fishery')).toBe(false);
   });
 
   test('imbalances below display precision are not transfer needs', () => {

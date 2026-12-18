@@ -273,7 +273,23 @@ function sanitizeIsland(value: unknown, loss: Loss): IslandState | null {
     ecoBonus: value.ecoBonus === undefined
       ? { raw: '0', value: 0 }
       : sanitizeEntry(value.ecoBonus, parseSignedNumber, loss) ?? { raw: '0', value: 0 },
+    bought: sanitizeBought(value.bought, loss),
   };
+}
+
+// Missing in older saves: nothing bought, not a loss.
+function sanitizeBought(value: unknown, loss: Loss): GoodId[] {
+  if (!Array.isArray(value)) {
+    loss.markUnless(value === undefined);
+    return [];
+  }
+  const bought: GoodId[] = [];
+  for (const id of value) {
+    if (loss.markUnless(typeof id === 'string' && GOODS.has(id as GoodId)) && !bought.includes(id as GoodId)) {
+      bought.push(id as GoodId);
+    }
+  }
+  return bought;
 }
 
 // Missing in older saves: no modifiers, not a loss.

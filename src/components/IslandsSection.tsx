@@ -33,6 +33,8 @@ import { formatRequirement } from '../calculations/production';
 import { PRODUCTION_NODES } from '../calculations/production-data';
 import {
   canBuildOn,
+  seedsOpenSlot,
+  SEEDS_OPEN_SLOT,
   createIsland,
   islandPopulation,
   ownedCount,
@@ -437,8 +439,8 @@ function FactionSummaryRow({ island, faction, idPrefix, ascension, onChange }: {
   );
 }
 
-function AddBuildingPicker({ islandName, id, buildings, empire, onAdd }: {
-  islandName: string;
+function AddBuildingPicker({ island, id, buildings, empire, onAdd }: {
+  island: IslandState;
   id: string;
   buildings: readonly BuildingId[];
   empire: IslandBalances;
@@ -515,7 +517,7 @@ function AddBuildingPicker({ islandName, id, buildings, empire, onAdd }: {
         type="button"
         ref={trigger}
         className="building-picker__trigger"
-        aria-label={`Add new building type to ${islandName}`}
+        aria-label={`Add new building type to ${island.name}`}
         aria-expanded={open}
         aria-controls={id}
         aria-disabled={buildings.length === 0}
@@ -556,8 +558,9 @@ function AddBuildingPicker({ islandName, id, buildings, empire, onAdd }: {
                 const building = BUILDINGS[buildingId];
                 const goodId = producedGood(buildingId);
                 const balance = goodId === null ? undefined : empire[goodId]?.balance;
-                const suffix = balance === undefined ? '' : balance === null ? ' · empire —'
-                  : ` · overall ${balance > 0 ? '+' : ''}${formatRequirement(balance)}`;
+                const suffix = (balance === undefined ? '' : balance === null ? ' · empire —'
+                  : ` · overall ${balance > 0 ? '+' : ''}${formatRequirement(balance)}`)
+                  + (seedsOpenSlot(island, buildingId) ? ` · ${SEEDS_OPEN_SLOT}` : '');
                 return (
                   <button
                     key={buildingId}
@@ -630,7 +633,7 @@ function BuildingLedger({
       <div className="island-card__ledger-heading">
         <h4>Owned buildings</h4>
         <AddBuildingPicker
-          islandName={island.name}
+          island={island}
           id={`${idPrefix}add-building`}
           buildings={addable}
           empire={empire}
@@ -661,7 +664,7 @@ function BuildingLedger({
             >
               <img src={`/assets/${BUILDINGS[buildingId].image}`} alt="" width="20" height="20" />
               <span>+1 {BUILDINGS[buildingId].label}</span>
-              <small>{reason}</small>
+              <small>{reason}{seedsOpenSlot(island, buildingId) && ` · ${SEEDS_OPEN_SLOT}`}</small>
             </button>
           ))}
         </div>
@@ -1088,7 +1091,15 @@ export function IslandsSection({ islands, ignoredDemands, globalModifiers, onIsl
                     balances={balances}
                     idPrefix={idPrefix}
                     islandId={island.id}
+                    islandName={island.name}
                     transfers={transfers}
+                    bought={island.bought}
+                    onToggleBought={(goodId) => onChange((current) => ({
+                      ...current,
+                      bought: current.bought.includes(goodId)
+                        ? current.bought.filter((id) => id !== goodId)
+                        : [...current.bought, goodId],
+                    }))}
                   />
                 </section>
               </div>}

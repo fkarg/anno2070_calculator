@@ -38,4 +38,13 @@ describe('ProducerActions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Other islands (1)' }));
     expect(screen.getByRole('button', { name: 'Build one Fishery on Sunset' })).toBeInTheDocument();
   });
+
+  test('says when a building would only fit by seeding the open slot', () => {
+    const omicron = { ...createIsland('Omicron'), fertilities: ['truffle'] };
+    const quant = { ...createIsland('Quant'), fertilities: ['openSlot'] };
+    render(<ProducerActions goodId="truffleFarm" islands={[omicron, quant]} variant="compact" onApplyBuilding={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'Build one Truffle farm on Quant' })).toHaveTextContent('seeds the open slot');
+    expect(screen.getByRole('button', { name: 'Build one Truffle farm on Omicron' })).not.toHaveTextContent('seeds the open slot');
+  });
 });

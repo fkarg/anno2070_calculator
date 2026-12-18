@@ -25,6 +25,7 @@ function cell(value: number | null | undefined): string {
 const GROUPS = {
   short: 'Short',
   imported: 'Imported',
+  bought: 'Bought',
   surplus: 'Spare',
   covered: 'Covered',
   stockpile: 'Stockpile',
@@ -64,6 +65,7 @@ type Row = Readonly<{
   balance: GoodBalance;
   group: Group;
   imported: number;   // what this island receives from other islands' surplus
+  bought: number;     // what traders fill in
   missing: number;    // still uncovered after imports
   ratio: number | null;
   exported: boolean;
@@ -72,13 +74,15 @@ type Row = Readonly<{
 function rowFor(goodId: GoodId, balance: GoodBalance, transfer: TransferNeed | undefined, islandId: string): Row {
   const shipment = transfer && transfer.surpluses.length > 0 ? islandShipment(transfer, islandId) : null;
   const imported = shipment?.direction === 'import' ? shipment.shipped : 0;
-  const base = { goodId, balance, imported, exported: shipment?.direction === 'export', missing: 0, ratio: null };
+  const bought = balance.bought ?? 0;
+  const base = { goodId, balance, imported, bought, exported: shipment?.direction === 'export', missing: 0, ratio: null };
   if (STOCKPILE_GOODS.has(goodId)) return { ...base, group: 'stockpile' };
   if (balance.capacity === null || balance.demand === null || balance.balance === null) return { ...base, group: 'short' };
-  const ratio = balance.demand > 0 ? (balance.capacity + imported) / balance.demand : null;
+  const ratio = balance.demand > 0 ? (balance.capacity + bought + imported) / balance.demand : null;
   const missing = Math.max(0, -balance.balance - imported);
   if (missing > DISPLAY_EPSILON) return { ...base, ratio, missing, group: 'short' };
   if (imported > 0) return { ...base, ratio, group: 'imported' };
+  if (bought > DISPLAY_EPSILON) return { ...base, ratio, group: 'bought' };
   return { ...base, ratio, group: balance.balance > BALANCE_EPSILON ? 'surplus' : 'covered' };
 }
 
@@ -86,20 +90,24 @@ function rowFor(goodId: GoodId, balance: GoodBalance, transfer: TransferNeed | u
 // so a covered row a hair under 1 does not read 99%.
 const percent = (ratio: number, short: boolean) => (short ? Math.floor : Math.round)(Math.min(1, ratio) * 100);
 
-function CoverageBar({ ratio, imported, short }: { ratio: number; imported: boolean; short: boolean }) {
+function CoverageBar({ ratio, imported, bought, short }: { ratio: number; imported: boolean; bought: boolean; short: boolean }) {
   return <span className="coverage-bar" aria-hidden="true">
     <span
-      className={`coverage-bar__fill${imported ? ' coverage-bar__fill--import' : short ? ' coverage-bar__fill--short' : ''}`}
+      className={`coverage-bar__fill${imported ? ' coverage-bar__fill--import' : bought ? ' coverage-bar__fill--bought' : short ? ' coverage-bar__fill--short' : ''}`}
       style={{ width: `${percent(ratio, short)}%` }}
     />
   </span>;
 }
 
-export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandId, transfers }: {
+export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandId, islandName, transfers, bought, onToggleBought }: {
   balances: IslandBalances;
   idPrefix: string;
   islandId: string;
+  islandName: string;
   transfers: ReadonlyMap<GoodId, TransferNeed>;
+  // Goods this island buys from traders.
+  bought: readonly GoodId[];
+  onToggleBought: (goodId: GoodId) => void;
 }) {
   const storage = useContext(PreferenceStorage);
   const [hidden, setHidden] = useState<ReadonlySet<Group>>(() => loadHidden(storage, islandId));
@@ -146,6 +154,17 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
           {members.map((row) => {
             const { goodId, balance, imported, missing, ratio } = row;
             const valid = balance.balance !== null;
+            const isBought = bought.includes(goodId);
+            // Offered where buying would help, and wherever it is on, to undo it.
+            // It sits on the explanation line, so it never widens the good column.
+            const buy = (isBought || (group === 'short' && valid)) && <> · <button
+              type="button"
+              className="island-card__buy"
+              aria-pressed={isBought}
+              aria-label={`Buy ${goodLabel(goodId)} from traders on ${islandName}`}
+              title={isBought ? 'Bought from traders: whatever this island is short counts as covered. Click to stop.' : 'Buy from traders: whatever this island is short counts as covered.'}
+              onClick={() => onToggleBought(goodId)}
+            >{isBought ? 'Bought' : 'Buy'}</button></>;
             return (
               <tr key={goodId} data-testid={`${idPrefix}balance-${goodId}`}>
                 <th scope="row">
@@ -153,15 +172,20 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
                     <img src={`/assets/${BUILDINGS[goodId].image}`} alt="" width="20" height="20" />
                     <span>
                       <strong>{goodLabel(goodId)}</strong>
-                      {group === 'short' && valid ? <small>
+                      {group === 'bought' ? <small>
+                        {(balance.capacity ?? 0) > BALANCE_EPSILON && <><span className="island-card__coverage-capacity">{cell(balance.capacity)}</span> made · </>}
+                        <span className="balance--bought">{formatRequirement(row.bought)} bought</span>
+                        {' · '}<span className="island-card__coverage-demand">{cell(balance.demand)}</span> needed{buy}
+                      </small> : group === 'short' && valid ? <small>
                         {/* What is missing leads in its own column; this line explains it. */}
                         {(balance.capacity ?? 0) > BALANCE_EPSILON && <><span className="island-card__coverage-capacity">{cell(balance.capacity)}</span> made · </>}
                         {imported > 0 && <>{formatRequirement(imported)} imported · </>}
-                        <span className="island-card__coverage-demand">{cell(balance.demand)}</span> needed
+                        <span className="island-card__coverage-demand">{cell(balance.demand)}</span> needed{buy}
                       </small> : <small>
                         <span className="island-card__coverage-capacity">{cell(balance.capacity)}</span> made here
                         {group !== 'stockpile'
                           && <> · <span className="island-card__coverage-demand">{cell(balance.demand)}</span> needed</>}
+                        {buy}
                       </small>}
                     </span>
                   </span>
@@ -173,12 +197,13 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
                 {(group !== 'short' || !valid) && <td className={`island-card__coverage-balance ${
                   group === 'stockpile' || !valid ? ''
                     : group === 'imported' ? 'balance--import'
-                      : 'balance--surplus'}`}>
+                      : group === 'bought' ? 'balance--bought'
+                        : 'balance--surplus'}`}>
                   {group === 'stockpile' ? '—' : cell(balance.balance)}
                 </td>}
                 <td className={`island-card__coverage-cell island-card__coverage-result${imported > 0 ? ' island-card__coverage-cell--import' : ''}`}>
-                  {ratio !== null && <CoverageBar ratio={ratio} imported={imported > 0} short={group === 'short'} />}
-                  <span className={group === 'short' ? 'balance--shortfall' : imported > 0 ? 'balance--import' : 'balance--surplus'}>
+                  {ratio !== null && <CoverageBar ratio={ratio} imported={imported > 0} bought={group === 'bought'} short={group === 'short'} />}
+                  <span className={group === 'short' ? 'balance--shortfall' : imported > 0 ? 'balance--import' : group === 'bought' ? 'balance--bought' : 'balance--surplus'}>
                     {group === 'stockpile' ? 'stockpile'
                       : !valid ? '—'
                         : ratio === null ? (row.exported ? 'exported' : 'spare')

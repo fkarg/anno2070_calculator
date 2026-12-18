@@ -15,6 +15,7 @@ export const GLOSSARY: readonly Readonly<{ word: string; kind?: TermKind; meanin
   { word: 'spare', kind: 'spare', meaning: 'What is left over after everything is supplied.', aliases: 'available, surplus' },
   { word: 'import', kind: 'import', meaning: 'What an island receives from islands with spare.', aliases: '—' },
   { word: 'export', kind: 'export', meaning: 'Spare an island ships to islands that are short.', aliases: '—' },
+  { word: 'bought', kind: 'bought', meaning: 'What traders deliver to an island you set to Buy a good: whatever it is still short of that good. Never spare, never exported.', aliases: 'purchased, trade imports' },
   { word: 'stockpile', kind: 'stockpile', meaning: 'Goods with no ongoing need that you build up for construction: building modules, tools, wood, glass, concrete, steel, carbon. Never short, never traded.', aliases: '—' },
   { word: 'covered', kind: 'covered', meaning: 'The share of the need that is met, in percent. On island cards, imports count toward it.', aliases: 'via imports' },
   { word: 'overall', meaning: 'All your settled islands together, as opposed to one island.', aliases: 'empire, empire-wide' },
@@ -43,7 +44,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         <Options items={[
           ['Settled', 'off makes the island a placeholder for planning: it counts toward nothing.'],
           ['Underwater island', 'limits buildings, fertilities and deposits to underwater ones.'],
-          ['Fertilities', 'start off: click the ones the island has. The open fertility slot means a seed item can add any land fertility.'],
+          ['Fertilities', 'start off: click the ones the island has. The open fertility slot means a seed item can add any land fertility; buildings that would use it read “seeds the open slot”.'],
           ['Deposits & build sites', 'start on: turn off what the island lacks.'],
           ['Per faction', <>houses, highest tier, per-tier overrides, and <strong>Recycling coverage</strong> (recyclable needs −15% above the first tier).</>],
         ]} />
@@ -84,6 +85,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         <Options items={[
           [<Term kind="short">Short</Term>, <>still uncovered after imports; the right column says how much, the line under the name reads “made · imported · <Term kind="needed">needed</Term>”.</>],
           [<Term kind="import">Imported</Term>, 'covered thanks to other islands.'],
+          [<Term kind="bought">Bought</Term>, <>covered by traders. Press <strong>Buy</strong> on a short row to cover it this way; press <strong>Bought</strong> to stop.</>],
           [<Term kind="spare">Spare</Term>, 'more is made here than is needed; often exported.'],
           [<Term kind="covered">Covered</Term>, 'made and needed match.'],
           [<Term kind="stockpile">Stockpile</Term>, 'building materials: only the amount made counts.'],

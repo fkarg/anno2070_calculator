@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 // Building blocks for guide pages.
 
-export type TermKind = 'short' | 'spare' | 'import' | 'export' | 'covered' | 'stockpile' | 'needed' | 'made';
+export type TermKind = 'short' | 'spare' | 'import' | 'export' | 'bought' | 'covered' | 'stockpile' | 'needed' | 'made';
 
 // A vocabulary word in the calculator's own colour.
 export function Term({ kind, children }: { kind: TermKind; children?: ReactNode }) {

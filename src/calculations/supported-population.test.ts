@@ -75,6 +75,16 @@ describe('starved chains follow what is actually taken', () => {
     expect(throttleCause([island], 'pastaProduction', [])?.goodId).toBe('grainFarm');
   });
 
+  test('bought flour keeps overbuilt pasta kitchens fed in full', () => {
+    // Engineers take little pasta, so traders only fill part of the kitchens'
+    // full draw; the kitchens must still not read as starved of flour.
+    const owned = { pastaProduction: 4, farmhouse: 8 };
+    expect(throttleCause([pastaIsland(owned)], 'pastaProduction', [])?.goodId).toBe('flourMill');
+    const buyer = { ...pastaIsland(owned), bought: ['flourMill' as const] };
+    expect(throttleCause([buyer], 'pastaProduction', [])).toBeNull();
+    expect(effectiveCapacities([buyer], []).pastaProduction).toBeCloseTo(4, 9);
+  });
+
   test('a missing mill is named when the farms suffice', () => {
     const island = pastaIsland({ pastaProduction: 4, flourMill: 1, grainFarm: 6, farmhouse: 4 });
     expect(throttleCause([island], 'pastaProduction', [])?.goodId).toBe('flourMill');

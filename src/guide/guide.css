@@ -44,6 +44,7 @@ main.guide { width: auto; min-width: 0; max-width: 78rem; margin: 0 auto; paddin
 .guide-term--short { color: var(--deficit); background: rgb(255 157 122 / 12%); }
 .guide-term--spare, .guide-term--export, .guide-term--covered { color: #7fe08f; background: rgb(127 224 143 / 10%); }
 .guide-term--import { color: #7fb8ff; background: rgb(127 184 255 / 12%); }
+.guide-term--bought { color: var(--value-gold); background: rgb(240 211 141 / 12%); }
 .guide-term--stockpile { color: var(--text-muted); background: rgb(168 182 191 / 12%); }
 .guide-term--needed, .guide-term--made { color: var(--text-strong); background: rgb(255 255 255 / 7%); }
 

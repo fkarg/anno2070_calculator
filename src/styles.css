@@ -889,6 +889,8 @@ main > footer a { color: #8fc9f6; }
 .island-card__coverage-good > span { display: grid; }
 .island-card__coverage-good strong { font-weight: 550; }
 .island-card__coverage-good small { color: var(--text-muted); font-size: .62rem; font-weight: 400; }
+.island-card__buy { padding: 0 .35rem; font-size: inherit; line-height: 1.3; color: var(--text-muted); }
+.island-card__buy[aria-pressed="true"] { color: var(--value-gold); border-color: var(--value-gold); }
 
 /* Island cards: edit mode */
 
@@ -1306,6 +1308,7 @@ main > footer a { color: #8fc9f6; }
 .coverage-bar__fill { display: block; height: 100%; background: var(--success); }
 .coverage-bar__fill--short { background: var(--deficit); }
 .coverage-bar__fill--import { background: var(--info); }
+.coverage-bar__fill--bought { background: var(--value-gold); }
 .island-card__coverage-cell--import { white-space: normal; }
 .island-card__coverage-cell--import .coverage-bar { display: block; margin: 0 0 .2rem auto; }
 
@@ -1558,6 +1561,7 @@ main > footer a { color: #8fc9f6; }
 .building-picker .building-picker__option:hover,
 .building-picker .building-picker__option:focus-visible { background: var(--surface-raised); }
 .balance--import { color: var(--info); }
+.balance--bought { color: var(--value-gold); }
 
 /* Header row and two-column impact cell */
 

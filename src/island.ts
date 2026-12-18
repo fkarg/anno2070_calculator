@@ -5,6 +5,7 @@ import {
   OPEN_FERTILITY_SLOT,
   type BuildingId,
 } from './calculations/building-data';
+import type { GoodId } from './calculations/goods';
 import { createModifiers, type BuildingModifiers } from './calculations/modifiers';
 import type { Faction } from './calculations/population';
 import { PRODUCTION_NODES } from './calculations/production-data';
@@ -35,6 +36,9 @@ export type IslandState = {
   // Item/boon effects on this island's buildings, plus a flat ecobalance bonus.
   modifiers: BuildingModifiers;
   ecoBonus: EditableNumber;
+  // Goods bought from traders here: whatever the island is short of them
+  // counts as covered.
+  bought: GoodId[];
 };
 
 // New islands start at the first tier (Workers, Lab Assistants) and ascend from there.
@@ -57,6 +61,7 @@ export function createIsland(name: string): IslandState {
     productivity: {},
     modifiers: createModifiers(),
     ecoBonus: { raw: '0', value: 0 },
+    bought: [],
   };
 }
 
@@ -72,6 +77,16 @@ export function canBuildOn(island: IslandState, buildingId: BuildingId): boolean
   // An open slot can be seeded with any land fertility.
   return requirementById.get(requirementId)!.seedable
     && island.fertilities.includes(OPEN_FERTILITY_SLOT);
+}
+
+// Shown wherever a building is offered that seedsOpenSlot.
+export const SEEDS_OPEN_SLOT = 'seeds the open slot';
+
+// The building fits only because the open fertility slot would be seeded for it.
+export function seedsOpenSlot(island: IslandState, buildingId: BuildingId): boolean {
+  const requirementId = BUILDING_REQUIREMENTS[buildingId];
+  return requirementId !== undefined && !island.fertilities.includes(requirementId)
+    && canBuildOn(island, buildingId);
 }
 
 export type AppState = { plan: CalculatorState; islands: IslandState[] };

@@ -206,4 +206,20 @@ describe('legacy fertility records', () => {
     const result = loadAppState();
     expect(result.state.islands[0].fertilities).toEqual(['coalDeposit', 'tea']);
   });
+
+  test('islands from saves before buying load with nothing bought, without data loss', () => {
+    const stored = validV2();
+    delete (stored.islands[0] as { bought?: unknown }).bought;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+    const result = loadAppState();
+    expect(result.state.islands[0].bought).toEqual([]);
+    expect(result.storable).toBe(true);
+  });
+
+  test('bought goods round-trip and unknown ids are dropped', () => {
+    const stored = validV2();
+    (stored.islands[0] as { bought: unknown }).bought = ['truffleFarm', 'retiredGood', 'truffleFarm'];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+    expect(loadAppState().state.islands[0].bought).toEqual(['truffleFarm']);
+  });
 });

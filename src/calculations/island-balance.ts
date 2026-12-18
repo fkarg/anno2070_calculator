@@ -14,7 +14,8 @@ export const BALANCE_EPSILON = 1e-9;
 // and must not raise transfer rows or shortfall flags.
 export const DISPLAY_EPSILON = 0.005;
 
-export type GoodBalance = { capacity: number | null; demand: number | null; balance: number | null };
+// capacity is what buildings make; bought is what traders fill in on top.
+export type GoodBalance = { capacity: number | null; bought: number | null; demand: number | null; balance: number | null };
 export type IslandBalances = Partial<Record<GoodId, GoodBalance>>;
 export type TransferNeed = Readonly<{
   goodId: GoodId;
@@ -28,10 +29,12 @@ const add = (current: number | null | undefined, amount: number | null): number 
   return (current ?? 0) + amount;
 };
 
-// The three separated components of a good's situation: what owned producers
-// can make, what owned consumer buildings eat, and what the population eats.
+// The separated components of a good's situation: what owned producers can
+// make, what traders fill in on islands that buy it, what owned consumer
+// buildings eat, and what the population eats.
 export type GoodLoad = {
   capacity: number | null;
+  bought: number | null;
   intermediateDemand: number | null;
   finalDemand: number | null;
 };
@@ -110,11 +113,15 @@ export function islandGoodLoads(
   const loads: GoodLoads = {};
   for (const goodId of new Set([...Object.keys(capacity), ...Object.keys(intermediate), ...Object.keys(final)] as GoodId[])) {
     // undefined means untouched (0); null means invalid input and must survive.
-    loads[goodId] = {
-      capacity: capacity[goodId] === undefined ? 0 : capacity[goodId]!,
-      intermediateDemand: intermediate[goodId] === undefined ? 0 : intermediate[goodId]!,
-      finalDemand: final[goodId] === undefined ? 0 : final[goodId]!,
-    };
+    const made = capacity[goodId] === undefined ? 0 : capacity[goodId]!;
+    const intermediateDemand = intermediate[goodId] === undefined ? 0 : intermediate[goodId]!;
+    const finalDemand = final[goodId] === undefined ? 0 : final[goodId]!;
+    // Traders fill exactly what the island lacks: never spare, never exported.
+    const demand = add(intermediateDemand, finalDemand);
+    const bought = !island.bought.includes(goodId) ? 0
+      : made === null || demand === null ? null
+        : Math.max(0, demand - made);
+    loads[goodId] = { capacity: made, bought, intermediateDemand, finalDemand };
   }
   return loads;
 }
@@ -129,9 +136,10 @@ export function aggregateGoodLoads(
   for (const island of islands) {
     if (!island.settled) continue;
     for (const [goodId, load] of Object.entries(islandGoodLoads(island, unlockPopulations, ignoredDemands, utilization)) as [GoodId, GoodLoad][]) {
-      const current = empire[goodId] ?? { capacity: 0, intermediateDemand: 0, finalDemand: 0 };
+      const current = empire[goodId] ?? { capacity: 0, bought: 0, intermediateDemand: 0, finalDemand: 0 };
       empire[goodId] = {
         capacity: add(current.capacity, load.capacity),
+        bought: add(current.bought, load.bought),
         intermediateDemand: add(current.intermediateDemand, load.intermediateDemand),
         finalDemand: add(current.finalDemand, load.finalDemand),
       };
@@ -241,10 +249,12 @@ export function calculateIslandBalance(
   const balances: IslandBalances = {};
   for (const [goodId, load] of Object.entries(islandGoodLoads(island, unlockPopulations, ignoredDemands, utilization)) as [GoodId, GoodLoad][]) {
     const demand = add(load.intermediateDemand, load.finalDemand);
+    const supply = add(load.capacity, load.bought);
     balances[goodId] = {
       capacity: load.capacity,
+      bought: load.bought,
       demand,
-      balance: load.capacity === null || demand === null ? null : load.capacity - demand,
+      balance: supply === null || demand === null ? null : supply - demand,
     };
   }
   return balances;
@@ -260,9 +270,10 @@ export function aggregateBalances(
   for (const island of islands) {
     if (!island.settled) continue;
     for (const [goodId, balance] of Object.entries(calculateIslandBalance(island, unlockPopulations, ignoredDemands, utilization)) as [GoodId, GoodBalance][]) {
-      const current = empire[goodId] ?? { capacity: 0, demand: 0, balance: 0 };
+      const current = empire[goodId] ?? { capacity: 0, bought: 0, demand: 0, balance: 0 };
       empire[goodId] = {
         capacity: add(current.capacity, balance.capacity),
+        bought: add(current.bought, balance.bought),
         demand: add(current.demand, balance.demand),
         balance: add(current.balance, balance.balance),
       };

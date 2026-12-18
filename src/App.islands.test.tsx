@@ -806,6 +806,27 @@ describe('islands section', () => {
     expect(byTestId('island-0-balance-teaPlantation')).toBeInTheDocument();
   });
 
+  test('buying a short good from traders covers it on that island and survives a reload', async () => {
+    const page = renderApp();
+    addIsland();
+    await setIslandHouses(0, 'eco', '10');
+    const buy = () => within(byTestId('island-0')).getByRole('button', { name: 'Buy Tea from traders on Island 1' });
+    expect(byTestId('island-0-coverage-group-short')).toBeInTheDocument();
+    fireEvent.click(buy());
+
+    expect(buy()).toHaveAttribute('aria-pressed', 'true');
+    expect(byTestId('island-0-coverage-group-bought')).toBeInTheDocument();
+    expect(byTestId('island-0-balance-teaPlantation')).toHaveTextContent(/bought/);
+    expect(byTestId('island-0-balance-teaPlantation')).toHaveTextContent('100%');
+
+    page.unmount();
+    renderApp();
+    expect(buy()).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(buy());
+    expect(buy()).toHaveAttribute('aria-pressed', 'false');
+    expect(within(byTestId('island-0')).queryByTestId('island-0-coverage-group-bought')).toBeNull();
+  });
+
   test('coverage filters persist per island in the browser, outside the game save', async () => {
     const page = renderApp();
     addIsland();
@@ -842,7 +863,7 @@ describe('islands section', () => {
     expect(within(byTestId('island-1')).getByRole('columnheader', { name: 'Local balance' })).toBeInTheDocument();
     // Short rows lead with what is still short after imports, then the need.
     const balance = () => row().querySelector('.island-card__coverage-balance')!;
-    expect(row().querySelector('th small')).toHaveTextContent(/^1\.2 imported · 4 needed$/);
+    expect(row().querySelector('th small')).toHaveTextContent(/^1\.2 imported · 4 needed · Buy$/);
     expect(balance()).toHaveTextContent(/^-2\.8short$/);
     expect(cell()).toHaveTextContent(/^30%$/);
     expect(cell().querySelector('.coverage-bar__fill--import')).toHaveStyle({ width: '30%' });
