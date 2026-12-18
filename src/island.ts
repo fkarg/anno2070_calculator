@@ -82,11 +82,12 @@ export function canBuildOn(island: IslandState, buildingId: BuildingId): boolean
 // Shown wherever a building is offered that seedsOpenSlot.
 export const SEEDS_OPEN_SLOT = 'seeds the open slot';
 
-// The building fits only because the open fertility slot would be seeded for it.
+// The building fits only because the open fertility slot would be seeded for
+// it. Once the island runs one, the slot already holds that crop.
 export function seedsOpenSlot(island: IslandState, buildingId: BuildingId): boolean {
   const requirementId = BUILDING_REQUIREMENTS[buildingId];
   return requirementId !== undefined && !island.fertilities.includes(requirementId)
-    && canBuildOn(island, buildingId);
+    && canBuildOn(island, buildingId) && (ownedCount(island, buildingId) ?? 0) === 0;
 }
 
 export type AppState = { plan: CalculatorState; islands: IslandState[] };

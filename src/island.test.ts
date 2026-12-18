@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { OPEN_FERTILITY_SLOT } from './calculations/building-data';
-import { canBuildOn, createIsland, islandPopulation, islandProductivity, ownedCount, stepOwnedBuilding } from './island';
+import { canBuildOn, createIsland, islandPopulation, islandProductivity, ownedCount, seedsOpenSlot, stepOwnedBuilding } from './island';
 
 describe('island model', () => {
   test('creates a settled land island with empty sparse records', () => {
@@ -28,6 +28,15 @@ describe('island model', () => {
     expect(canBuildOn(underwater, 'functionalFoodFactory')).toBe(true);
     expect(canBuildOn(underwater, 'fishery')).toBe(false);
     expect(canBuildOn(underwater, 'chipFactory')).toBe(false);
+  });
+
+  test('only a building the open slot would newly hold seeds it', () => {
+    const open = { ...createIsland('Quant'), fertilities: [OPEN_FERTILITY_SLOT] };
+    expect(seedsOpenSlot(open, 'truffleFarm')).toBe(true);
+    expect(seedsOpenSlot({ ...open, fertilities: [OPEN_FERTILITY_SLOT, 'truffle'] }, 'truffleFarm')).toBe(false);
+    // Already running truffle farms there: the slot holds truffles.
+    expect(seedsOpenSlot({ ...open, owned: { truffleFarm: { raw: '2', value: 2 } } }, 'truffleFarm')).toBe(false);
+    expect(seedsOpenSlot(open, 'fishery')).toBe(false);
   });
 
   test('fertility requirements gate buildings until present or seedable via the open slot', () => {

@@ -3,7 +3,7 @@ import { goodLabel } from '../calculations/good-labels';
 import { CONSUMERS, CONSUMPTION, FUEL_CONSUMPTION, GOODS, producedGood, type GoodId } from '../calculations/goods';
 import type { IslandBalances } from '../calculations/island-balance';
 import { formatRequirement } from '../calculations/production';
-import { canBuildOn, type IslandState } from '../island';
+import { canBuildOn, seedsOpenSlot, SEEDS_OPEN_SLOT, type IslandState } from '../island';
 
 const icon = (id: BuildingId) => <img src={`/assets/${BUILDINGS[id].image}`} alt="" width="16" height="16" />;
 
@@ -38,7 +38,7 @@ export function IslandChainDetails({ island, buildingId, balances, empire, avail
       return <small>{name}Locked or unverified</small>;
     }
     return <button type="button" aria-label={`Add one ${label} on ${island.name}`} onClick={() => onAdd(id)}>
-      {icon(id)}+1 {label}
+      {icon(id)}+1 {label}{seedsOpenSlot(island, id) && ` · ${SEEDS_OPEN_SLOT}`}
     </button>;
   };
 
