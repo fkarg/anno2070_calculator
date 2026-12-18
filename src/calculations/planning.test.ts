@@ -291,6 +291,24 @@ describe('Growth planning', () => {
     ]);
   });
 
+  test('counts the new houses each step adds; ascension only upgrades', () => {
+    const state = createInitialAppState();
+    state.plan.factions.eco.intent = {
+      kind: 'residences', houses: editable(10), maxTier: 1,
+    };
+    // 8, 64, 80 Workers: 1, 8, 10 houses.
+    expect(calculateGrowthPlanning(state.plan, [])!.sequences.eco
+      .map((milestone) => milestone.housesToBuild)).toEqual([1, 7, 2]);
+
+    state.plan.factions.eco.intent = {
+      kind: 'residences', houses: editable(100), maxTier: 2,
+    };
+    const sequence = calculateGrowthPlanning(state.plan, [])!.sequences.eco;
+    expect(sequence.reduce((sum, milestone) => sum + milestone.housesToBuild, 0)).toBe(100);
+    expect(sequence.filter((milestone) => milestone.tier === 2)
+      .every((milestone) => milestone.housesToBuild === 0)).toBe(true);
+  });
+
   test('marks the population checkpoint that unlocks the next ascension', () => {
     const state = createInitialAppState();
     state.plan.factions.eco.intent = {

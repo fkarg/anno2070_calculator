@@ -20,6 +20,7 @@ const milestone: GrowthMilestone = {
   unlockedGoodIds: ['laboratoryOutfitter'],
   unlocksAscensionTo: null,
   checkpointPopulation: 1,
+  housesToBuild: 0,
   gaps: [],
   complete: true,
   current: false,
@@ -38,6 +39,7 @@ describe('growth milestone labels', () => {
       gate: { required: 1200, available: 900, met: false },
       unlockedGoodIds: [],
       checkpointPopulation: null,
+      housesToBuild: 0,
       complete: false,
     };
     expect(growthMilestoneTitle(blocked)).toBe('Reach 1200 Researchers to unlock Geniuses');

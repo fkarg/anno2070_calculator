@@ -168,3 +168,24 @@ export function milestoneCoverageCards(milestone: GrowthMilestone): CoverageCard
     };
   });
 }
+
+export type HousesCardModel = Readonly<{
+  title: string;
+  image: string;
+  detail: string | null;
+}>;
+
+// The house-building step a milestone asks for, shown before its gap cards.
+export function milestoneHousesCard(milestone: GrowthMilestone): HousesCardModel | null {
+  const houses = milestone.housesToBuild;
+  if (houses === 0) return null;
+  const faction = FACTION_CONFIGS[milestone.faction];
+  const delta = milestoneDelta(milestone);
+  return {
+    title: `Build ${houses} ${faction.label} ${houses === 1 ? 'house' : 'houses'}`,
+    image: faction.houseImage,
+    detail: milestone.kind === 'expand'
+      ? `+${delta} ${faction.tierLabels[milestone.tier - 1]} at full occupancy`
+      : null,
+  };
+}

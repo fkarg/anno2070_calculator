@@ -1713,6 +1713,7 @@ main > footer a { color: #8fc9f6; }
 .bottleneck-card__short-on strong { color: var(--deficit); font-weight: 600; }
 .bottleneck-card--short { border-left: 3px solid var(--deficit); }
 .bottleneck-card--spare { border-left: 3px solid #7fe08f; }
+.bottleneck-card--build { border-left: 3px solid var(--info); }
 .bottleneck-card__amount { font-weight: 700; white-space: nowrap; }
 .bottleneck-card__amount--short { color: var(--deficit); }
 .bottleneck-card__amount--spare { color: #7fe08f; }

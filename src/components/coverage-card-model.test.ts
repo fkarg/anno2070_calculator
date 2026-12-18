@@ -4,7 +4,7 @@ import { calculateGrowthPlanning } from '../calculations/planning';
 import { formatRequirement } from '../calculations/production';
 import { createInitialAppState, createIsland } from '../island';
 import type { EditableNumber } from '../model';
-import { currentCoverageView, milestoneCoverageCards } from './coverage-card-model';
+import { currentCoverageView, milestoneCoverageCards, milestoneHousesCard } from './coverage-card-model';
 
 const editable = (value: number): EditableNumber => ({ raw: String(value), value });
 
@@ -53,6 +53,22 @@ describe('Coverage card models', () => {
     expect(fish.shortOn.map(({ islandName }) => islandName)).toEqual(['Big', 'Small']);
     const total = fish.shortOn.reduce((sum, { amount }) => sum + amount, 0);
     expect(fish.title).toBe(`Fishery · ${formatRequirement(total)} short`);
+  });
+
+  test('asks for the new houses an expansion milestone needs', () => {
+    const state = createInitialAppState();
+    state.plan.factions.tech.intent = { kind: 'residences', houses: editable(20), maxTier: 1 };
+    const actual = createIsland('Tech');
+    actual.factions.tech.houses = editable(1);
+    actual.factions.tech.maxTier = 1;
+    const [first] = calculateGrowthPlanning(state.plan, [actual])!.sequences.tech;
+
+    expect(first.checkpointPopulation).toBe(50);
+    expect(milestoneHousesCard(first)).toMatchObject({
+      title: 'Build 9 Tech houses',
+      detail: '+45 Lab Assistants at full occupancy',
+    });
+    expect(milestoneHousesCard({ ...first, housesToBuild: 0 })).toBeNull();
   });
 
   test('chooses a changed milestone chain for the visible breadcrumb', () => {
@@ -113,6 +129,7 @@ describe('Coverage card models', () => {
       unlockedGoodIds: [],
       unlocksAscensionTo: null,
       checkpointPopulation: null,
+      housesToBuild: 0,
       gaps: [{
         goodId: 'fishery' as const,
         required: 1,
@@ -165,6 +182,7 @@ describe('Coverage card models', () => {
       unlockedGoodIds: [],
       unlocksAscensionTo: null,
       checkpointPopulation: null,
+      housesToBuild: 0,
       gaps: [{
         goodId: 'aquafarm' as const,
         required: 3,

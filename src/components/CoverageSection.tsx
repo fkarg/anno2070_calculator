@@ -22,7 +22,7 @@ import type { IslandState } from '../island';
 import { CoverageBottleneckCard } from './CoverageBottleneckCard';
 import { DemandSourceActions } from './DemandSourceActions';
 import { HelpTip } from './HelpTip';
-import { currentCoverageView, milestoneCoverageCards } from './coverage-card-model';
+import { currentCoverageView, milestoneCoverageCards, milestoneHousesCard } from './coverage-card-model';
 import {
   growthMilestonePopulationSummary,
   growthMilestoneTitle,
@@ -154,8 +154,13 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
   const populations = sumIslandPopulations(islands);
   const headroom = headroomRows(islands, ignoredDemands);
   const milestoneCards = selectedMilestone ? milestoneCoverageCards(selectedMilestone) : [];
-  const displayedCards = effectiveSelection === 'current' ? cards.slice(0, 4) : milestoneCards.slice(0, 4);
-  const laterCards = effectiveSelection === 'current' ? [] : milestoneCards.slice(4);
+  const housesCard = effectiveSelection !== 'current' && selectedMilestone
+    ? milestoneHousesCard(selectedMilestone)
+    : null;
+  // The houses card takes one of the four slots in the row.
+  const gapSlots = housesCard ? 3 : 4;
+  const displayedCards = effectiveSelection === 'current' ? cards.slice(0, 4) : milestoneCards.slice(0, gapSlots);
+  const laterCards = effectiveSelection === 'current' ? [] : milestoneCards.slice(gapSlots);
   const sourcesForCard = (goodId: GoodId): IgnoredDemandSource[] => {
     if (effectiveSelection === 'current' || selectedMilestone === null) {
       return activeSources(goodId, populations, ignoredDemands);
@@ -256,12 +261,19 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
         && <p className="coverage-section__empty">{ignoredDemands.length > 0
           ? `No active bottlenecks · ${ignoredDemands.length} ${ignoredDemands.length === 1 ? 'demand' : 'demands'} ignored`
           : "Nothing is limiting the current population's built supply chains right now."}</p>}
-      {displayedCards.length > 0 && (
+      {(housesCard || displayedCards.length > 0) && (
         <ol className="coverage-section__cards">
+          {housesCard && <li className="bottleneck-card bottleneck-card--build" data-testid="bottleneck-houses">
+            <h3>
+              <img src={housesCard.image} alt="" width="26" height="26" />
+              <span>1. {housesCard.title}</span>
+            </h3>
+            {housesCard.detail && <p className="bottleneck-card__requirement">{housesCard.detail}</p>}
+          </li>}
           {displayedCards.map((card, index) => <CoverageBottleneckCard
             key={card.id}
             card={card}
-            rank={index + 1}
+            rank={index + (housesCard ? 2 : 1)}
             islands={islands}
             sources={sourcesForCard(card.goodId)}
             onIgnoreDemand={onIgnoreDemand}

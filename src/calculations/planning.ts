@@ -50,6 +50,8 @@ export type GrowthMilestone = Readonly<{
   unlockedGoodIds: readonly GoodId[];
   unlocksAscensionTo: number | null;
   checkpointPopulation: number | null;
+  // New houses this step adds over the previous one; ascension only upgrades.
+  housesToBuild: number;
   gaps: readonly GrowthGap[];
   complete: boolean;
   current: boolean;
@@ -76,6 +78,8 @@ type Descriptor = Readonly<{
   unlockedGoodIds: readonly GoodId[];
   unlocksAscensionTo: number | null;
   checkpoint: number | null;
+  // Total houses of the faction at this step.
+  houses: number;
 }>;
 
 const clonePopulations = (
@@ -172,6 +176,7 @@ function buildFactionDescriptors(
     || targets[faction].effectivePopulations.reduce((sum, value) => sum + value, 0)
       <= actual[faction].reduce((sum, value) => sum + value, 0)) return result;
   let previous = actual[faction];
+  let previousHouses = actualHouses[faction];
   const firstTier = Math.max(1, actualTop);
   const startTier = state.factions[faction].intent.kind === 'follow'
     && state.factions[faction].intent.tierMode === 'unrestricted'
@@ -189,9 +194,10 @@ function buildFactionDescriptors(
       checkpoint > (previous[tier - 1] ?? 0)
       && checkpoint < targetPopulation[tier - 1]
     )).sort((left, right) => left - right);
-    const populations: { checkpoint: number | null; population: readonly number[] }[] = checkpoints.flatMap((checkpoint) => {
+    const populations: { checkpoint: number | null; houses: number; population: readonly number[] }[] = checkpoints.flatMap((checkpoint) => {
       if (tier > firstTier) return [{
         checkpoint,
+        houses: previousHouses,
         population: ascensionPopulationAtCheckpoint(
           faction,
           state.factions[faction],
@@ -209,7 +215,7 @@ function buildFactionDescriptors(
         checkpoint,
         actualHouses[faction],
       );
-      return [{ checkpoint, population: targetAtTier(
+      return [{ checkpoint, houses, population: targetAtTier(
         faction,
         state.factions[faction],
         targets[faction],
@@ -217,7 +223,7 @@ function buildFactionDescriptors(
         houses,
       ) }];
     });
-    populations.push({ checkpoint: null, population: targetPopulation });
+    populations.push({ checkpoint: null, houses: targets[faction].houses, population: targetPopulation });
     let firstAtTier = true;
     for (const item of populations) {
       if (samePopulation(item.population, previous)) continue;
@@ -237,8 +243,10 @@ function buildFactionDescriptors(
           ? tier + 1
           : null,
         checkpoint: item.checkpoint,
+        houses: item.houses,
       });
       previous = item.population;
+      previousHouses = item.houses;
       firstAtTier = false;
     }
   }
@@ -363,6 +371,7 @@ export function calculateGrowthPlanning(
   for (const faction of FACTIONS) {
     let previousPopulation = clonePopulations(actual);
     let previousRequirements = baselineRequirements;
+    let previousHouses = actualHouses[faction];
     const milestones: Omit<GrowthMilestone, 'current'>[] = [];
     const descriptors = buildFactionDescriptors(
       state,
@@ -393,8 +402,10 @@ export function calculateGrowthPlanning(
         : intendedPopulationAfter;
       const requirements = calculateGrowthRequirements(populationAfter, state.recycling, state.ignoredDemands);
       const gaps = buildGaps(requirements, previousRequirements, baselineRequirements, capacities);
+      const housesToBuild = gate?.met === false ? 0 : Math.max(0, descriptor.houses - previousHouses);
       previousPopulation = populationAfter;
       previousRequirements = requirements;
+      previousHouses += housesToBuild;
       milestones.push({
         id: `${faction}-${descriptor.tier}-${descriptor.kind}${descriptor.checkpoint === null ? '' : `-at-${descriptor.checkpoint}`}`,
         kind: descriptor.kind,
@@ -406,6 +417,7 @@ export function calculateGrowthPlanning(
         unlockedGoodIds: descriptor.unlockedGoodIds,
         unlocksAscensionTo: descriptor.unlocksAscensionTo,
         checkpointPopulation: descriptor.checkpoint,
+        housesToBuild,
         gaps,
         complete: gate?.met !== false
           && gaps.every((gap) => !growthGapIntroducedHere(gap)),
