@@ -20,7 +20,10 @@ export type IslandBalances = Partial<Record<GoodId, GoodBalance>>;
 export type TransferNeed = Readonly<{
   goodId: GoodId;
   surpluses: readonly Readonly<{ islandId: string; amount: number }>[];
-  deficits: readonly Readonly<{ islandId: string; amount: number }>[];
+  // amount: what the island lacks from its own production; bought: what
+  // traders fill after its share of imports.
+  deficits: readonly Readonly<{ islandId: string; amount: number; bought: number }>[];
+  // Overall balance including what traders fill.
   empireNet: number | null;
 }>;
 
@@ -29,12 +32,10 @@ const add = (current: number | null | undefined, amount: number | null): number 
   return (current ?? 0) + amount;
 };
 
-// The separated components of a good's situation: what owned producers can
-// make, what traders fill in on islands that buy it, what owned consumer
-// buildings eat, and what the population eats.
+// The three separated components of a good's situation: what owned producers
+// can make, what owned consumer buildings eat, and what the population eats.
 export type GoodLoad = {
   capacity: number | null;
-  bought: number | null;
   intermediateDemand: number | null;
   finalDemand: number | null;
 };
@@ -113,15 +114,11 @@ export function islandGoodLoads(
   const loads: GoodLoads = {};
   for (const goodId of new Set([...Object.keys(capacity), ...Object.keys(intermediate), ...Object.keys(final)] as GoodId[])) {
     // undefined means untouched (0); null means invalid input and must survive.
-    const made = capacity[goodId] === undefined ? 0 : capacity[goodId]!;
-    const intermediateDemand = intermediate[goodId] === undefined ? 0 : intermediate[goodId]!;
-    const finalDemand = final[goodId] === undefined ? 0 : final[goodId]!;
-    // Traders fill exactly what the island lacks: never spare, never exported.
-    const demand = add(intermediateDemand, finalDemand);
-    const bought = !island.bought.includes(goodId) ? 0
-      : made === null || demand === null ? null
-        : Math.max(0, demand - made);
-    loads[goodId] = { capacity: made, bought, intermediateDemand, finalDemand };
+    loads[goodId] = {
+      capacity: capacity[goodId] === undefined ? 0 : capacity[goodId]!,
+      intermediateDemand: intermediate[goodId] === undefined ? 0 : intermediate[goodId]!,
+      finalDemand: final[goodId] === undefined ? 0 : final[goodId]!,
+    };
   }
   return loads;
 }
@@ -136,10 +133,9 @@ export function aggregateGoodLoads(
   for (const island of islands) {
     if (!island.settled) continue;
     for (const [goodId, load] of Object.entries(islandGoodLoads(island, unlockPopulations, ignoredDemands, utilization)) as [GoodId, GoodLoad][]) {
-      const current = empire[goodId] ?? { capacity: 0, bought: 0, intermediateDemand: 0, finalDemand: 0 };
+      const current = empire[goodId] ?? { capacity: 0, intermediateDemand: 0, finalDemand: 0 };
       empire[goodId] = {
         capacity: add(current.capacity, load.capacity),
-        bought: add(current.bought, load.bought),
         intermediateDemand: add(current.intermediateDemand, load.intermediateDemand),
         finalDemand: add(current.finalDemand, load.finalDemand),
       };
@@ -249,15 +245,69 @@ export function calculateIslandBalance(
   const balances: IslandBalances = {};
   for (const [goodId, load] of Object.entries(islandGoodLoads(island, unlockPopulations, ignoredDemands, utilization)) as [GoodId, GoodLoad][]) {
     const demand = add(load.intermediateDemand, load.finalDemand);
-    const supply = add(load.capacity, load.bought);
     balances[goodId] = {
       capacity: load.capacity,
-      bought: load.bought,
+      bought: 0,
       demand,
-      balance: supply === null || demand === null ? null : supply - demand,
+      balance: load.capacity === null || demand === null ? null : load.capacity - demand,
     };
   }
   return balances;
+}
+
+export type IslandTrade = Readonly<{
+  // Per settled island, after imports and what traders fill.
+  balances: ReadonlyMap<string, IslandBalances>;
+  needs: readonly TransferNeed[];
+}>;
+
+// Spare ships first, shared in proportion to what each island lacks. On an
+// island that buys a good, traders then fill whatever is still short of it:
+// bought supply grows with need, is never spare and never ships onward.
+export function islandTrade(
+  islands: readonly IslandState[],
+  ignoredDemands: readonly IgnoredDemandSource[],
+  utilization: Utilization = empireUtilization(islands, ignoredDemands),
+): IslandTrade {
+  const unlockPopulations = sumIslandPopulations(islands);
+  const settled = islands.filter((island) => island.settled);
+  const balances = new Map(settled.map((island) =>
+    [island.id, calculateIslandBalance(island, unlockPopulations, ignoredDemands, utilization)]));
+  const goodIds = new Set([...balances.values()].flatMap((balance) => Object.keys(balance)) as GoodId[]);
+
+  const needs: TransferNeed[] = [];
+  for (const goodId of goodIds) {
+    const surpluses: { islandId: string; amount: number }[] = [];
+    const deficits: { islandId: string; amount: number; bought: number }[] = [];
+    let empireNet: number | null = 0;
+    for (const island of settled) {
+      const balance = balances.get(island.id)![goodId]?.balance;
+      if (balance === undefined) continue;
+      empireNet = add(empireNet, balance);
+      if (balance === null) continue;
+      if (balance > DISPLAY_EPSILON) surpluses.push({ islandId: island.id, amount: balance });
+      if (balance < -DISPLAY_EPSILON) deficits.push({ islandId: island.id, amount: -balance, bought: 0 });
+    }
+    for (const island of settled) {
+      const entry = balances.get(island.id)![goodId];
+      if (entry === undefined || !island.bought.includes(goodId)) continue;
+      if (entry.balance === null) {
+        entry.bought = null;
+        continue;
+      }
+      const deficit = deficits.find(({ islandId }) => islandId === island.id);
+      if (deficit === undefined) continue;
+      const shipped = islandShipment({ goodId, surpluses, deficits, empireNet }, island.id)!.shipped;
+      deficit.bought = deficit.amount - shipped;
+      entry.bought = deficit.bought;
+      entry.balance += deficit.bought;
+      empireNet = add(empireNet, deficit.bought);
+    }
+    if (deficits.length > 0 && (surpluses.length > 0 || empireNet === null || empireNet < -DISPLAY_EPSILON)) {
+      needs.push({ goodId, surpluses, deficits, empireNet });
+    }
+  }
+  return { balances, needs };
 }
 
 export function aggregateBalances(
@@ -265,11 +315,8 @@ export function aggregateBalances(
   ignoredDemands: readonly IgnoredDemandSource[],
 ): IslandBalances {
   const empire: IslandBalances = {};
-  const unlockPopulations = sumIslandPopulations(islands);
-  const utilization = empireUtilization(islands, ignoredDemands);
-  for (const island of islands) {
-    if (!island.settled) continue;
-    for (const [goodId, balance] of Object.entries(calculateIslandBalance(island, unlockPopulations, ignoredDemands, utilization)) as [GoodId, GoodBalance][]) {
+  for (const balances of islandTrade(islands, ignoredDemands).balances.values()) {
+    for (const [goodId, balance] of Object.entries(balances) as [GoodId, GoodBalance][]) {
       const current = empire[goodId] ?? { capacity: 0, bought: 0, demand: 0, balance: 0 };
       empire[goodId] = {
         capacity: add(current.capacity, balance.capacity),
@@ -286,38 +333,40 @@ export function transferNeeds(
   islands: readonly IslandState[],
   ignoredDemands: readonly IgnoredDemandSource[],
 ): readonly TransferNeed[] {
-  const unlockPopulations = sumIslandPopulations(islands);
-  const utilization = empireUtilization(islands, ignoredDemands);
-  const perIsland = islands
-    .filter((island) => island.settled)
-    .map((island) => ({ island, balances: calculateIslandBalance(island, unlockPopulations, ignoredDemands, utilization) }));
-  const goodIds = new Set(perIsland.flatMap(({ balances }) => Object.keys(balances)) as GoodId[]);
+  return islandTrade(islands, ignoredDemands).needs;
+}
 
-  const needs: TransferNeed[] = [];
-  for (const goodId of goodIds) {
-    const surpluses: { islandId: string; amount: number }[] = [];
-    const deficits: { islandId: string; amount: number }[] = [];
-    let empireNet: number | null = 0;
-    for (const { island, balances } of perIsland) {
-      const balance = balances[goodId]?.balance;
-      if (balance === undefined) continue;
-      empireNet = add(empireNet, balance);
-      if (balance === null) continue;
-      if (balance > DISPLAY_EPSILON) surpluses.push({ islandId: island.id, amount: balance });
-      if (balance < -DISPLAY_EPSILON) deficits.push({ islandId: island.id, amount: -balance });
+// What traders supply for the overall views (headroom, coverage, growth),
+// which do not know which island grows: a good that every island using it
+// buys is unlimited; otherwise what traders fill when consumers draw at full
+// rate counts as a fixed amount.
+export function traderSupply(
+  islands: readonly IslandState[],
+  ignoredDemands: readonly IgnoredDemandSource[],
+): Readonly<{ unlimited: ReadonlySet<GoodId>; fixed: Partial<Record<GoodId, number | null>> }> {
+  const settled = islands.filter((island) => island.settled);
+  const { balances } = islandTrade(islands, ignoredDemands, FULL_RATE);
+  const unlimited = new Set<GoodId>();
+  const fixed: Partial<Record<GoodId, number | null>> = {};
+  for (const goodId of new Set(settled.flatMap((island) => island.bought))) {
+    const users = settled.filter((island) => {
+      const demand = balances.get(island.id)![goodId]?.demand;
+      return demand === null || (demand ?? 0) > 0;
+    });
+    if (users.length > 0 && users.every((island) => island.bought.includes(goodId))) {
+      unlimited.add(goodId);
+      continue;
     }
-    if (deficits.length > 0 && (surpluses.length > 0 || empireNet === null || empireNet < -DISPLAY_EPSILON)) {
-      needs.push({ goodId, surpluses, deficits, empireNet });
-    }
+    for (const island of settled) fixed[goodId] = add(fixed[goodId], balances.get(island.id)![goodId]?.bought ?? 0);
   }
-  return needs;
+  return { unlimited, fixed };
 }
 
 export type Shipment = Readonly<{ direction: 'export' | 'import'; shipped: number; rest: number }>;
 
 // What one island actually ships when surpluses meet deficits: exporters
 // share the total wanted and importers the total spare, in proportion. The
-// rest is spare (exporters) or still missing (importers).
+// rest is spare (exporters) or still short after what traders fill (importers).
 export function islandShipment(need: TransferNeed, islandId: string): Shipment | null {
   const spare = need.surpluses.reduce((total, { amount }) => total + amount, 0);
   const wanted = need.deficits.reduce((total, { amount }) => total + amount, 0);
@@ -329,5 +378,5 @@ export function islandShipment(need: TransferNeed, islandId: string): Shipment |
   const deficit = need.deficits.find((entry) => entry.islandId === islandId);
   if (!deficit) return null;
   const shipped = deficit.amount * Math.min(1, spare / wanted);
-  return { direction: 'import', shipped, rest: deficit.amount - shipped };
+  return { direction: 'import', shipped, rest: deficit.amount - shipped - deficit.bought };
 }

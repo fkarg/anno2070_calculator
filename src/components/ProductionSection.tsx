@@ -203,9 +203,10 @@ function ProductionFaction({
                   }`;
                 }
                 const required = demandByGood.has(goodId) ? demandByGood.get(goodId)! : 0;
-                // Full-demand capacity gap. Local shortages live in island
-                // balances and transfer needs.
-                buildGap = capacity === null || required === null ? null : required - capacity;
+                // Full-demand capacity gap, after what traders fill. Local
+                // shortages live in island balances and transfer needs.
+                const bought = empireEntry === undefined ? 0 : empireEntry.bought;
+                buildGap = capacity === null || bought === null || required === null ? null : required - capacity - bought;
               }
               const targetResult = targetResults[node.id];
               const targetDelta = result === null || targetResult === null

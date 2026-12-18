@@ -9,6 +9,8 @@ import {
   calculateIslandBalance,
   empireUtilization,
   islandGoodLoads,
+  islandShipment,
+  islandTrade,
   transferNeeds,
 } from './island-balance';
 
@@ -153,19 +155,18 @@ describe('calculateIslandBalance', () => {
     expect(balances.chipFactory?.capacity).toBeCloseTo(2, 9);
   });
 
-  test('a bought good is topped up to exactly what the island needs', () => {
+  test('a bought good is topped up to exactly what the island still needs', () => {
     // 100 worker houses eat 800 / 375 tea; one plantation makes 1.
-    const island = withOwned({ teaPlantation: 1 });
+    const island = { ...withOwned({ teaPlantation: 1 }), bought: ['teaPlantation' as const] };
     island.factions.eco.houses = editable(100);
     island.factions.eco.maxTier = 1;
-    const tea = balance({ ...island, bought: ['teaPlantation'] }).teaPlantation!;
+    const tea = islandTrade([island], []).balances.get(island.id)!.teaPlantation!;
     expect(tea.capacity).toBeCloseTo(1, 9);
     expect(tea.bought).toBeCloseTo(800 / 375 - 1, 9);
     expect(tea.balance).toBeCloseTo(0, 9);
     // Buying adds nothing where the island already makes enough.
-    const ample = balance({ ...island, owned: { teaPlantation: editable(3) }, bought: ['teaPlantation'] }).teaPlantation!;
-    expect(ample.bought).toBe(0);
-    expect(ample.balance).toBeCloseTo(3 - 800 / 375, 9);
+    const ample = { ...island, owned: { teaPlantation: editable(3) } };
+    expect(islandTrade([ample], []).balances.get(ample.id)!.teaPlantation!.bought).toBe(0);
   });
 });
 
@@ -204,11 +205,25 @@ describe('aggregateBalances and transferNeeds', () => {
     expect(needs.some((need) => need.goodId === 'chipFactory')).toBe(false);
   });
 
-  test('an island that buys a good neither imports it nor exports what it buys', () => {
+  test('a buying island takes its share of spare first; traders fill only the rest', () => {
+    // Two equal fish islands share 2 spare fish; only the buyer gets the rest from traders.
     const producer = withOwned({ fishery: 2 });
-    const buyer = { ...createIsland('B'), bought: ['fishery' as const] };
-    buyer.factions.eco.houses = editable(500);
-    expect(transferNeeds([producer, buyer], []).some((need) => need.goodId === 'fishery')).toBe(false);
+    const buyer = { ...createIsland('Buyer'), bought: ['fishery' as const] };
+    const other = createIsland('Other');
+    for (const island of [buyer, other]) {
+      island.factions.eco.houses = editable(100);
+      island.factions.eco.maxTier = 1;
+    }
+    const trade = islandTrade([producer, buyer, other], []);
+    const fish = trade.needs.find((need) => need.goodId === 'fishery')!;
+    const needed = 800 / 250;
+    expect(islandShipment(fish, producer.id)).toMatchObject({ direction: 'export', shipped: 2, rest: 0 });
+    expect(islandShipment(fish, buyer.id)!.shipped).toBeCloseTo(1, 9);
+    expect(islandShipment(fish, buyer.id)!.rest).toBeCloseTo(0, 9);
+    expect(trade.balances.get(buyer.id)!.fishery!.bought).toBeCloseTo(needed - 1, 9);
+    expect(islandShipment(fish, other.id)!.rest).toBeCloseTo(needed - 1, 9);
+    // Overall, only the island that does not buy is still short.
+    expect(fish.empireNet).toBeCloseTo(-(needed - 1), 9);
   });
 
   test('imbalances below display precision are not transfer needs', () => {

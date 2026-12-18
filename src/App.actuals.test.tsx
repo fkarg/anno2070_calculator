@@ -97,6 +97,12 @@ describe('actuals in the production view', () => {
     const fish = byTestId('extras-ecoFish');
     expect(fish).toHaveTextContent('overall 4.18 short');
 
+    // Traders cover what the island buys, so nothing is short overall.
+    const buyFish = within(byTestId('island-0')).getByRole('button', { name: 'Buy Fish from traders on Island 1' });
+    fireEvent.click(buyFish);
+    expect(byTestId('extras-ecoFish')).not.toHaveTextContent('short');
+    fireEvent.click(buyFish);
+
     addBuilding(0, 'fishery');
     await replaceInput(input('island-0-owned-fishery'), '5');
     expect(byTestId('extras-ecoFish')).toHaveTextContent('overall 0.83 spare');

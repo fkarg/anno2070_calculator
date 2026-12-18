@@ -15,9 +15,9 @@ export const GLOSSARY: readonly Readonly<{ word: string; kind?: TermKind; meanin
   { word: 'spare', kind: 'spare', meaning: 'What is left over after everything is supplied.', aliases: 'available, surplus' },
   { word: 'import', kind: 'import', meaning: 'What an island receives from islands with spare.', aliases: '—' },
   { word: 'export', kind: 'export', meaning: 'Spare an island ships to islands that are short.', aliases: '—' },
-  { word: 'bought', kind: 'bought', meaning: 'What traders deliver to an island you set to Buy a good: whatever it is still short of that good. Never spare, never exported.', aliases: 'purchased, trade imports' },
+  { word: 'bought', kind: 'bought', meaning: 'What traders deliver to an island you set to Buy a good: whatever it is still short of after its own production and imports. Never spare, never exported.', aliases: 'purchased, trade imports' },
   { word: 'stockpile', kind: 'stockpile', meaning: 'Goods with no ongoing need that you build up for construction: building modules, tools, wood, glass, concrete, steel, carbon, weapons, heavy weapons, high-tech weapons. Never short, never traded.', aliases: '—' },
-  { word: 'covered', kind: 'covered', meaning: 'The share of the need that is met, in percent. On island cards, imports count toward it.', aliases: 'via imports' },
+  { word: 'covered', kind: 'covered', meaning: 'The share of the need that is met, in percent. On island cards, imports and bought goods count toward it.', aliases: 'via imports' },
   { word: 'overall', meaning: 'All your settled islands together, as opposed to one island.', aliases: 'empire, empire-wide' },
   { word: 'headroom', meaning: 'How many more inhabitants your current buildings could support before a good runs out or a new need unlocks.', aliases: 'supply room, built-chain supply room' },
   { word: 'starved', meaning: 'A chain whose producers could make more, but one of their inputs is short.', aliases: '—' },
@@ -83,9 +83,9 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       { id: 'local-coverage', title: 'What does this island make, need and import?', body: <>
         <p>The <strong>Local coverage</strong> table groups every good the island makes or needs:</p>
         <Options items={[
-          [<Term kind="short">Short</Term>, <>still uncovered after imports; the right column says how much, the line under the name reads “made · imported · <Term kind="needed">needed</Term>”.</>],
+          [<Term kind="short">Short</Term>, <>still uncovered after imports; the right column says how much, the line under the name reads “made · imported · <Term kind="needed">needed</Term> · Buy”.</>],
           [<Term kind="import">Imported</Term>, 'covered thanks to other islands.'],
-          [<Term kind="bought">Bought</Term>, <>covered by traders. Press <strong>Buy</strong> on a short row to cover it this way; press <strong>Bought</strong> to stop.</>],
+          [<Term kind="bought">Bought</Term>, <>covered by traders after imports. Press <strong>Buy</strong> on a short row to cover it this way; press <strong>Bought</strong> to stop. Headroom and Growth treat a good as unlimited only when every island that uses it buys it.</>],
           [<Term kind="spare">Spare</Term>, 'more is made here than is needed; often exported.'],
           [<Term kind="covered">Covered</Term>, 'made and needed match.'],
           [<Term kind="stockpile">Stockpile</Term>, 'building materials: only the amount made counts.'],
@@ -112,7 +112,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         <Callout kind="try">Use the +1 button on the Health food card: it offers the missing farm, not another factory.</Callout>
       </> },
       { id: 'bottleneck-cards', title: 'Reading a bottleneck card', body: <>
-        <p>The title reads “Good · N <Term kind="short">short</Term>” or “Good · N <Term kind="spare">spare</Term>”. The line below reads “X of Y <Term kind="needed">needed</Term> (Z% <Term kind="covered">covered</Term>)”: X is what your buildings make for residents after the inputs other buildings draw, Y what residents need. Above 100% means spare.</p>
+        <p>The title reads “Good · N <Term kind="short">short</Term>” or “Good · N <Term kind="spare">spare</Term>”. The line below reads “X of Y <Term kind="needed">needed</Term> (Z% <Term kind="covered">covered</Term>)”: X is what your buildings make (plus what traders fill) for residents after the inputs other buildings draw, Y what residents need. A good bought on every island that uses it never appears here. Above 100% means spare.</p>
         <p>The outcome line says what covering the good changes; “Why needed?” lists each faction and chain that needs it. <strong>Chains not built yet</strong> lists needed goods nobody makes at all.</p>
       </> },
       { id: 'headroom', title: 'How many more residents can I support?', body: <>

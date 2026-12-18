@@ -151,3 +151,29 @@ describe('calculateSupportedPopulation', () => {
     expect(calculateSupportedPopulation([island], []).scale).toBeNull();
   });
 });
+
+describe('goods bought from traders', () => {
+  const workers = (name: string, owned: Record<string, number>, bought: readonly ('teaPlantation')[] = []) => {
+    const island = { ...withOwned(owned), name, bought: [...bought] };
+    island.factions.eco.houses = editable(100);
+    island.factions.eco.maxTier = 1;
+    return island;
+  };
+
+  test('a good bought wherever it is used never limits headroom', () => {
+    const island = workers('A', { fishery: 10, teaPlantation: 1 }, ['teaPlantation']);
+    const result = calculateSupportedPopulation([island], []);
+    expect(result.limitingGood).toBe('fishery');
+    expect(result.constraints.some((constraint) => constraint.goodId === 'teaPlantation')).toBe(false);
+  });
+
+  test('a good only some of its users buy counts what traders fill today as fixed', () => {
+    // Neither island grows tea; only A buys it, so A's half is covered and B's is not.
+    const buyer = workers('A', { fishery: 10 }, ['teaPlantation']);
+    const other = workers('B', { fishery: 10 });
+    const tea = calculateSupportedPopulation([buyer, other], [])
+      .constraints.find((constraint) => constraint.goodId === 'teaPlantation')!;
+    expect(tea.nominalCapacity).toBeCloseTo(800 / 375, 9);
+    expect(tea.scale).toBeCloseTo(0.5, 9);
+  });
+});

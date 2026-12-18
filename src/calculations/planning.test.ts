@@ -25,6 +25,20 @@ describe('Growth planning', () => {
       .toBeCloseTo(80 / 250);
   });
 
+  test('a good bought wherever it is used is never a growth gap', () => {
+    const state = createInitialAppState();
+    state.plan.factions.eco.intent = { kind: 'residences', houses: editable(20), maxTier: 1 };
+    // 80 workers already drink tea (from 60), so the island is a tea user.
+    const actual = { ...createIsland('Actual'), bought: ['teaPlantation' as const] };
+    actual.factions.eco.houses = editable(10);
+    actual.factions.eco.maxTier = 1;
+
+    const planning = calculateGrowthPlanning(state.plan, [actual])!;
+    const gaps = [...planning.baseline.gaps, ...planning.sequences.eco.flatMap((milestone) => milestone.gaps)];
+    expect(gaps.some((gap) => gap.goodId === 'fishery')).toBe(true);
+    expect(gaps.some((gap) => gap.goodId === 'teaPlantation')).toBe(false);
+  });
+
   test('reports current shortages as a baseline without growth targets', () => {
     const state = createInitialAppState();
     const actual = createIsland('Actual');

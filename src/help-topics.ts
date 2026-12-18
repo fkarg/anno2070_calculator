@@ -32,7 +32,7 @@ export const HELP_TOPICS = {
   },
   bottlenecks: {
     title: 'Coverage & bottlenecks',
-    text: 'The goods limiting all your islands together. “X of Y needed” is what your buildings make for residents against what they need; starved chains point at the short input.',
+    text: 'The goods limiting all your islands together. “X of Y needed” is what your buildings make (plus what traders fill) for residents against what they need; starved chains point at the short input.',
     guide: 'bottleneck-cards',
   },
   transferNeeds: {

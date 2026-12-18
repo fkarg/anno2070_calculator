@@ -3,7 +3,7 @@ import type { BuildingId } from './building-data';
 import type { IgnoredDemandSource } from './demand-policy';
 import type { Faction } from './population';
 import { CONSUMPTION, GOODS, producedGood, type GoodId } from './goods';
-import { aggregateGoodLoads, BALANCE_EPSILON, inputDraws, proportionalGoodLoads, type GoodLoads } from './island-balance';
+import { BALANCE_EPSILON, inputDraws, proportionalGoodLoads, traderSupply, type GoodLoads } from './island-balance';
 
 // How much population the actual buildings can feed, assuming the current
 // tier distribution scales proportionally. Chain shortages throttle
@@ -82,13 +82,15 @@ export function effectiveCapacities(
   const nominal = capacityByBuilding(islands);
   const loads = proportionalGoodLoads(islands, ignoredDemands);
   const draws = inputDraws(islands, ignoredDemands);
-  // Full-rate loads: traders deliver whatever the buying island's buildings
-  // could draw, so buying never leaves an overbuilt consumer looking starved.
-  const boughtLoads = aggregateGoodLoads(islands, ignoredDemands);
+  const traders = traderSupply(islands, ignoredDemands);
   const memo = new Map<GoodId, number | null>();
 
   const effective = (goodId: GoodId): number | null => {
     if (memo.has(goodId)) return memo.get(goodId)!;
+    if (traders.unlimited.has(goodId)) {
+      memo.set(goodId, Infinity);
+      return Infinity;
+    }
     memo.set(goodId, 0); // cycle guard; the production graph is validated acyclic
     let total: number | null = 0;
     for (const producer of GOODS.get(goodId)?.producers ?? []) {
@@ -113,7 +115,7 @@ export function effectiveCapacities(
       total = runFactor === null ? null : total + capacity * runFactor;
     }
     // Bought goods arrive ready-made, as much as consumers could draw.
-    const bought = boughtLoads[goodId]?.bought ?? 0;
+    const bought = traders.fixed[goodId] ?? 0;
     total = total === null || bought === null ? null : total + bought;
     memo.set(goodId, total);
     return total;
@@ -195,8 +197,8 @@ export function calculateSupportedPopulation(
     const goodId = producedGood(buildingId)!;
     nominal.set(goodId, (nominal.get(goodId) ?? 0) + capacity);
   }
-  for (const [goodId, load] of Object.entries(aggregateGoodLoads(islands, ignoredDemands)) as [GoodId, NonNullable<typeof loads[GoodId]>][]) {
-    if (load.bought) nominal.set(goodId, (nominal.get(goodId) ?? 0) + load.bought);
+  for (const [goodId, bought] of Object.entries(traderSupply(islands, ignoredDemands).fixed) as [GoodId, number | null][]) {
+    if (bought) nominal.set(goodId, (nominal.get(goodId) ?? 0) + bought);
   }
 
   const constraints: GoodConstraint[] = [];
@@ -204,6 +206,7 @@ export function calculateSupportedPopulation(
     if (load.finalDemand === 0) continue;
     // In-check: undefined means no producers (0); null means invalid input.
     const capacity = goodId in capacities ? capacities[goodId]! : 0;
+    if (capacity === Infinity) continue; // bought wherever it is used: never limits
     if (load.finalDemand === null || load.intermediateDemand === null || capacity === null) {
       return unavailable;
     }

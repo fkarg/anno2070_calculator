@@ -20,9 +20,13 @@ export function IslandChainDetails({ island, buildingId, balances, empire, avail
   const output = producedGood(buildingId);
   const consumers = output === null ? [] : CONSUMERS.get(output) ?? [];
   const amount = (value: number | null | undefined) => value === null ? '—' : formatRequirement(value ?? 0);
-  const localSupply = (goodId: GoodId) => (
-    <small>{amount(balances[goodId]?.capacity)} made · {amount(balances[goodId]?.demand)} needed here</small>
-  );
+  const localSupply = (goodId: GoodId) => {
+    const bought = balances[goodId]?.bought;
+    return <small>
+      {amount(balances[goodId]?.capacity)} made · {bought !== 0 && bought !== undefined && <>{amount(bought)} bought · </>}
+      {amount(balances[goodId]?.demand)} needed here
+    </small>;
+  };
   const empireDemand = (goodId: GoodId) => {
     const demand = empire[goodId] === undefined ? 0 : empire[goodId].demand;
     const localDemand = balances[goodId] === undefined ? 0 : balances[goodId].demand;

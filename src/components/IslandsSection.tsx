@@ -15,7 +15,7 @@ import {
   calculateIslandBalance,
   empireUtilization,
   islandShipment,
-  transferNeeds,
+  islandTrade,
   type GoodBalance,
   type IslandBalances,
   type UnlockPopulations,
@@ -917,9 +917,11 @@ export function IslandsSection({ islands, ignoredDemands, globalModifiers, onIsl
       .filter((constraint) => constraint.nominalCapacity === 0)
       .map((constraint) => constraint.goodId)),
   };
-  const islandBalances = new Map(islands.map((island) =>
-    [island.id, calculateIslandBalance(island, unlockPopulations, ignoredDemands, utilization)]));
-  const transfers = new Map(transferNeeds(islands, ignoredDemands).map((need) => [need.goodId, need]));
+  const trade = islandTrade(islands, ignoredDemands, utilization);
+  // Unsettled islands take no part in trade; their cards show their own numbers.
+  const islandBalances = new Map(islands.map((island) => [island.id, trade.balances.get(island.id)
+    ?? calculateIslandBalance(island, unlockPopulations, ignoredDemands, utilization)]));
+  const transfers = new Map(trade.needs.map((need) => [need.goodId, need]));
 
   const toggleConfigure = (islandId: string) => {
     const opening = !configuring.has(islandId);
