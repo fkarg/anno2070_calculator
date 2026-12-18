@@ -16,7 +16,7 @@ export const GLOSSARY: readonly Readonly<{ word: string; kind?: TermKind; meanin
   { word: 'import', kind: 'import', meaning: 'What an island receives from islands with spare.', aliases: '—' },
   { word: 'export', kind: 'export', meaning: 'Spare an island ships to islands that are short.', aliases: '—' },
   { word: 'bought', kind: 'bought', meaning: 'What traders deliver to an island you set to Buy a good: whatever it is still short of that good. Never spare, never exported.', aliases: 'purchased, trade imports' },
-  { word: 'stockpile', kind: 'stockpile', meaning: 'Goods with no ongoing need that you build up for construction: building modules, tools, wood, glass, concrete, steel, carbon, heavy weapons. Never short, never traded.', aliases: '—' },
+  { word: 'stockpile', kind: 'stockpile', meaning: 'Goods with no ongoing need that you build up for construction: building modules, tools, wood, glass, concrete, steel, carbon, weapons, heavy weapons, high-tech weapons. Never short, never traded.', aliases: '—' },
   { word: 'covered', kind: 'covered', meaning: 'The share of the need that is met, in percent. On island cards, imports count toward it.', aliases: 'via imports' },
   { word: 'overall', meaning: 'All your settled islands together, as opposed to one island.', aliases: 'empire, empire-wide' },
   { word: 'headroom', meaning: 'How many more inhabitants your current buildings could support before a good runs out or a new need unlocks.', aliases: 'supply room, built-chain supply room' },

@@ -154,6 +154,8 @@ export const BUILDINGS = {
   fuelFactory: building('Fuel factory', 'Kerosene.png', -40, -6, -6, 'Fuel_Factory'),
   explosivesFactory: materialBuilding('Explosives factory', 'Explosives.png', -60, -3, -6, 'Explosives_Factory'),
   arsenal: materialBuilding('Arsenal', 'Heavy_weapons.png', -70, -6, -6, 'Arsenal'),
+  munitionsFactory: materialBuilding('Munitions factory', 'Weapons.png', -30, -4, -4, 'Munitions_Factory'),
+  highTechWeaponsFactory: materialBuilding('High-tech weapons factory', 'High-tech_weapons.png', -50, -8, -8, 'High-Tech_Weapons_Factory'),
 
   // City & civic buildings (wiki infoboxes, researched 2026-08-31). Broadcast
   // buildings show base upkeep: active channels cost extra.
@@ -362,6 +364,9 @@ export const BUILDING_PLACEMENTS: Record<BuildingId, Placement> = {
   fuelElementFactory: 'land',
   explosivesFactory: 'land',
   arsenal: 'land',
+  munitionsFactory: 'land',
+  // No source marks it underwater-only; land like the chip factory feeding it.
+  highTechWeaponsFactory: 'land',
   fuelFactory: 'land',
   // Plateaus hold no residences, so no city or civic buildings either.
   ecoCityCenter: 'land',

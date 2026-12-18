@@ -52,6 +52,8 @@ describe('GOODS derivation', () => {
       'steelworks',
       'carbonFactory',
       'arsenal',
+      'munitionsFactory',
+      'highTechWeaponsFactory',
     ]));
   });
 
@@ -95,12 +97,17 @@ describe('GOODS derivation', () => {
     }
   });
 
-  test('an arsenal draws explosives and iron, and explosives draw uranium', () => {
+  test('weapon factories draw their wiki inputs', () => {
     // Wiki chain: 2 uranium mines -> 1 explosives factory -> 1 arsenal <- 2 iron smelters.
     expect(CONSUMPTION.get('arsenal')).toEqual(expect.arrayContaining([
       { goodId: 'explosivesFactory', rate: 1 },
       { goodId: 'ironSmeltery', rate: 2 },
     ]));
     expect(CONSUMPTION.get('explosivesFactory')).toEqual([{ goodId: 'uraniumMine', rate: 2 }]);
+    expect(CONSUMPTION.get('munitionsFactory')).toEqual([{ goodId: 'ironSmeltery', rate: 1 }]);
+    expect(CONSUMPTION.get('highTechWeaponsFactory')).toEqual(expect.arrayContaining([
+      { goodId: 'chipFactory', rate: 2 },
+      { goodId: 'ironSmeltery', rate: 1 },
+    ]));
   });
 });
