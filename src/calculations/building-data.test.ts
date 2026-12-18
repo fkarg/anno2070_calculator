@@ -45,6 +45,7 @@ const expectedOperatingImpacts = {
   treeNursery: [-10, -2, 0], sawmill: [-5, -2, -3], limestoneQuarry: [-20, -2, -2],
   glassworks: [-60, -3, -6], concreteFactory: [-10, -4, -4], steelworks: [-20, -6, -6],
   carbonFactory: [-40, -6, -6], uraniumMine: [-50, -4, -6], fuelElementFactory: [-60, -4, -6], fuelFactory: [-40, -6, -6],
+  explosivesFactory: [-60, -3, -6], arsenal: [-70, -6, -6],
   ecoCityCenter: [-10, -1, 0], tycoonCityCenter: [-10, -1, 0], techCityCenter: [-5, -1, 0],
   fireStation: [-25, -2, -2], policeStation: [-60, -15, -6], hospital: [-40, -7, -4],
   concertHall: [-5, -5, -2], casino: [-5, -5, -3], laboratory: [-40, -10, -8],
@@ -64,7 +65,7 @@ describe('BUILDINGS', () => {
   test('covers every occurrence with one canonical operating configuration', () => {
     const ids = new Set(Object.keys(BUILDINGS));
 
-    expect(ids.size).toBe(129);
+    expect(ids.size).toBe(131);
     expect(PRODUCTION_NODES).toHaveLength(88);
     for (const node of PRODUCTION_NODES) {
       expect(ids.has(node.buildingId), node.id).toBe(true);
@@ -118,7 +119,7 @@ describe('BUILDINGS', () => {
       Object.values(BUILDINGS).filter((building) => building.category === category);
     expect(byCategory('power')).toHaveLength(10);
     expect(byCategory('eco')).toHaveLength(8);
-    expect(byCategory('material')).toHaveLength(14);
+    expect(byCategory('material')).toHaveLength(16);
     expect(byCategory('civic')).toHaveLength(19);
     expect(byCategory('logistics')).toHaveLength(13);
     expect(byCategory('production')).toHaveLength(65);

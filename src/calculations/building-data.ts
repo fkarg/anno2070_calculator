@@ -152,6 +152,8 @@ export const BUILDINGS = {
   uraniumMine: materialBuilding('Uranium mine', 'Uranium.png', -50, -4, -6, 'Uranium_Mine'),
   fuelElementFactory: materialBuilding('Fuel element factory', 'Fuel_rods.png', -60, -4, -6, 'Fuel_Element_Factory'),
   fuelFactory: building('Fuel factory', 'Kerosene.png', -40, -6, -6, 'Fuel_Factory'),
+  explosivesFactory: materialBuilding('Explosives factory', 'Explosives.png', -60, -3, -6, 'Explosives_Factory'),
+  arsenal: materialBuilding('Arsenal', 'Heavy_weapons.png', -70, -6, -6, 'Arsenal'),
 
   // City & civic buildings (wiki infoboxes, researched 2026-08-31). Broadcast
   // buildings show base upkeep: active channels cost extra.
@@ -358,6 +360,8 @@ export const BUILDING_PLACEMENTS: Record<BuildingId, Placement> = {
   carbonFactory: 'land',
   uraniumMine: 'land',
   fuelElementFactory: 'land',
+  explosivesFactory: 'land',
+  arsenal: 'land',
   fuelFactory: 'land',
   // Plateaus hold no residences, so no city or civic buildings either.
   ecoCityCenter: 'land',

@@ -32,6 +32,8 @@ export const GOOD_LABELS: Partial<Record<GoodId, string>> = {
   fruitPlantation: 'Fruit',
   fuelElementFactory: 'Fuel rods',
   fuelFactory: 'Kerosene',
+  explosivesFactory: 'Explosives',
+  arsenal: 'Heavy weapons',
   functionalFoodFactory: 'Functional food',
   genFarmingLaboratory: 'Enzymes',
   glassworks: 'Glass',

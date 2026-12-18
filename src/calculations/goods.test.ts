@@ -51,6 +51,7 @@ describe('GOODS derivation', () => {
       'concreteFactory',
       'steelworks',
       'carbonFactory',
+      'arsenal',
     ]));
   });
 
@@ -92,5 +93,14 @@ describe('GOODS derivation', () => {
       const inputs = CONSUMPTION.get(parentBuilding) ?? [];
       expect(inputs.some((input) => input.goodId === producedGood(node.buildingId)), node.id).toBe(true);
     }
+  });
+
+  test('an arsenal draws explosives and iron, and explosives draw uranium', () => {
+    // Wiki chain: 2 uranium mines -> 1 explosives factory -> 1 arsenal <- 2 iron smelters.
+    expect(CONSUMPTION.get('arsenal')).toEqual(expect.arrayContaining([
+      { goodId: 'explosivesFactory', rate: 1 },
+      { goodId: 'ironSmeltery', rate: 2 },
+    ]));
+    expect(CONSUMPTION.get('explosivesFactory')).toEqual([{ goodId: 'uraniumMine', rate: 2 }]);
   });
 });

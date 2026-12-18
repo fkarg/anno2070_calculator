@@ -29,6 +29,7 @@ export const STOCKPILE_GOODS: ReadonlySet<GoodId> = new Set<GoodId>([
   'concreteFactory',
   'steelworks',
   'carbonFactory',
+  'arsenal',
 ]);
 
 const RATE_EPSILON = 1e-9;
@@ -54,6 +55,8 @@ const STANDALONE_PRODUCERS: readonly (readonly [GoodId, BuildingId, number])[] =
   ['fuelFactory', 'fuelFactory', 1],               // kerosene
   ['uraniumMine', 'uraniumMine', 1],               // uranium
   ['fuelElementFactory', 'fuelElementFactory', 1], // fuel rods
+  ['explosivesFactory', 'explosivesFactory', 1],   // explosives
+  ['arsenal', 'arsenal', 1],                       // heavy weapons
 ];
 // consumer building, consumed good, units per consumer building at 100%.
 const STANDALONE_CONSUMPTION: readonly (readonly [BuildingId, GoodId, number])[] = [
@@ -69,6 +72,9 @@ const STANDALONE_CONSUMPTION: readonly (readonly [BuildingId, GoodId, number])[]
   ['carbonFactory', 'coalMine', 0.5],       // coal mine at 50%
   ['fuelElementFactory', 'uraniumMine', 1],
   ['fuelFactory', 'oilRefinery', 1],        // 1 refinery : 1 fuel factory (wiki)
+  ['explosivesFactory', 'uraniumMine', 2],  // 2 uranium mines : 1 explosives factory (wiki)
+  ['arsenal', 'explosivesFactory', 1],      // 1 explosives factory : 1 arsenal
+  ['arsenal', 'ironSmeltery', 2],           // 2 iron smelters : 1 arsenal
 ];
 const standaloneGoodByBuilding = new Map<BuildingId, GoodId>(
   STANDALONE_PRODUCERS.map(([goodId, buildingId]) => [buildingId, goodId]),

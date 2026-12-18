@@ -48,7 +48,7 @@ const POPULATION_GATES: readonly PopulationGate[] = [
   ['tycoon', 2, 250, ['gourmetFactory', 'lobsterFarm', 'truffleFarm']],
   ['tycoon', 2, 950, ['champagneCellar', 'vineyard', 'sugarBeetPlantation']],
   ['tycoon', 2, 250, ['nuclearPowerPlant', 'uraniumMine', 'fuelElementFactory']],
-  ['tycoon', 2, 1200, ['financialCenter']],
+  ['tycoon', 2, 1200, ['financialCenter', 'explosivesFactory', 'arsenal']],
   ['tycoon', 3, 1, ['goldRefinery', 'goldSmeltery', 'diamondHarvestingStation', 'jeweleryManufactory', 'clearanceTerminal', 'policeStation']],
   ['tycoon', 3, 600, ['co2Reservoir']],
   ['tycoon', 3, 1200, ['fatFactory', 'chemicalPlant', 'healthcareOffice', 'manganeseExcavationRobot', 'rareEarthBorer']],
