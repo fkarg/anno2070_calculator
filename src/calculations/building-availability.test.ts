@@ -43,12 +43,15 @@ describe('estimatedAvailableBuildings', () => {
     expect(geniuses.has('cornFarm')).toBe(false);
   });
 
-  test('both Eco and Tycoon players get the port authority and clearance terminal', () => {
+  test('both Eco and Tycoon players get the shared harbor, fire and clearance buildings', () => {
     // The port authority was once gated for Eco Employees only.
     for (const faction of ['eco', 'tycoon'] as const) {
       const employees = estimatedAvailableBuildings({ ...populations(), [faction]: [0, 1, 0, 0] });
       const executives = estimatedAvailableBuildings({ ...populations(), [faction]: [0, 0, 0, 1] });
       expect(employees.has('portAuthority')).toBe(true);
+      expect(employees.has('repairDock')).toBe(true);
+      expect(employees.has('fireStation')).toBe(false);
+      expect(estimatedAvailableBuildings({ ...populations(), [faction]: [0, 600, 0, 0] }).has('fireStation')).toBe(true);
       expect(employees.has('clearanceTerminal')).toBe(false);
       expect(executives.has('clearanceTerminal')).toBe(true);
     }
