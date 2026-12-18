@@ -43,13 +43,15 @@ function addableBuildings(islandIndex: number): string[] {
 }
 
 describe('islands section', () => {
-  test('shows the shared kerosene icon for the Fuel factory and its output', () => {
-    // Both views used the fuel-rod icon because they share the producer's image.
+  test('shows the game icons for the two fuel buildings: kerosene and fuel rods', () => {
+    // Both buildings once shared Fuel.png, a barrel that is neither good's icon.
     renderApp();
     addIsland();
     const island = within(byTestId('island-0'));
     fireEvent.click(island.getByRole('button', { name: 'Include locked or unverified' }));
     fireEvent.click(buildingPickerTrigger(0));
+    const fuelElementFactory = island.getByRole('button', { name: /^Fuel element factory/ });
+    expect(fuelElementFactory.querySelector('img')).toHaveAttribute('src', '/assets/Fuel_rods.png');
     const factory = island.getByRole('button', { name: /^Fuel factory/ });
     const factoryImage = factory.querySelector('img');
     fireEvent.click(factory);

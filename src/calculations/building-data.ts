@@ -150,7 +150,7 @@ export const BUILDINGS = {
   steelworks: materialBuilding('Steelworks', 'Steel.png', -20, -6, -6, 'Steelworks'),
   carbonFactory: materialBuilding('Carbon factory', 'Carbon.png', -40, -6, -6, 'Carbon_Producing_Factory'),
   uraniumMine: materialBuilding('Uranium mine', 'Uranium.png', -50, -4, -6, 'Uranium_Mine'),
-  fuelElementFactory: materialBuilding('Fuel element factory', 'Fuel.png', -60, -4, -6, 'Fuel_Element_Factory'),
+  fuelElementFactory: materialBuilding('Fuel element factory', 'Fuel_rods.png', -60, -4, -6, 'Fuel_Element_Factory'),
   fuelFactory: building('Fuel factory', 'Kerosene.png', -40, -6, -6, 'Fuel_Factory'),
 
   // City & civic buildings (wiki infoboxes, researched 2026-08-31). Broadcast
