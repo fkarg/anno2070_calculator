@@ -53,4 +53,13 @@ describe('estimatedAvailableBuildings', () => {
       expect(executives.has('clearanceTerminal')).toBe(true);
     }
   });
+
+  test('950 Tycoon Engineers open the sugar beet plantation for champagne, not before', () => {
+    // Sugar beets were once gated for Tech only, leaving champagne without them.
+    const before = estimatedAvailableBuildings(populations(null, [0, 0, 949, 0]));
+    const after = estimatedAvailableBuildings(populations(null, [0, 0, 950, 0]));
+    expect(before.has('sugarBeetPlantation')).toBe(false);
+    expect(after.has('sugarBeetPlantation')).toBe(true);
+    expect(after.has('champagneCellar')).toBe(true);
+  });
 });
