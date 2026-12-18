@@ -25,6 +25,7 @@ import { goodLabel } from '../calculations/good-labels';
 import type { IgnoredDemandSource } from '../calculations/demand-policy';
 import { CONSUMERS, CONSUMPTION, FUEL_CONSUMPTION, GOODS, STOCKPILE_GOODS, producedGood, type GoodId } from '../calculations/goods';
 import { modifiedBuildings, type BuildingModifiers } from '../calculations/modifiers';
+import { operatingFixes } from '../calculations/operating-fixes';
 import { islandOperatingImpact } from '../calculations/operating-impact';
 import { ascensionGate } from '../calculations/progression';
 import { calculateSupportedPopulation } from '../calculations/supported-population';
@@ -57,6 +58,7 @@ import { LocalCoverageTable } from './LocalCoverageTable';
 import { FertilityPicker } from './FertilityPicker';
 import { ModifiersDialog } from './ModifiersDialog';
 import { NumericInput } from './NumericInput';
+import { OperatingFixes } from './OperatingFixes';
 import { OperatingImpactValues } from './OperatingImpactValues';
 import { PopulationFaction } from './PopulationFaction';
 import { RevealEditValue } from './RevealEditValue';
@@ -589,6 +591,8 @@ function BuildingLedger({
   balances,
   empire,
   availableBuildings,
+  globalModifiers,
+  operatingLoad,
   onChange,
 }: {
   island: IslandState;
@@ -598,6 +602,8 @@ function BuildingLedger({
   balances: IslandBalances;
   empire: IslandBalances;
   availableBuildings: ReadonlySet<BuildingId>;
+  globalModifiers: BuildingModifiers;
+  operatingLoad: OperatingImpact | null;
   onChange: IslandChange;
 }) {
   const [showAllBuildings, setShowAllBuildings] = useState(false);
@@ -624,8 +630,9 @@ function BuildingLedger({
   const step = (buildingId: BuildingId, delta: number) => {
     onChange((current) => stepOwnedBuilding(current, buildingId, delta));
   };
+  const unlocked = showAllBuildings ? null : availableBuildings;
 
-  const suggestions = buildSuggestions(island, islands, islandBalances, empire, showAllBuildings ? null : availableBuildings);
+  const suggestions = buildSuggestions(island, islands, islandBalances, empire, unlocked);
   const mixedCategories = new Set(rows.map((buildingId) => BUILDINGS[buildingId].category)).size > 1;
 
   return (
@@ -669,6 +676,14 @@ function BuildingLedger({
           ))}
         </div>
       )}
+
+      {operatingLoad && <OperatingFixes
+        islandName={island.name}
+        power={{ short: -operatingLoad.power, fixes: operatingFixes(island, globalModifiers, 'power', unlocked) }}
+        ecoBalance={{ short: -operatingLoad.ecoBalance, fixes: operatingFixes(island, globalModifiers, 'ecoBalance', unlocked) }}
+        testIdPrefix={idPrefix}
+        onBuild={step}
+      />}
 
       {rows.length === 0 && (
         <p className="island-card__ledger-empty">
@@ -1082,6 +1097,8 @@ export function IslandsSection({ islands, ignoredDemands, globalModifiers, onIsl
                   balances={balances}
                   empire={empire}
                   availableBuildings={availableBuildings}
+                  globalModifiers={globalModifiers}
+                  operatingLoad={operatingLoad}
                   onChange={onChange}
                 />
 

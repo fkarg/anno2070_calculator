@@ -340,6 +340,30 @@ describe('islands section', () => {
     expect(input('island-0-owned-fishery')).toHaveValue('1');
   });
 
+  test('offers power plants for negative power and eco buildings behind a collapsed section', async () => {
+    renderApp();
+    addIsland();
+    await setIslandHouses(0, 'eco', '10');
+    fireEvent.click(within(byTestId('island-0')).getByRole('button', { name: 'Include locked or unverified' }));
+    // Warehouse +6, monitoring station -25.
+    addBuilding(0, 'monitoringStation');
+
+    const power = byTestId('island-0-power-fixes');
+    expect(power).toHaveTextContent('Power 19 short:');
+    fireEvent.click(buttonWithLabel('Build 2 Wind park on Island 1', power));
+    expect(input('island-0-owned-windPark')).toHaveValue('2');
+    expect(document.querySelector('[data-testid="island-0-power-fixes"]')).toBeNull();
+
+    // Coal power station: -15 ecobalance against the monitoring station's +40.
+    addBuilding(0, 'coalPowerStation');
+    await replaceInput(input('island-0-owned-coalPowerStation'), '3');
+    const eco = byTestId('island-0-eco-fixes');
+    expect(eco).not.toHaveAttribute('open');
+    expect(eco).toHaveTextContent('Improve ecobalance · 5 short');
+    fireEvent.click(buttonWithLabel('Build 1 Weather control station on Island 1', eco));
+    expect(document.querySelector('[data-testid="island-0-eco-fixes"]')).toBeNull();
+  });
+
   test('build next appears on every island already running the producer', async () => {
     renderApp();
     addIsland();

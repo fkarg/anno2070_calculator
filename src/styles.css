@@ -1087,6 +1087,8 @@ main > footer a { color: #8fc9f6; }
 }
 
 .island-card__suggestions small { color: var(--text-muted); }
+.island-card__eco-fixes > summary { color: var(--text-muted); cursor: pointer; font-size: .8rem; }
+.island-card__eco-fixes > .island-card__suggestions { margin-top: .35rem; }
 
 .island-card__load {
   display: flex;
