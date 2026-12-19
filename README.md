@@ -10,7 +10,7 @@ Island actuals, Growth targets, manual population overrides, productivity percen
 
 In **Games**, choose **Enable ARRC…** and confirm the active game. New games start with ARRC off. Copies and exported games keep the setting. To switch back, clear the ARRC-only content listed under Games and confirm **Disable ARRC…**.
 
-The calculator includes the [20 additional producers](docs/research/arrc-2.11-producers.csv), their inputs and operating costs, underwater Tech residences, and power and ecobalance changes. Production counts owned alternatives in the totals. Production chain estimates and Growth requirements still use standard Deep Ocean recipes. See the [research notes](docs/research/2026-12-19-arrc.md) for the source data and uncertain fish farm unlock.
+The calculator includes the [20 additional producers](docs/research/arrc-2.11-producers.csv), their inputs and operating costs, underwater Tech residences, and power and ecobalance changes. Production shows each alternative at full demand and totals each complete route separately. In ARRC games, Growth and overall balances split input needs by the output of each producer on settled islands, including Prod %. They assume the standard route when no producer makes the good. See the [research notes](docs/research/2026-12-19-arrc.md) for the source data and uncertain fish farm unlock.
 
 ## Current functionality
 

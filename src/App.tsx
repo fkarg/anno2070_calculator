@@ -87,8 +87,10 @@ export function App() {
   };
   const planning = calculateGrowthPlanning(state.plan, islands);
   // Production runs at what the owned buildings run at; it is not edited there.
-  const productivity = ownedProductivity(islands);
+  const arrc = state.arrc ?? false;
+  const productivity = ownedProductivity(islands, arrc);
   const production = calculateAvailableProduction({
+    arrc,
     population: islandPopulations,
     productivity,
     recycling: state.plan.recycling,
@@ -96,6 +98,7 @@ export function App() {
     ignoredDemands: state.plan.ignoredDemands,
   });
   const targetProduction = calculateAvailableProduction({
+    arrc,
     population: {
       eco: targets.eco?.effectivePopulations ?? null,
       tycoon: targets.tycoon?.effectivePopulations ?? null,
@@ -107,13 +110,14 @@ export function App() {
     ignoredDemands: state.plan.ignoredDemands,
   });
   const fractionalProduction = calculateAvailableProduction({
+    arrc,
     population: islandPopulations,
     productivity,
     recycling: state.plan.recycling,
     wholeBuildings: false,
     ignoredDemands: state.plan.ignoredDemands,
   });
-  const operatingImpacts = calculateOperatingImpacts(fractionalProduction);
+  const operatingImpacts = calculateOperatingImpacts(fractionalProduction, arrc);
   const empireBalances = aggregateBalances(islands, state.plan.ignoredDemands);
   const needs = transferNeeds(islands, state.plan.ignoredDemands);
   const ownedImpact = calculateOwnedImpact(islands, state.plan.modifiers);
@@ -261,6 +265,7 @@ export function App() {
       </div>
       <div id="workspace-production" className="workspace-panel" role="tabpanel" aria-labelledby="tab-production" hidden={workspace !== 'production'}>
         <ProductionSection
+              arrc={arrc}
               state={state.plan}
               results={production}
               targetResults={targetProduction}

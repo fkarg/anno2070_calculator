@@ -10,7 +10,7 @@ import {
 } from '../calculations/planning';
 import { DISPLAY_EPSILON, islandShipment, transferNeeds } from '../calculations/island-balance';
 import { formatRequirement } from '../calculations/production';
-import { PRODUCTION_NODES } from '../calculations/production-data';
+import { productionNodeById as nodeById } from '../calculations/production-tree';
 import {
   calculateSupportedPopulation,
   throttleCause,
@@ -43,7 +43,6 @@ export type CoverageCardModel = Readonly<{
 }>;
 
 const EPSILON = 1e-9;
-const nodeById = new Map(PRODUCTION_NODES.map((node) => [node.id, node]));
 
 function buildingLabel(goodId: GoodId): string {
   return BUILDINGS[goodId].label;

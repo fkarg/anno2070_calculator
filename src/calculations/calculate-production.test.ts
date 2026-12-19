@@ -268,3 +268,20 @@ describe('calculateAvailableProduction', () => {
     expect(result.tycoonFish).not.toBeNull();
   });
 });
+
+test('ARRC jewelry can use wood or algae for the same coal demand', () => {
+  const result = calculateProduction({
+    arrc: true,
+    population: { eco: [0, 0, 0, 0], tycoon: [0, 0, 0, 665], tech: [0, 0, 0] },
+    productivity: createDefaultProductivity(true),
+    recycling: false,
+    wholeBuildings: false,
+    ignoredDemands: [],
+  });
+  expect(result.tycoonCoal).toBe(0.5);
+  expect(result['tycoonGold-woodCoalFactory']).toBe(1);
+  expect(result['tycoonGold-woodCoalFactory-sawmill']).toBeCloseTo(2.666, 5);
+  expect(result['tycoonGold-woodCoalFactory-sawmill-treeNursery']).toBeCloseTo(0.6665, 5);
+  expect(result['tycoonGold-syntheticCoalFactory']).toBe(0.5);
+  expect(result['tycoonGold-syntheticCoalFactory-aquafarm']).toBe(1);
+});

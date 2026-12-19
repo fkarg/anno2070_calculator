@@ -193,6 +193,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       </> },
       { id: 'production-overview', title: 'What would full supply take in total?', body: <>
         <p>The <strong>Production</strong> tab shows every chain for your current population at full supply, per faction: buildings needed (req), Prod %, operating costs, what you own, and “overall N <Term kind="short">short</Term> / <Term kind="spare">spare</Term>”. Each chain's footer lists complete variants with every stage rounded up.</p>
+        <p>Each alternative shows how much you need if it supplies the whole demand. Each total uses one alternative per stage. In ARRC games, Growth and overall balances split input needs according to how much each producer makes on settled islands, including Prod %. If you make none of a good, they use its standard route.</p>
         <Callout kind="note">The Production tab is a read-only report calculated from your islands: its Prod % is the average of your owned buildings. Change residents, buildings and Prod % on the Islands tab. Only the view options (round up to whole buildings, recycling) are set there.</Callout>
         <Shot name="production">The Production tab: chains per faction with needed, owned and overall balance.</Shot>
       </> },

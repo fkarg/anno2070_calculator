@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { createIsland } from './island';
 import { createGame, exportGame, importGame, loadGameLibrary } from './game-storage';
 import { addBuilding, addIsland, buildingPickerTrigger, buttonWithLabel, byTestId, renderApp, setIslandHouses } from './test/app-test-utils';
 
@@ -24,6 +25,7 @@ test('ARRC is opt-in per game, confirmed, and preserved through export and reloa
   expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/ARRC 2.11.*Reef/));
   expect(loadGameLibrary().library.games[0].state.arrc).toBeFalsy();
   fireEvent.click(enable);
+  expect(byTestId('production-node-ecoFish').closest('.production-tree')).toHaveTextContent('Fish farm');
   const [reef, bay] = loadGameLibrary().library.games;
   expect(reef.state.arrc).toBe(true);
   expect(bay.state.arrc).toBeFalsy();
@@ -123,4 +125,38 @@ test('buying wood can be undone after removing the last coal factory and blocks 
   expect(disable).toBeDisabled();
   fireEvent.click(buy());
   expect(disable).toBeEnabled();
+});
+
+test('Production shows full ARRC alternatives and removes them when switching back', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  renderApp();
+  addIsland();
+  await setIslandHouses(0, 'eco', '125');
+  const games = gamesPanel();
+  const tree = () => byTestId('production-node-ecoFish').closest('.production-tree')!;
+  expect(tree()).not.toHaveTextContent('Fish farm');
+  fireEvent.click(games.getByRole('button', { name: 'Enable ARRC…' }));
+  expect(tree()).toHaveTextContent('Fish farm ×2');
+  expect(tree()).toHaveTextContent('Deep-sea fishery ×4');
+  expect(tree().querySelectorAll('li.production-node')).toHaveLength(3);
+  expect(tree().querySelectorAll('[aria-label="Fishery short overall"]')).toHaveLength(1);
+  expect(tree()).toHaveTextContent('overall 4 short');
+  fireEvent.click(games.getByRole('button', { name: 'Disable ARRC…' }));
+  expect(tree()).not.toHaveTextContent('Fish farm');
+});
+
+test('ARRC keeps full route rows while overall badges follow the owned recipe', () => {
+  const game = createGame('Recycling');
+  const island = createIsland('Reef');
+  island.factions.eco.houses = { raw: '100', value: 100 };
+  island.factions.eco.maxTier = 2;
+  island.owned.electronicsRecycler = { raw: '2', value: 2 };
+  game.state = { ...game.state, arrc: true, islands: [island] };
+  loadGameLibrary().save!({ activeId: game.id, games: [game] });
+  renderApp();
+  expect(byTestId('production-node-ecoCopperCommunicators').querySelector('output')).toHaveTextContent('1.06');
+  expect(byTestId('extras-ecoCopperCommunicators')).toHaveTextContent('overall ✓');
+  const labels = [...document.querySelectorAll('.production-node output[aria-label*="required buildings"]')]
+    .map((row) => row.getAttribute('aria-label'));
+  expect(new Set(labels).size).toBe(labels.length);
 });

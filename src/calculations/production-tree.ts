@@ -1,8 +1,10 @@
+import { BUILDINGS, type BuildingId } from './building-data';
+import { CONSUMPTION, GOODS, type GoodId } from './goods';
 import type { Faction } from './population';
 import {
   ALTERNATIVE_GROUPS,
   PRODUCTION_NODES,
-  type AlternativeGroup,
+  type ProductionNode,
 } from './production-data';
 
 export type ProductionTreeRow = Readonly<{
@@ -25,105 +27,105 @@ export type ProductionTree = Readonly<{
   variants: readonly ProductionVariant[];
 }>;
 
-const nodeById = new Map(PRODUCTION_NODES.map((node) => [node.id, node]));
-const childrenById = new Map(PRODUCTION_NODES.map((node) => [
-  node.id,
-  PRODUCTION_NODES.filter((candidate) =>
-    candidate.calculation.kind === 'material' && candidate.calculation.parentId === node.id),
-]));
-const alternativeRoots = new Set(ALTERNATIVE_GROUPS.flatMap((group) =>
-  group.options.map((option) => option.rootId)));
+const optionLabels = new Map(ALTERNATIVE_GROUPS.flatMap((group) =>
+  group.options.map(({ rootId, label }) => [rootId, label] as const)));
 
-function subtreeIds(rootId: string): readonly string[] {
-  return [rootId, ...(childrenById.get(rootId) ?? []).flatMap(({ id }) => subtreeIds(id))];
-}
+type Route = { node: ProductionNode; inputs: Choice[] };
+type Choice = Route[];
 
-function validateAlternativeGroups(): void {
-  for (const group of ALTERNATIVE_GROUPS) {
-    const root = nodeById.get(group.rootId);
-    if (!root || root.calculation.kind !== 'primary') {
-      throw new Error(`Alternative group ${group.id} has an invalid primary root`);
-    }
-    if (group.options.length < 2) {
-      throw new Error(`Alternative group ${group.id} needs at least two options`);
-    }
-
-    const treeNodes = new Set(subtreeIds(group.rootId));
-    const seen = new Set<string>();
-    for (const option of group.options) {
-      if (!treeNodes.has(option.rootId)) {
-        throw new Error(`Alternative option ${option.rootId} is outside ${group.rootId}`);
-      }
-      for (const nodeId of subtreeIds(option.rootId)) {
-        if (seen.has(nodeId)) {
-          throw new Error(`Alternative option subtrees overlap at ${nodeId}`);
-        }
-        seen.add(nodeId);
-      }
-    }
-  }
-}
-
-validateAlternativeGroups();
-
-function rowsFor(rootId: string): readonly ProductionTreeRow[] {
-  const rows: ProductionTreeRow[] = [];
-  const visit = (
-    nodeId: string,
-    depth: number,
-    ancestorContinues: readonly boolean[],
-    isLastSibling: boolean,
-  ) => {
-    rows.push({
-      nodeId,
-      depth,
-      ancestorContinues,
-      isLastSibling,
-      alternativeRoot: alternativeRoots.has(nodeId),
+// Keep the archived occurrence IDs and formulas. Extra routes come from the
+// same rates as island balances, including inputs unique to a particular route.
+function buildRoutes(root: ProductionNode, arrc: boolean): Choice {
+  const visit = (goodId: GoodId, rate: number, parent?: ProductionNode): Choice => {
+    const original = PRODUCTION_NODES.filter((node) =>
+      parent ? node.calculation.kind === 'material' && node.calculation.parentId === parent.id
+        : node === root);
+    return GOODS.get(goodId)!.producers.flatMap((producer) => {
+      const { buildingId } = producer;
+      const existing = original.find((node) => node.buildingId === buildingId);
+      if (!arrc && !existing) return [];
+      const node = existing ?? alternate(root, parent, buildingId, rate, producer.rate);
+      return [{
+        node,
+        inputs: (CONSUMPTION.get(buildingId) ?? []).map((input) => visit(input.goodId, input.rate, node)),
+      }];
     });
-    const children = childrenById.get(nodeId) ?? [];
-    children.forEach((child, index) => visit(
-      child.id,
-      depth + 1,
-      depth === 0 ? [] : [...ancestorContinues, !isLastSibling],
-      index === children.length - 1,
-    ));
   };
-  visit(rootId, 0, [], true);
-  return rows;
+  return visit(root.buildingId, 1);
 }
 
-function variantsFor(rootId: string, rows: readonly ProductionTreeRow[]): readonly ProductionVariant[] {
-  const groups = ALTERNATIVE_GROUPS.filter((group) => group.rootId === rootId);
-  const selections = groups.reduce<readonly (readonly AlternativeGroup['options'][number][])[]>(
-    (current, group) => current.flatMap((selection) =>
-      group.options.map((option) => [...selection, option])),
-    [[]],
-  );
-  const nodeIds = rows.map((row) => row.nodeId);
-  const optionSubtrees = new Map(groups.flatMap((group) => group.options)
-    .map((option) => [option.rootId, new Set(subtreeIds(option.rootId))]));
+function alternate(
+  root: ProductionNode, parent: ProductionNode | undefined, buildingId: BuildingId,
+  inputRate: number, producerRate: number,
+): ProductionNode {
+  const id = `${parent?.id ?? root.id}-${buildingId}`;
+  if (parent) return {
+    id, buildingId, faction: root.faction,
+    calculation: { kind: 'material', parentId: parent.id, multiplier: inputRate / producerRate },
+  };
+  if (root.calculation.kind !== 'primary') throw new Error('Production tree needs a primary root');
+  return {
+    ...root, id, buildingId,
+    calculation: {
+      ...root.calculation,
+      satisfaction: root.calculation.satisfaction.map((count) => count * producerRate),
+    },
+  };
+}
 
-  return selections.map((selection) => {
-    const selected = new Set(selection.map((option) => option.rootId));
-    const excluded = [...optionSubtrees.entries()]
-      .filter(([optionRootId]) => !selected.has(optionRootId))
-      .map(([, ids]) => ids);
-    return {
-      id: selection.length === 0 ? 'full' : selection.map((option) => option.rootId).join('+'),
-      label: selection.length === 0
-        ? 'Full chain'
-        : selection.map((option) => option.label).join(' + '),
-      nodeIds: nodeIds.filter((nodeId) => excluded.every((ids) => !ids.has(nodeId))),
-    };
+type Selection = { nodeIds: string[]; options: ProductionNode[] };
+
+// Combine independent inputs only inside the chosen branch. A recycler
+// bypasses the chip factory, including every choice of sand source.
+function selections(choice: Choice): Selection[] {
+  return choice.flatMap(({ node, inputs }) => {
+    let variants: Selection[] = [{ nodeIds: [node.id], options: choice.length > 1 ? [node] : [] }];
+    for (const input of inputs) {
+      const routes = selections(input);
+      variants = variants.flatMap((variant) => routes.map((route) => ({
+        nodeIds: [...variant.nodeIds, ...route.nodeIds],
+        options: [...variant.options, ...route.options],
+      })));
+    }
+    return variants;
   });
 }
 
-export function buildProductionTrees(faction: Faction): readonly ProductionTree[] {
-  return PRODUCTION_NODES
-    .filter((node) => node.faction === faction && node.calculation.kind === 'primary')
-    .map((node) => {
-      const rows = rowsFor(node.id);
-      return { rootId: node.id, rows, variants: variantsFor(node.id, rows) };
-    });
+function catalog(arrc: boolean) {
+  const nodes: ProductionNode[] = [];
+  const trees: Record<Faction, ProductionTree[]> = { eco: [], tycoon: [], tech: [] };
+  for (const root of PRODUCTION_NODES) {
+    if (root.calculation.kind !== 'primary') continue;
+    const routes = buildRoutes(root, arrc);
+    const rows: ProductionTreeRow[] = [];
+    function addRows(choices: Choice[], depth: number, ancestorContinues: boolean[]) {
+      choices.forEach((choice, group) => choice.forEach(({ node, inputs }, index) => {
+        const isLastSibling = group === choices.length - 1 && index === choice.length - 1;
+        nodes.push(node);
+        rows.push({ nodeId: node.id, depth, ancestorContinues, isLastSibling, alternativeRoot: choice.length > 1 });
+        addRows(inputs, depth + 1, depth === 0 ? [] : [...ancestorContinues, !isLastSibling]);
+      }));
+    }
+    addRows([routes], 0, []);
+    const variants = selections(routes).map(({ nodeIds, options }) => ({
+      nodeIds,
+      id: options.map((option) => option.id).join('+') || 'full',
+      label: options.map((option) => optionLabels.get(option.id) ?? `${BUILDINGS[option.buildingId].label} route`).join(' + ') || 'Full chain',
+    }));
+    trees[root.faction].push({ rootId: root.id, rows, variants });
+  }
+  return { nodes, trees };
+}
+
+const base = catalog(false);
+const expanded = catalog(true);
+export const productionNodeById: ReadonlyMap<string, ProductionNode> =
+  new Map(expanded.nodes.map((node) => [node.id, node]));
+
+export function productionNodes(arrc = false): readonly ProductionNode[] {
+  return arrc ? expanded.nodes : PRODUCTION_NODES;
+}
+
+export function buildProductionTrees(faction: Faction, arrc = false): readonly ProductionTree[] {
+  return (arrc ? expanded : base).trees[faction];
 }

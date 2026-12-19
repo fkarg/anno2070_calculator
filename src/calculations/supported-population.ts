@@ -33,7 +33,7 @@ export type SupportedPopulation = Readonly<{
 }>;
 
 // Empire-wide nominal capacity per producer building, in good units.
-function capacityByBuilding(islands: readonly IslandState[]): Map<BuildingId, number | null> {
+export function capacityByBuilding(islands: readonly IslandState[]): Map<BuildingId, number | null> {
   const capacities = new Map<BuildingId, number | null>();
   for (const island of islands) {
     if (!island.settled) continue;

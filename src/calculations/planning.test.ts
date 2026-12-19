@@ -528,3 +528,31 @@ describe('Growth planning', () => {
   });
 
 });
+
+test('ARRC Growth counts one fish need and credits mixed fisheries by output', () => {
+  const state = createInitialAppState();
+  state.plan.factions.eco.intent = { kind: 'residences', houses: editable(125), maxTier: 1 };
+  const land = { ...createIsland('Port'), arrc: true,
+    owned: { fishery: editable(1), fishFarm: editable(1) }, productivity: { fishFarm: editable(50) } };
+  const deep = { ...createIsland('Deep'), arrc: true, underwater: true, owned: { deepFishery: editable(1) } };
+  const gaps = calculateGrowthPlanning(state.plan, [land, deep])!.sequences.eco.at(-1)!.gaps;
+  expect(gaps.filter((gap) => gap.goodId === 'fishery')).toMatchObject([
+    { required: 4, capacity: 3, remaining: 1 },
+  ]);
+});
+
+test('ARRC Growth follows the owned sand mix through to granules without adding alternative demand', () => {
+  const state = createInitialAppState();
+  state.plan.factions.eco.intent = { kind: 'residences', houses: editable(1000), maxTier: 2 };
+  const land = { ...createIsland('Port'), arrc: true,
+    owned: { sandExtractor: editable(1), sandProcessingPlant: editable(2) } };
+  const gaps = calculateGrowthPlanning(state.plan, [land])!.sequences.eco.at(-1)!.gaps;
+  // 12,000 Employees / 571 per factory, one chip factory each, 1/3 extractor per chip factory.
+  // Half the sand uses plants, each making half an extractor and needing one granule producer.
+  const sand = 12000 / 571 / 3;
+  expect(gaps.find((gap) => gap.goodId === 'sandExtractor')?.required).toBeCloseTo(sand);
+  expect(gaps.find((gap) => gap.goodId === 'basaltExtraction')?.required).toBeCloseTo(sand);
+  expect(gaps.findIndex((gap) => gap.goodId === 'basaltExtraction'))
+    .toBeLessThan(gaps.findIndex((gap) => gap.goodId === 'sandExtractor'));
+  expect(gaps.some((gap) => gap.goodId === 'sawmill')).toBe(false);
+});

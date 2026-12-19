@@ -1,8 +1,11 @@
 import { maskSatisfaction, type IgnoredDemandSource } from './demand-policy';
-import { producedGood, type GoodId } from './goods';
+import type { IslandState } from '../island';
+import type { BuildingId } from './building-data';
+import { GOODS, producedGood, type GoodId } from './goods';
 import type { Faction } from './population';
 import { calculateMaterial, calculatePrimary } from './production';
-import { PRODUCTION_NODES } from './production-data';
+import { productionNodeById as nodeById, productionNodes } from './production-tree';
+import { capacityByBuilding } from './supported-population';
 
 export type GrowthDemandChain = Readonly<{
   source: IgnoredDemandSource;
@@ -17,8 +20,6 @@ export type GrowthRequirementSnapshot = Readonly<{
   chains: readonly GrowthDemandChain[];
 }>;
 
-const nodeById = new Map(PRODUCTION_NODES.map((node) => [node.id, node]));
-
 function pathToRoot(nodeId: string): readonly string[] {
   const reversed = [nodeId];
   let node = nodeById.get(nodeId)!;
@@ -27,6 +28,36 @@ function pathToRoot(nodeId: string): readonly string[] {
     node = nodeById.get(node.calculation.parentId)!;
   }
   return reversed.reverse();
+}
+
+// Count a good once in its standard producer units. Only its inputs depend
+// on which routes supply it. Split those inputs by nominal output (as in
+// empireUtilization), defaulting to the standard route for an unbuilt good.
+export function growthPaths(islands: readonly IslandState[]) {
+  const arrc = islands.some((island) => island.arrc);
+  const shares = new Map<BuildingId, number>();
+  if (arrc) {
+    const capacity = capacityByBuilding(islands);
+    for (const { producers } of GOODS.values()) {
+      if (producers.length === 1) continue;
+      const total = producers.reduce((sum, { buildingId }) => sum + (capacity.get(buildingId) ?? 0), 0);
+      if (total > 0) {
+        for (const { buildingId } of producers) shares.set(buildingId, (capacity.get(buildingId) ?? 0) / total);
+      }
+    }
+  }
+
+  return productionNodes(arrc).flatMap((node) => {
+    const goodId = producedGood(node.buildingId);
+    if (goodId !== node.buildingId) return [];
+    const pathNodeIds = pathToRoot(node.id);
+    let share = 1;
+    for (const id of pathNodeIds.slice(0, -1)) {
+      const { buildingId } = nodeById.get(id)!;
+      share *= shares.get(buildingId) ?? (producedGood(buildingId) === buildingId ? 1 : 0);
+    }
+    return share > 0 ? [{ goodId, pathNodeIds, share }] : [];
+  });
 }
 
 function tierContribution(
@@ -57,13 +88,11 @@ export function calculateGrowthRequirements(
   population: Record<Faction, readonly number[]>,
   recycling: boolean,
   ignoredDemands: readonly IgnoredDemandSource[],
+  paths = growthPaths([]),
 ): ReadonlyMap<GoodId, GrowthRequirementSnapshot> {
   const chains = new Map<GoodId, GrowthDemandChain[]>();
 
-  for (const node of PRODUCTION_NODES) {
-    const goodId = producedGood(node.buildingId);
-    if (goodId === null || goodId !== node.buildingId) continue;
-    const pathNodeIds = pathToRoot(node.id);
+  for (const { goodId, pathNodeIds, share } of paths) {
     const root = nodeById.get(pathNodeIds[0])!;
     if (root.calculation.kind !== 'primary') throw new Error('Demand path lacks a primary root');
     const sourceGoodId = producedGood(root.buildingId)!;
@@ -77,7 +106,7 @@ export function calculateGrowthRequirements(
     });
     satisfaction.forEach((satisfied, tier) => {
       if (satisfied === 0) return;
-      const required = tierContribution(pathNodeIds, population, tier, recycling);
+      const required = tierContribution(pathNodeIds, population, tier, recycling) * share;
       if (required === 0) return;
       const entries = chains.get(goodId) ?? [];
       entries.push({

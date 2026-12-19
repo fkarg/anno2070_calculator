@@ -56,7 +56,7 @@ describe('buildProductionTrees', () => {
 
   test('pins the selected option roots in every alternative combination', () => {
     const trees = (['eco', 'tycoon', 'tech'] as const)
-      .flatMap(buildProductionTrees);
+      .flatMap((faction) => buildProductionTrees(faction));
     const optionRoots = [
       'ecoMicrochipsCommunicators', 'ecoElectronicsRecyclerCommunicators',
       'ecoMicrochipsServiceBots', 'ecoElectronicsRecyclerServiceBots',
@@ -102,4 +102,15 @@ describe('buildProductionTrees', () => {
       expect(actual).toEqual(expected);
     }
   });
+});
+
+test('ARRC nests granule sources under the sand plant and excludes them from recycling', () => {
+  const tree = buildProductionTrees('eco', true).find(({ rootId }) => rootId === 'ecoCommunicators')!;
+  // River sand, two granule sources for processed sand, or a recycler.
+  expect(tree.variants).toHaveLength(4);
+  const recycler = tree.variants.filter(({ nodeIds }) => nodeIds.includes('ecoElectronicsRecyclerCommunicators'));
+  expect(recycler).toHaveLength(1);
+  expect(recycler[0].nodeIds).toEqual(['ecoCommunicators', 'ecoElectronicsRecyclerCommunicators']);
+  expect(tree.variants.map(({ nodeIds }) => nodeIds.length).sort()).toEqual([2, 4, 5, 5]);
+  expect(new Set(tree.variants.map(({ id }) => id)).size).toBe(4);
 });

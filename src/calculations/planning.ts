@@ -1,8 +1,8 @@
 import { isArrcBuilding } from './building-data';
 import { sumIslandHouses, sumIslandPopulations, type IslandState } from '../island';
 import { FACTIONS, type CalculatorState } from '../model';
-import { CONSUMPTION, producedGood, type GoodId } from './goods';
-import { calculateGrowthRequirements, type GrowthDemandChain } from './growth-requirements';
+import { CONSUMERS, producedGood, type GoodId } from './goods';
+import { calculateGrowthRequirements, growthPaths, type GrowthDemandChain } from './growth-requirements';
 import { resolvePopulationTarget, type ResolvedPopulationTarget } from './population-target';
 import {
   applyPopulationOverrides,
@@ -260,36 +260,29 @@ for (const [index, node] of PRODUCTION_NODES.entries()) {
   if (goodId === node.buildingId && !catalogOrder.has(goodId)) catalogOrder.set(goodId, index);
 }
 
-const consumers = new Map<GoodId, Set<GoodId>>();
-for (const [buildingId, inputs] of CONSUMPTION) {
-  // Growth orders the standard chain rows, independently of optional sources.
-  if (isArrcBuilding(buildingId)) continue;
-  const consumerGood = producedGood(buildingId);
-  if (consumerGood === null) continue;
-  for (const input of inputs) {
-    const entries = consumers.get(input.goodId) ?? new Set<GoodId>();
-    entries.add(consumerGood);
-    consumers.set(input.goodId, entries);
+// Rank inputs ahead of their consumers. Optional edges (wood → coal, for
+// example) affect only ARRC games. The goods graph is acyclic.
+function gapOrder(arrc: boolean) {
+  const depths = new Map<GoodId, number>();
+  function inputDepth(goodId: GoodId): number {
+    const known = depths.get(goodId);
+    if (known !== undefined) return known;
+    let depth = 0;
+    for (const buildingId of CONSUMERS.get(goodId) ?? []) {
+      if (!arrc && isArrcBuilding(buildingId)) continue;
+      const output = producedGood(buildingId);
+      if (output !== null) depth = Math.max(depth, 1 + inputDepth(output));
+    }
+    depths.set(goodId, depth);
+    return depth;
   }
-}
-
-const depthMemo = new Map<GoodId, number>();
-function inputDepth(goodId: GoodId, visiting = new Set<GoodId>()): number {
-  const memoized = depthMemo.get(goodId);
-  if (memoized !== undefined) return memoized;
-  if (visiting.has(goodId)) return 0;
-  const nextVisiting = new Set(visiting).add(goodId);
-  const depth = Math.max(0, ...[...(consumers.get(goodId) ?? [])]
-    .map((consumer) => 1 + inputDepth(consumer, nextVisiting)));
-  depthMemo.set(goodId, depth);
-  return depth;
-}
-
-function compareGaps(left: GrowthGap, right: GrowthGap): number {
-  return inputDepth(right.goodId) - inputDepth(left.goodId)
+  return (left: GrowthGap, right: GrowthGap) => inputDepth(right.goodId) - inputDepth(left.goodId)
     || (catalogOrder.get(left.goodId) ?? Number.MAX_SAFE_INTEGER)
       - (catalogOrder.get(right.goodId) ?? Number.MAX_SAFE_INTEGER);
 }
+
+const standardOrder = gapOrder(false);
+const arrcOrder = gapOrder(true);
 
 type Requirements = ReturnType<typeof calculateGrowthRequirements>;
 
@@ -302,6 +295,7 @@ function buildGaps(
   previous: Requirements,
   baseline: Requirements,
   capacities: Partial<Record<GoodId, number | null>>,
+  compareGaps: typeof standardOrder,
 ): GrowthGap[] {
   return [...requirements].map(([goodId, snapshot]) => {
     const capacity = capacities[goodId] ?? 0;
@@ -359,12 +353,15 @@ export function calculateGrowthPlanning(
   const capacities = effectiveCapacities(islands, state.ignoredDemands);
   if (Object.values(capacities).some((capacity) => capacity === null)) return null;
 
-  const baselineRequirements = calculateGrowthRequirements(actual, state.recycling, state.ignoredDemands);
+  const compareGaps = islands.some((island) => island.arrc) ? arrcOrder : standardOrder;
+  const paths = growthPaths(islands);
+  const baselineRequirements = calculateGrowthRequirements(actual, state.recycling, state.ignoredDemands, paths);
   const baselineGaps = buildGaps(
     baselineRequirements,
     new Map(),
     baselineRequirements,
     capacities,
+    compareGaps,
   );
   const sequences: Record<Faction, readonly GrowthMilestone[]> = {
     eco: [],
@@ -403,8 +400,8 @@ export function calculateGrowthPlanning(
       const populationAfter = gate?.met === false
         ? clonePopulations(populationBefore)
         : intendedPopulationAfter;
-      const requirements = calculateGrowthRequirements(populationAfter, state.recycling, state.ignoredDemands);
-      const gaps = buildGaps(requirements, previousRequirements, baselineRequirements, capacities);
+      const requirements = calculateGrowthRequirements(populationAfter, state.recycling, state.ignoredDemands, paths);
+      const gaps = buildGaps(requirements, previousRequirements, baselineRequirements, capacities, compareGaps);
       const housesToBuild = gate?.met === false ? 0 : Math.max(0, descriptor.houses - previousHouses);
       previousPopulation = populationAfter;
       previousRequirements = requirements;

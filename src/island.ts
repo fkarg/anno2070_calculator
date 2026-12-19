@@ -9,7 +9,7 @@ import {
 import type { GoodId } from './calculations/goods';
 import { createModifiers, type BuildingModifiers } from './calculations/modifiers';
 import type { Faction } from './calculations/population';
-import { PRODUCTION_NODES } from './calculations/production-data';
+import { productionNodes } from './calculations/production-tree';
 import {
   createFactionState,
   createInitialState,
@@ -174,8 +174,8 @@ export function sumIslandHouses(islands: readonly IslandState[]): Record<Faction
 // The Prod % each Production chain row runs at: the island Prod % of the
 // owned buildings of that type, weighted by count; 100 where none are owned.
 // Null when an owned count or Prod % on a settled island is invalid.
-export function ownedProductivity(islands: readonly IslandState[]): Record<string, number | null> {
-  return Object.fromEntries(PRODUCTION_NODES.map((node) => {
+export function ownedProductivity(islands: readonly IslandState[], arrc = false): Record<string, number | null> {
+  return Object.fromEntries(productionNodes(arrc).map((node) => {
     let count = 0;
     let weighted = 0;
     for (const island of islands) {

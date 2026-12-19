@@ -11,13 +11,16 @@ import type { OperatingImpact } from '../calculations/building-data';
 import type { Faction } from '../calculations/population';
 import { formatRequirement } from '../calculations/production';
 import { PRODUCTION_NODES, type ProductionNode } from '../calculations/production-data';
-import { buildProductionTrees, type ProductionTreeRow } from '../calculations/production-tree';
-import type { IslandState } from '../island';
+import { buildProductionTrees, productionNodeById as nodeById, type ProductionTreeRow } from '../calculations/production-tree';
+import { sumIslandPopulations, type IslandState } from '../island';
+import { calculateAvailableProduction, createDefaultProductivity } from '../calculations/calculate-production';
+import { growthPaths } from '../calculations/growth-requirements';
 import { FACTIONS, FACTION_CONFIGS, type CalculatorState, type EditableNumber } from '../model';
 import { HelpTip } from './HelpTip';
 import { OperatingImpactValues } from './OperatingImpactValues';
 
 type ProductionSectionProps = {
+  arrc: boolean;
   state: CalculatorState;
   results: Record<string, number | null>;
   targetResults: Record<string, number | null>;
@@ -32,8 +35,6 @@ type ProductionSectionProps = {
   onWholeBuildingsChange: (checked: boolean) => void;
 };
 
-const nodeById = new Map(PRODUCTION_NODES.map((node) => [node.id, node]));
-
 // Owned building counts summed over settled islands, per canonical building.
 function ownedByBuilding(islands: readonly IslandState[]): Map<BuildingId, number | null> {
   const totals = new Map<BuildingId, number | null>();
@@ -47,15 +48,22 @@ function ownedByBuilding(islands: readonly IslandState[]): Map<BuildingId, numbe
   return totals;
 }
 
-// Full-demand requirement per good: canonical rows only, summed across chains.
-function demandRequirementByGood(results: Record<string, number | null>): Map<GoodId, number | null> {
+// ARRC rows compare complete alternatives. Overall amounts instead use the
+// same mix as Growth, in standard units so Prod % is counted only in capacity.
+function demandRequirementByGood(props: ProductionSectionProps): Map<GoodId, number | null> {
+  const results = props.arrc ? calculateAvailableProduction({
+    arrc: true,
+    population: sumIslandPopulations(props.islands),
+    productivity: createDefaultProductivity(true),
+    recycling: props.state.recycling,
+    wholeBuildings: false,
+    ignoredDemands: props.state.ignoredDemands,
+  }) : props.results;
   const required = new Map<GoodId, number | null>();
-  for (const node of PRODUCTION_NODES) {
-    if (producedGood(node.buildingId) !== node.buildingId) continue;
-    const goodId = node.buildingId;
+  for (const { goodId, pathNodeIds, share } of growthPaths(props.islands)) {
     const current = required.get(goodId);
-    const result = results[node.id];
-    required.set(goodId, current === null || result === null ? null : (current ?? 0) + (result ?? 0));
+    const result = results[pathNodeIds.at(-1)!];
+    required.set(goodId, current === null || result === null ? null : (current ?? 0) + result * share);
   }
   return required;
 }
@@ -68,8 +76,17 @@ function rootNode(node: ProductionNode): ProductionNode {
   return current;
 }
 
-function context(node: ProductionNode): string {
+function context(node: ProductionNode, arrc: boolean): string {
   const factionLabel = FACTION_CONFIGS[node.faction].label;
+  if (arrc) {
+    const path = [];
+    let parent = node;
+    while (parent.calculation.kind === 'material') {
+      parent = nodeById.get(parent.calculation.parentId)!;
+      path.unshift(BUILDINGS[parent.buildingId].label);
+    }
+    return [factionLabel, ...path].join(', ');
+  }
   const duplicates = PRODUCTION_NODES.filter(
     (candidate) => candidate.faction === node.faction && candidate.buildingId === node.buildingId,
   );
@@ -107,9 +124,10 @@ function ProductionFaction({
   demandByGood,
   empireBalances,
   productivity: productivities,
+  arrc,
 }: Pick<
   ProductionSectionProps,
-  'results' | 'targetResults' | 'operatingImpacts' | 'empireBalances' | 'productivity'
+  'results' | 'targetResults' | 'operatingImpacts' | 'empireBalances' | 'productivity' | 'arrc'
 > & {
   faction: Faction;
   owned: Map<BuildingId, number | null>;
@@ -130,12 +148,13 @@ function ProductionFaction({
           <span>prod %</span>
           <span>costs · rounded / fractional · owned / overall / chain target Δ</span>
         </div>
-        {buildProductionTrees(faction).map((tree) => {
+        {buildProductionTrees(faction, arrc).map((tree) => {
           const rootNode = nodeById.get(tree.rootId)!;
           const root = BUILDINGS[rootNode.buildingId];
           // A chain dims when nothing demands it — works for island-driven
           // populations and manual tier caps alike (requirement is exactly 0).
           const inactive = results[tree.rootId] === 0;
+          const shownGoods = new Set<GoodId>();
           return (
           <section className={`production-tree${inactive ? ' production-tree--inactive' : ''}`} key={tree.rootId}>
             {inactive && <p className="visually-hidden">Unavailable at the selected highest population tier.</p>}
@@ -147,14 +166,15 @@ function ProductionFaction({
               const result = results[node.id];
               const fractionalImpact = operatingImpacts.direct[node.id];
               const roundedImpact = operatingImpacts.roundedDirect[node.id];
-              const labelContext = context(node);
+              const labelContext = context(node, arrc);
               const relationship = node.calculation.kind === 'primary'
                 ? 'Primary product.'
                 : `Level ${row.depth + 1} dependency of ${BUILDINGS[nodeById.get(node.calculation.parentId)!.buildingId].label}.${row.alternativeRoot ? ' Alternative source.' : ''}`;
 
               // Owned counts and capacity render once per good, on its
               // canonical producer's row (owned recyclers count as chips).
-              const canonical = producedGood(node.buildingId) === node.buildingId;
+              const canonical = producedGood(node.buildingId) === node.buildingId && !shownGoods.has(node.buildingId);
+              if (canonical) shownGoods.add(node.buildingId);
               let ownedTotal: number | null = 0;
               const empireEntry = canonical ? empireBalances[node.buildingId as GoodId] : undefined;
               const capacity = empireEntry === undefined ? 0 : empireEntry.capacity;
@@ -369,7 +389,7 @@ function ProductionFaction({
 
 export function ProductionSection(props: ProductionSectionProps) {
   const owned = ownedByBuilding(props.islands);
-  const demandByGood = demandRequirementByGood(props.results);
+  const demandByGood = demandRequirementByGood(props);
   const islandNames = new Map(props.islands.map((island) => [island.id, island.name]));
 
   return (
@@ -388,8 +408,8 @@ export function ProductionSection(props: ProductionSectionProps) {
         </div>
       </div>
 
-      {props.islands.some((island) => island.arrc) && <p className="production-section__derived">
-        ARRC producers count toward what you own and make. Chain estimates use the standard Deep Ocean buildings.
+      {props.arrc && <p className="production-section__derived">
+        Each alternative shows the full amount needed. Use one route per good when comparing totals.
       </p>}
       <div className="production-options" role="group" aria-label="View options">
         <span className="production-options__label">View options</span>

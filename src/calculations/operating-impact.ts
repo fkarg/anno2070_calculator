@@ -1,10 +1,7 @@
 import { islandProductivity, type IslandState } from '../island';
 import { BUILDINGS, TYCOON_ECO_BUILDINGS, type BuildingId, type OperatingImpact } from './building-data';
 import { applyModifiers, type BuildingModifiers } from './modifiers';
-import { PRODUCTION_NODES } from './production-data';
-import { buildProductionTrees } from './production-tree';
-
-const nodeById = new Map(PRODUCTION_NODES.map((node) => [node.id, node]));
+import { buildProductionTrees, productionNodes, productionNodeById as nodeById } from './production-tree';
 
 export const ZERO_OPERATING_IMPACT: OperatingImpact = {
   maintenanceCredits: 0,
@@ -128,10 +125,11 @@ export function calculateOwnedImpact(islands: readonly IslandState[], global: Bu
 
 export function calculateOperatingImpacts(
   requirements: Readonly<Record<string, number | null>>,
+  arrc = false,
 ): ProductionOperatingImpacts {
   const direct: Record<string, OperatingImpact | null> = {};
   const roundedDirect: Record<string, OperatingImpact | null> = {};
-  for (const node of PRODUCTION_NODES) {
+  for (const node of productionNodes(arrc)) {
     const count = requirements[node.id];
     direct[node.id] = count === null
       ? null
@@ -142,7 +140,7 @@ export function calculateOperatingImpacts(
   }
 
   const byRoot: Record<string, readonly VariantOperatingImpact[]> = {};
-  for (const tree of (['eco', 'tycoon', 'tech'] as const).flatMap(buildProductionTrees)) {
+  for (const tree of (['eco', 'tycoon', 'tech'] as const).flatMap((faction) => buildProductionTrees(faction, arrc))) {
     byRoot[tree.rootId] = tree.variants.map((variant) => {
       let impact: OperatingImpact | null = ZERO_OPERATING_IMPACT;
       let roundedBuildings: RoundedBuildingRequirement[] | null = [];

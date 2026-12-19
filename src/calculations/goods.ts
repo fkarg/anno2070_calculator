@@ -137,12 +137,19 @@ const standaloneGoodByBuilding = new Map<BuildingId, GoodId>(
 type OptionRole = Readonly<{ goodId: GoodId; rate: number }>;
 const optionRoles = new Map<string, OptionRole>();
 for (const group of ALTERNATIVE_GROUPS) {
+  if (group.options.length < 2) throw new Error(`Group ${group.id} needs at least two options`);
   const canonical = nodeById.get(group.options[0].rootId)!;
   if (canonical.calculation.kind !== 'material') throw new Error(`Group ${group.id} lacks a material canonical option`);
+  let root = canonical;
+  while (root.calculation.kind === 'material') root = nodeById.get(root.calculation.parentId)!;
+  if (root.id !== group.rootId) throw new Error(`Group ${group.id} is outside ${group.rootId}`);
   const canonicalMultiplier = canonical.calculation.multiplier;
   for (const option of group.options) {
     const node = nodeById.get(option.rootId)!;
     if (node.calculation.kind !== 'material') throw new Error(`Group option ${option.rootId} is not material`);
+    if (node.calculation.parentId !== canonical.calculation.parentId || optionRoles.has(option.rootId)) {
+      throw new Error(`Group ${group.id} needs distinct sibling options`);
+    }
     optionRoles.set(option.rootId, {
       goodId: canonical.buildingId,
       rate: canonicalMultiplier / node.calculation.multiplier,

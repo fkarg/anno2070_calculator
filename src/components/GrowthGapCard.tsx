@@ -2,7 +2,7 @@ import { BUILDINGS, type BuildingId } from '../calculations/building-data';
 import { sameDemandSource, type IgnoredDemandSource } from '../calculations/demand-policy';
 import type { GrowthGap } from '../calculations/planning';
 import { formatRequirement } from '../calculations/production';
-import { PRODUCTION_NODES } from '../calculations/production-data';
+import { productionNodeById as nodeById } from '../calculations/production-tree';
 import type { IslandState } from '../island';
 import { FACTION_CONFIGS } from '../model';
 import { ProducerActions } from './ProducerActions';
@@ -17,7 +17,6 @@ type Props = {
   onIgnoreDemand: (source: IgnoredDemandSource) => void;
 };
 
-const nodeById = new Map(PRODUCTION_NODES.map((node) => [node.id, node]));
 
 export function GrowthGapCard({ gap, islands, subtitle, testId, onApplyBuilding, onIgnoreDemand }: Props) {
   const sources = gap.chains.map((chain) => chain.source).filter((source, index, entries) => (

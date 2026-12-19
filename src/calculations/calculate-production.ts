@@ -2,9 +2,10 @@ import type { Faction } from './population';
 import { maskSatisfaction, type IgnoredDemandSource } from './demand-policy';
 import { producedGood } from './goods';
 import { calculateMaterial, calculatePrimary } from './production';
-import { PRODUCTION_NODES } from './production-data';
+import { productionNodes } from './production-tree';
 
 export type ProductionInput = {
+  arrc?: boolean;
   population: Record<Faction, readonly number[]>;
   productivity: Record<string, number>;
   recycling: boolean;
@@ -13,6 +14,7 @@ export type ProductionInput = {
 };
 
 export type AvailableProductionInput = {
+  arrc?: boolean;
   population: Record<Faction, readonly number[] | null>;
   productivity: Record<string, number | null>;
   recycling: boolean;
@@ -20,14 +22,14 @@ export type AvailableProductionInput = {
   ignoredDemands: readonly IgnoredDemandSource[];
 };
 
-export function createDefaultProductivity(): Record<string, number> {
-  return Object.fromEntries(PRODUCTION_NODES.map((node) => [node.id, 100]));
+export function createDefaultProductivity(arrc = false): Record<string, number> {
+  return Object.fromEntries(productionNodes(arrc).map((node) => [node.id, 100]));
 }
 
 export function calculateProduction(input: ProductionInput): Record<string, number> {
   const result: Record<string, number> = {};
 
-  for (const node of PRODUCTION_NODES) {
+  for (const node of productionNodes(input.arrc)) {
     const productivity = input.productivity[node.id];
     if (node.calculation.kind === 'primary') {
       const satisfaction = maskSatisfaction({
@@ -63,7 +65,7 @@ export function calculateAvailableProduction(
 ): Record<string, number | null> {
   const result: Record<string, number | null> = {};
 
-  for (const node of PRODUCTION_NODES) {
+  for (const node of productionNodes(input.arrc)) {
     const productivity = input.productivity[node.id];
     if (productivity === null) {
       result[node.id] = null;
