@@ -44,6 +44,26 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
   }, []);
   const { games } = library;
   const selected = games.find(({ id }) => id === selectedId);
+  const arrc = active.state.arrc;
+  const underwaterHomes = active.state.islands.find(({ underwater, factions }) =>
+    underwater && (factions.tech.houses?.value !== 0 || factions.tech.overrides.some((entry) => entry !== null)));
+
+  function changeArrc() {
+    if (arrc && underwaterHomes) return;
+    const action = arrc ? 'Disable' : 'Enable';
+    const message = `${action} ARRC 2.11 for “${active.name ?? 'Unnamed game'}”?\n`
+      + 'This changes power and ecobalance calculations for this game only.'
+      + (underwaterHomes ? '\nSaved underwater Tech residences will count toward population and needs.' : '');
+    if (!window.confirm(message)) return;
+    setError('');
+    setTransferText('');
+    onChange({
+      ...library,
+      games: games.map((game) => game.id === active.id
+        ? { ...game, state: { ...game.state, arrc: arrc ? undefined : true } }
+        : game),
+    });
+  }
 
   function chooseName(message: string, suggested: string, reservedName?: string): string | null {
     const name = window.prompt(message, suggested)?.trim();
@@ -86,7 +106,7 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
       return;
     }
     const name = chooseName('Name the imported game.', imported.name ?? '');
-    if (name !== null && window.confirm(`Import as “${name}” and switch to the new game?`)) {
+    if (name !== null && window.confirm(`Import as “${name}” and switch to the new game?\nARRC 2.11 ${imported.state.arrc ? 'enabled' : 'disabled'}.`)) {
       switchGame(createGame(name, imported.state), true);
     }
   };
@@ -100,6 +120,14 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
           Export a game to back it up or to open it in another browser.
         </p>
         <LastSaved game={active} label="Active game last saved" now={now} />
+        <div className="game-manager__storage">
+          <strong>ARRC 2.11 · {arrc ? 'Enabled' : 'Disabled'}</strong>
+          <p>Early support for underwater Tech residences and changes to power and ecobalance buildings.</p>
+          {arrc && underwaterHomes && <p>Clear underwater Tech residences on {underwaterHomes.name} and any population overrides there before disabling ARRC.</p>}
+          <button type="button" disabled={Boolean(arrc && underwaterHomes)} onClick={changeArrc}>
+            {arrc ? 'Disable ARRC…' : 'Enable ARRC…'}
+          </button>
+        </div>
         <div className="game-manager__actions">
           <button type="button" onClick={() => {
             setError('');
@@ -121,8 +149,8 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
             Saved games
             <select value={selectedId} onChange={(event) => setSelectedId(event.target.value)}>
               <option value="">Choose a game…</option>
-              {games.filter(({ name }) => name !== null).map(({ id, name }) => (
-                <option key={id} value={id}>{name}</option>
+              {games.filter(({ name }) => name !== null).map(({ id, name, state }) => (
+                <option key={id} value={id}>{name}{state.arrc && ' · ARRC 2.11'}</option>
               ))}
             </select>
           </label>
@@ -131,7 +159,7 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
             if (selected === undefined) return;
             const timestamp = selected.lastSavedAt === null ? 'Last saved: unknown.'
               : `Last saved: ${SAVE_TIME.format(selected.lastSavedAt)} (${formatSaveAge(selected.lastSavedAt, Date.now())}).`;
-            if (window.confirm(`Load “${selected.name}”?\n${timestamp}\nThis switches the active game.`)) {
+            if (window.confirm(`Load “${selected.name}”?\n${timestamp}\nThis switches the active game. ARRC 2.11 ${selected.state.arrc ? 'enabled' : 'disabled'}.`)) {
               switchGame(selected, true);
             }
           }}>Load game</button>

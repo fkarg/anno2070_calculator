@@ -15,6 +15,26 @@ const NO_MODIFIERS = createModifiers();
 const editable = (value: number) => ({ raw: String(value), value });
 
 describe('islandOperatingImpact', () => {
+  test('ARRC rebalances power and ecobalance buildings only in the active game', () => {
+    const island = createIsland('A');
+    island.owned = { nuclearPowerPlant: editable(1), monitoringStation: editable(1), fishery: editable(2) };
+    // The warehouse and fisheries keep their usual costs in both games.
+    expect(islandOperatingImpact({ ...island, arrc: true }, NO_MODIFIERS))
+      .toEqual({ maintenanceCredits: -130, power: 729, ecoBalance: 68 });
+    expect(islandOperatingImpact(island, NO_MODIFIERS))
+      .toEqual({ maintenanceCredits: -160, power: 479, ecoBalance: 30 });
+  });
+
+  test('ARRC output is the base for modifiers and productivity', () => {
+    const island = createIsland('A');
+    island.owned = { thermalPowerStation: editable(1) };
+    island.productivity = { thermalPowerStation: editable(50) };
+    const global = { ...NO_MODIFIERS, energy: { thermalPowerStation: editable(25) } };
+    // 120 × 1.25 × 0.5 plus the warehouse.
+    expect(calculateOwnedImpact([{ ...island, arrc: true }], global))
+      .toEqual({ maintenanceCredits: -80, power: 81, ecoBalance: 0 });
+  });
+
   test('settled islands include the warehouse base; power plants add on top', () => {
     const island = createIsland('A');
     island.owned = { fishery: editable(2), windPark: editable(1) };

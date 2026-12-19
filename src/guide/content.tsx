@@ -9,6 +9,7 @@ export type GuideTab = Readonly<{ id: string; title: string; intro: string; sect
 
 // The calculator's vocabulary: one word per idea. Keep UI text to these words.
 export const GLOSSARY: readonly Readonly<{ word: string; kind?: TermKind; meaning: string; aliases: string }>[] = [
+  { word: 'ARRC', meaning: 'Optional Anno 2170 mod for Deep Ocean. Enable it separately for each game under Games.', aliases: 'A.R.R.C.' },
   { word: 'needed', kind: 'needed', meaning: "What an island uses at full supply: its residents' needs plus the inputs its buildings draw.", aliases: 'full demand, current full demand, demand' },
   { word: 'made', kind: 'made', meaning: 'What your owned buildings produce, at their Prod %.', aliases: 'capacity' },
   { word: 'short', kind: 'short', meaning: 'What is still uncovered after imports.', aliases: 'missing, shortfall, deficit' },
@@ -205,6 +206,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       { id: 'saving-and-games', title: 'Saving, games and backups', body: <>
         <Options items={[
           ['Autosave', 'every change is saved in this browser.'],
+          ['ARRC', 'New games start with ARRC off. Enable ARRC under Games and confirm the game name. Underwater islands can house Tech residents, and power and ecobalance buildings use ARRC values. Remove underwater Tech residences and their overrides before disabling ARRC.'],
           ['Games', 'New game, Save as… a named copy, Load, and Download file / Open file… (a .json file) or Export / Import as text, for backups or other browsers.'],
           ['View preferences', 'such as coverage filters stay in this browser and are not part of games or exports.'],
         ]} />

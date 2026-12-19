@@ -55,6 +55,25 @@ export type ProductionOperatingImpacts = Readonly<{
 export const WAREHOUSE_IMPACT: OperatingImpact = { maintenanceCredits: -10, power: 6, ecoBalance: 0 };
 export const DEEP_SEA_WAREHOUSE_IMPACT: OperatingImpact = { maintenanceCredits: -60, power: 8, ecoBalance: 0 };
 
+// Changed entries from ARRC 2.11 buildings_arrc.xml, Energy Rebalance and
+// Ecobalance Rebalance. Active energy and eco values use 4096 units per point.
+const ARRC_IMPACTS: Partial<Record<BuildingId, OperatingImpact>> = {
+  windPark: { maintenanceCredits: -20, power: 20, ecoBalance: 0 },
+  offshoreWindPark: { maintenanceCredits: -40, power: 40, ecoBalance: 0 },
+  thermalPowerStation: { maintenanceCredits: -70, power: 120, ecoBalance: 0 },
+  solarTowerGenerator: { maintenanceCredits: -90, power: 250, ecoBalance: 0 },
+  coalPowerStation: { maintenanceCredits: -20, power: 60, ecoBalance: -15 },
+  nuclearPowerPlant: { maintenanceCredits: -70, power: 750, ecoBalance: -22 },
+  marineCurrentPowerPlant: { maintenanceCredits: -36, power: 40, ecoBalance: 0 },
+  hydroelectricPowerPlant: { maintenanceCredits: -120, power: 500, ecoBalance: 0 },
+  geothermicPowerPlant: { maintenanceCredits: -350, power: 1500, ecoBalance: 0 },
+  weatherControlStation: { maintenanceCredits: -25, power: -10, ecoBalance: 25 },
+  monitoringStation: { maintenanceCredits: -40, power: -25, ecoBalance: 90 },
+  ozoneMakerStation: { maintenanceCredits: -100, power: -60, ecoBalance: 100 },
+  riverSewageTreatmentPlant: { maintenanceCredits: -200, power: -150, ecoBalance: 300 },
+  wasteCompactor: { maintenanceCredits: -60, power: -15, ecoBalance: 120 },
+};
+
 // One island's summed impact, with the wiki eco rules applied: Tycoon eco
 // buildings only fill the balance up to 0, and underwater islands have no
 // ecobalance at all (their eco reads 0; the display shows a dash).
@@ -64,16 +83,18 @@ export function islandOperatingImpact(island: IslandState, global: BuildingModif
     ? (island.underwater ? DEEP_SEA_WAREHOUSE_IMPACT : WAREHOUSE_IMPACT)
     : ZERO_OPERATING_IMPACT;
   let tycoonEcoOutput = 0;
-  for (const [buildingId, entry] of Object.entries(island.owned)) {
+  for (const [id, entry] of Object.entries(island.owned)) {
     if (entry.value === null) return null;
-    const definition = BUILDINGS[buildingId as BuildingId];
-    const modified = applyModifiers(definition.operatingImpact, buildingId as BuildingId, [global, island.modifiers]);
+    const buildingId = id as BuildingId;
+    const definition = BUILDINGS[buildingId];
+    const override = island.arrc ? ARRC_IMPACTS[buildingId] : undefined;
+    const modified = applyModifiers(override ?? definition.operatingImpact, buildingId, [global, island.modifiers]);
     if (modified === null) return null;
     let scaled = scaleOperatingImpact(modified, entry.value);
     if (definition.scalableOutput) {
       // Population-scaled buildings: the % scales their positive output only;
       // maintenance and their own consumption stay full.
-      const productivity = islandProductivity(island, buildingId as BuildingId);
+      const productivity = islandProductivity(island, buildingId);
       if (productivity === null) return null;
       scaled = {
         maintenanceCredits: scaled.maintenanceCredits,
@@ -81,7 +102,7 @@ export function islandOperatingImpact(island: IslandState, global: BuildingModif
         ecoBalance: scaled.ecoBalance > 0 ? scaled.ecoBalance * (productivity / 100) : scaled.ecoBalance,
       };
     }
-    if (TYCOON_ECO_BUILDINGS.has(buildingId as BuildingId)) {
+    if (TYCOON_ECO_BUILDINGS.has(buildingId)) {
       tycoonEcoOutput += scaled.ecoBalance;
       scaled = { ...scaled, ecoBalance: 0 };
     }

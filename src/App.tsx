@@ -44,6 +44,7 @@ export function App() {
   const [modifiersOpen, setModifiersOpen] = useState(false);
   const active = library.games.find(({ id }) => id === library.activeId)!;
   const state = active.state;
+  const islands = state.arrc ? state.islands.map((island) => ({ ...island, arrc: true })) : state.islands;
 
   useEffect(() => {
     if (saveNotice === 0) return;
@@ -77,16 +78,16 @@ export function App() {
   const updatePlan = (updater: (current: CalculatorState) => CalculatorState) =>
     update((current) => ({ ...current, plan: updater(current.plan) }));
 
-  const islandHouses = sumIslandHouses(state.islands);
-  const islandPopulations = sumIslandPopulations(state.islands);
+  const islandHouses = sumIslandHouses(islands);
+  const islandPopulations = sumIslandPopulations(islands);
   const targets = {
     eco: resolvePopulationTarget('eco', state.plan.factions.eco, islandHouses.eco, islandPopulations.eco),
     tycoon: resolvePopulationTarget('tycoon', state.plan.factions.tycoon, islandHouses.tycoon, islandPopulations.tycoon),
     tech: resolvePopulationTarget('tech', state.plan.factions.tech, islandHouses.tech, islandPopulations.tech),
   };
-  const planning = calculateGrowthPlanning(state.plan, state.islands);
+  const planning = calculateGrowthPlanning(state.plan, islands);
   // Production runs at what the owned buildings run at; it is not edited there.
-  const productivity = ownedProductivity(state.islands);
+  const productivity = ownedProductivity(islands);
   const production = calculateAvailableProduction({
     population: islandPopulations,
     productivity,
@@ -113,9 +114,9 @@ export function App() {
     ignoredDemands: state.plan.ignoredDemands,
   });
   const operatingImpacts = calculateOperatingImpacts(fractionalProduction);
-  const empireBalances = aggregateBalances(state.islands, state.plan.ignoredDemands);
-  const needs = transferNeeds(state.islands, state.plan.ignoredDemands);
-  const ownedImpact = calculateOwnedImpact(state.islands, state.plan.modifiers);
+  const empireBalances = aggregateBalances(islands, state.plan.ignoredDemands);
+  const needs = transferNeeds(islands, state.plan.ignoredDemands);
+  const ownedImpact = calculateOwnedImpact(islands, state.plan.modifiers);
   const globalModifierCount = modifiedBuildings(state.plan.modifiers).length;
 
   const updateFaction = (faction: Faction, next: PlanFactionState) => {
@@ -175,7 +176,7 @@ export function App() {
     <main>
       <header>
         <div>
-          <h1>Anno 2070 Deep Ocean</h1>
+          <h1>Anno 2070 Deep Ocean{state.arrc && ' · ARRC 2.11'}</h1>
           <p>Supply &amp; demand calculator</p>
         </div>
         <div className="app-header__actions">
@@ -207,7 +208,7 @@ export function App() {
         targets={targets}
         factionStates={state.plan.factions}
         ignoredDemands={state.plan.ignoredDemands}
-        islands={state.islands}
+        islands={islands}
         onBonusChange={updateBonus}
         onManageIgnoredDemands={manageIgnoredDemands}
       />
@@ -230,7 +231,7 @@ export function App() {
       {/* One shared instance on top of Islands and Production keeps its tab state. */}
       <div className="workspace-coverage" hidden={workspace === 'growth'}>
         <CoverageSection
-          islands={state.islands}
+          islands={islands}
           planning={planning}
           ignoredDemands={state.plan.ignoredDemands}
           onIgnoreDemand={ignoreDemand}
@@ -240,7 +241,7 @@ export function App() {
       <div id="workspace-islands" className="workspace-panel" role="tabpanel" aria-labelledby="tab-islands" hidden={workspace !== 'islands'}>
         <IslandsSection
           key={active.id}
-            islands={state.islands}
+            islands={islands}
             ignoredDemands={state.plan.ignoredDemands}
             globalModifiers={state.plan.modifiers}
             onIslandsChange={(updater) => update((current) => ({
@@ -263,7 +264,7 @@ export function App() {
               results={production}
               targetResults={targetProduction}
               operatingImpacts={operatingImpacts}
-              islands={state.islands}
+              islands={islands}
               empireBalances={empireBalances}
               needs={needs}
               ownedImpact={ownedImpact}
@@ -273,7 +274,7 @@ export function App() {
         />
       </div>
       <div id="workspace-growth" className="workspace-panel" role="tabpanel" aria-labelledby="tab-growth" hidden={workspace !== 'growth'}>
-        <GrowthSection state={state.plan} targets={targets} planning={planning} islands={state.islands} actualPopulations={islandPopulations} onFactionChange={updateFaction} onApplyBuilding={applyBuilding} onIgnoreDemand={ignoreDemand} onRestoreDemand={restoreDemand} onRestoreAllDemands={restoreAllDemands} />
+        <GrowthSection state={state.plan} targets={targets} planning={planning} islands={islands} actualPopulations={islandPopulations} onFactionChange={updateFaction} onApplyBuilding={applyBuilding} onIgnoreDemand={ignoreDemand} onRestoreDemand={restoreDemand} onRestoreAllDemands={restoreAllDemands} />
       </div>
 
       <aside className="calculator-section page-notes" aria-label="Calculator guidance">

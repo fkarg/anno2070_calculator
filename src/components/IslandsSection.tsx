@@ -34,6 +34,7 @@ import { formatRequirement } from '../calculations/production';
 import { PRODUCTION_NODES } from '../calculations/production-data';
 import {
   canBuildOn,
+  canHouse,
   seedsOpenSlot,
   SEEDS_OPEN_SLOT,
   createIsland,
@@ -864,10 +865,10 @@ function IslandConfiguration({ island, index, idPrefix, onChange, onRemove }: {
         }))}
       />
 
-      {island.underwater
+      {!canHouse(island, 'tech')
         ? <p className="island-card__ledger-empty">Underwater plateaus hold no residences.</p>
         : <div className="island-card__factions">
-        {FACTIONS.map((faction) => (
+        {FACTIONS.filter((faction) => canHouse(island, faction)).map((faction) => (
           <div key={faction} className="island-card__faction">
             <PopulationFaction
               config={FACTION_CONFIGS[faction]}
@@ -1063,9 +1064,9 @@ export function IslandsSection({ islands, ignoredDemands, globalModifiers, onIsl
 
               {!isCollapsed && (() => {
                 // Zero-resident factions are hidden on the card; the Configure
-                // panel keeps all three for initial entry.
-                if (island.underwater) return null;
+                // panel keeps all eligible factions for initial entry.
                 const populated = FACTIONS.filter((faction) => {
+                  if (!canHouse(island, faction)) return false;
                   const houses = island.factions[faction].houses;
                   return houses === null || houses.value === null || houses.value > 0;
                 });

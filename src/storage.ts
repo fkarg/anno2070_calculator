@@ -326,12 +326,16 @@ export function loadAppState(): LoadResult {
 }
 
 export function encodeAppState(state: AppState) {
-  return { version: 4, plan: state.plan, islands: state.islands };
+  // Older calculators must reject modded saves instead of silently dropping the mod.
+  const format = state.arrc ? { version: 5, ruleset: 'arrc-2.11' } : { version: 4 };
+  return { ...format, plan: state.plan, islands: state.islands };
 }
 
 export function decodeAppState(saved: unknown): LoadResult {
   if (!isRecord(saved)) return { state: createInitialAppState(), storable: false };
 
+  const arrc = saved.version === 5 && saved.ruleset === 'arrc-2.11';
+  if (!arrc && saved.ruleset !== undefined) return { state: createInitialAppState(), storable: false };
   const loss = new Loss();
   if (saved.version === 1) {
     const plan = sanitizePlan(saved.state, loss, true);
@@ -344,12 +348,12 @@ export function decodeAppState(saved: unknown): LoadResult {
       : (loss.markUnless(false), []);
     return { state: { plan, islands }, storable: !loss.lossy };
   }
-  if (saved.version === 3 || saved.version === 4) {
+  if (saved.version === 3 || saved.version === 4 || arrc) {
     const plan = sanitizePlan(saved.plan, loss, false);
     const islands = Array.isArray(saved.islands)
       ? saved.islands.map((island) => sanitizeIsland(island, loss)).filter((island): island is IslandState => island !== null)
       : (loss.markUnless(false), []);
-    return { state: { plan, islands }, storable: !loss.lossy };
+    return { state: { plan, islands, ...(arrc && { arrc }) }, storable: !loss.lossy };
   }
   return { state: createInitialAppState(), storable: false };
 }
