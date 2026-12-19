@@ -167,11 +167,12 @@ test('ARRC keeps full route rows while overall badges follow the owned recipe', 
 });
 
 // A single hint left other islands and saved productivity settings hidden.
-test('Games lists all ARRC blockers together next to the disabled button', () => {
+test.each([3, 4])('Games collapses only long ARRC lists (%i steps)', (count) => {
   const game = createGame('Reef');
   const port = createIsland('Port');
   port.owned.fishFarm = { raw: '2', value: 2 };
   port.productivity.fishFarm = { raw: '125', value: 125 };
+  if (count === 4) port.owned.landAquafarm = { raw: '1', value: 1 };
   const bay = createIsland('Bay');
   bay.underwater = true;
   bay.factions.tech.houses = { raw: '5', value: 5 };
@@ -181,7 +182,14 @@ test('Games lists all ARRC blockers together next to the disabled button', () =>
   const games = gamesPanel();
   const disable = games.getByRole('button', { name: 'Disable ARRC…' });
   expect(disable).toBeDisabled();
-  expect(games.getByText('Before you can disable ARRC')).toBeVisible();
+  const step = games.getByText('Remove Fish farm on Port.');
+  if (count === 4) {
+    const summary = games.getByText('4 steps before you can disable ARRC');
+    expect(summary).toBeVisible();
+    expect(step).not.toBeVisible();
+    fireEvent.click(summary);
+  }
+  expect(step).toBeVisible();
   expect(disable).toHaveAccessibleDescription(/Reset Fish farm to 100% on Port/);
   expect(disable).toHaveAccessibleDescription(/Remove Fish farm on Port/);
   expect(disable).toHaveAccessibleDescription(/Clear underwater Tech residences on Bay/);

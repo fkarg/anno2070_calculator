@@ -168,10 +168,13 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
             aria-describedby={blocked ? 'arrc-blockers' : undefined}>
             {arrc ? 'Disable ARRC…' : 'Enable ARRC…'}
           </button>
-          {blocked && <div id="arrc-blockers" className="game-manager__blockers">
-            <strong>Before you can disable ARRC</strong>
+          {blocked && <details key={active.id} id="arrc-blockers" className="game-manager__blockers"
+            open={blockers.length <= 3}>
+            <summary><strong>{blockers.length > 3
+              ? `${blockers.length} steps before you can disable ARRC`
+              : 'Before you can disable ARRC'}</strong></summary>
             <ul>{blockers.map((step, index) => <li key={index}>{step}</li>)}</ul>
-          </div>}
+          </details>}
         </div>
         <div className="game-manager__actions">
           <button type="button" onClick={() => {
