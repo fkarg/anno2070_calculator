@@ -193,7 +193,8 @@ export function empireUtilization(
       demand = add(demand, draw === null ? null : draw * (output === null ? 1 : share(output)));
     }
     const capacity = load?.capacity;
-    const result = STOCKPILE_GOODS.has(goodId) || demand === null || !capacity
+    // Wood remains a stockpile until a running ARRC coal factory needs it.
+    const result = (STOCKPILE_GOODS.has(goodId) && demand === 0) || demand === null || !capacity
       ? 1
       : Math.min(1, demand / capacity);
     utilization.set(goodId, result);

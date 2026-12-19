@@ -66,3 +66,14 @@ describe('estimatedAvailableBuildings', () => {
     expect(after.has('champagneCellar')).toBe(true);
   });
 });
+
+test('ARRC variants are excluded by default and use Deep Ocean unlock levels when enabled', () => {
+  expect(everyone.has('fishFarm')).toBe(false);
+  expect(everyone.has('deepFishery')).toBe(false);
+  const employees = populations([0, 1, 0, 0]);
+  expect(estimatedAvailableBuildings(employees, true).has('sandProcessingPlant')).toBe(true);
+  expect(estimatedAvailableBuildings(employees, true).has('fishFarm')).toBe(false);
+  const technicians = populations(null, null, [1, 0, 0]);
+  expect(estimatedAvailableBuildings(technicians, true).has('fishFarm')).toBe(true);
+  expect(estimatedAvailableBuildings(technicians, true).has('landAquafarm')).toBe(false);
+});

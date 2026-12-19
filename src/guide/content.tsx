@@ -17,7 +17,7 @@ export const GLOSSARY: readonly Readonly<{ word: string; kind?: TermKind; meanin
   { word: 'import', kind: 'import', meaning: 'What an island receives from islands with spare.', aliases: '—' },
   { word: 'export', kind: 'export', meaning: 'Spare an island ships to islands that are short.', aliases: '—' },
   { word: 'bought', kind: 'bought', meaning: 'What traders deliver to an island you set to Buy a good: whatever it is still short of after its own production and imports. Never spare, never exported.', aliases: 'purchased, trade imports' },
-  { word: 'stockpile', kind: 'stockpile', meaning: 'Goods with no ongoing need that you build up for construction: building modules, tools, wood, glass, concrete, steel, carbon, weapons, heavy weapons, high-tech weapons. Never short, never traded.', aliases: '—' },
+  { word: 'stockpile', kind: 'stockpile', meaning: 'Goods with no ongoing need that you build up for construction: building modules, tools, glass, concrete, steel, carbon and weapons. Wood is a stockpile until an ARRC coal factory needs it.', aliases: '—' },
   { word: 'covered', kind: 'covered', meaning: 'The share of the need that is met, in percent. On island cards, imports and bought goods count toward it.', aliases: 'via imports' },
   { word: 'overall', meaning: 'All your settled islands together, as opposed to one island.', aliases: 'empire, empire-wide' },
   { word: 'headroom', meaning: 'How many more inhabitants your current buildings could support before a good runs out or a new need unlocks.', aliases: 'supply room, built-chain supply room' },
@@ -206,7 +206,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       { id: 'saving-and-games', title: 'Saving, games and backups', body: <>
         <Options items={[
           ['Autosave', 'every change is saved in this browser.'],
-          ['ARRC', 'New games start with ARRC off. Enable ARRC under Games and confirm the game name. Underwater islands can house Tech residents, and power and ecobalance buildings use ARRC values. Remove underwater Tech residences and their overrides before disabling ARRC.'],
+          ['ARRC', 'New games start with ARRC off. Enable ARRC under Games and confirm the game name. ARRC adds 20 producers, underwater Tech residences and changes to power and ecobalance. Remove ARRC buildings, their modifiers and underwater Tech residences before disabling ARRC. Games shows what still needs clearing.'],
           ['Games', 'New game, Save as… a named copy, Load, and Download file / Open file… (a .json file) or Export / Import as text, for backups or other browsers.'],
           ['View preferences', 'such as coverage filters stay in this browser and are not part of games or exports.'],
         ]} />

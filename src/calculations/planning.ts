@@ -1,3 +1,4 @@
+import { isArrcBuilding } from './building-data';
 import { sumIslandHouses, sumIslandPopulations, type IslandState } from '../island';
 import { FACTIONS, type CalculatorState } from '../model';
 import { CONSUMPTION, producedGood, type GoodId } from './goods';
@@ -261,6 +262,8 @@ for (const [index, node] of PRODUCTION_NODES.entries()) {
 
 const consumers = new Map<GoodId, Set<GoodId>>();
 for (const [buildingId, inputs] of CONSUMPTION) {
+  // Growth orders the standard chain rows, independently of optional sources.
+  if (isArrcBuilding(buildingId)) continue;
   const consumerGood = producedGood(buildingId);
   if (consumerGood === null) continue;
   for (const input of inputs) {

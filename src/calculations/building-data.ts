@@ -43,6 +43,49 @@ const materialBuilding = catalogEntry('material');
 const civicBuilding = catalogEntry('civic');
 const logisticsBuilding = catalogEntry('logistics');
 
+// ARRC 2.11 buildings_arrc.xml, in GUID order. See docs/research/arrc-2.11-producers.csv.
+function arrcBuilding(
+  label: string,
+  image: string,
+  maintenanceCredits: number,
+  power: number,
+  ecoBalance: number,
+  category: 'production' | 'material' = 'production',
+): BuildingDefinition {
+  return {
+    label, image, category,
+    source: 'https://www.anno2170-arrc.de/index.php?page=downloads',
+    operatingImpact: { maintenanceCredits, power, ecoBalance },
+  };
+}
+
+export const ARRC_BUILDINGS = {
+  sandProcessingPlant: arrcBuilding('Sand-processing plant', 'arrc/sand-processing.png', -6, -2, -2),
+  landFunctionalFoodFactory: arrcBuilding('Land functional food factory', 'Functional food_Qoor.png', -40, -6, -5),
+  landAquafarm: arrcBuilding('Land aquafarm', 'Algae_Qoor.png', -40, -3, -5),
+  syntheticCoalFactory: arrcBuilding('Synthetic coal factory', 'arrc/synthetic-coal.png', -30, -20, 0),
+  woodCoalFactory: arrcBuilding('Coal factory (wood)', 'arrc/wood-coal.png', -10, -2, -2),
+  deepImmunityDrugs: arrcBuilding('Deep-sea immunity drug manufacturer', 'Immunity Drugs_Qoor.png', -30, -20, 0),
+  landGeneLab: arrcBuilding('Land gene farming laboratory', 'Enzymes_Qoor.png', -30, -3, -5),
+  landCoralBreeder: arrcBuilding('Land coral breeder', 'Coral_Qoor.png', -40, -4, -5),
+  landCyberneticFactory: arrcBuilding('Land cybernetic factory', 'arrc/neuroimplants.png', -70, -20, -5),
+  landSpongeFarm: arrcBuilding('Land sponge farm', 'Sponges_Qoor.png', -45, -12, -5),
+  landLaboratoryOutfitter: arrcBuilding('Land laboratory outfitter', 'arrc/laboratory-instruments.png', -80, -25, -5),
+  landOxidationFacility: arrcBuilding('Land oxidation facility', 'Electrolite Cells_Qoor.png', -40, -15, -5),
+  landLithiumFacility: arrcBuilding('Land lithium production facility', 'Lithium_Qoor.png', -30, -10, -5),
+  deepHydraulicPlant: arrcBuilding('Deep-sea hydraulic plant', 'arrc/exoskeletons.png', -30, -20, 0),
+  landFlourMill: arrcBuilding('Flour mill (no river)', 'Pasta_Qoor.png', -25, -4, -5),
+  deepBionicsFactory: arrcBuilding('Deep-sea bionics factory', 'arrc/bionic-suits.png', -30, -20, 0),
+  deepFishery: arrcBuilding('Deep-sea fishery', 'Fish_Qoor.png', -5, -1, 0),
+  fishFarm: arrcBuilding('Fish farm', 'Fish_Qoor.png', -10, -2, 0),
+  limestoneFactory: arrcBuilding('Limestone factory', 'arrc/limestone.png', -20, -2, -2, 'material'),
+  deepLimestoneFactory: arrcBuilding('Deep-sea limestone factory', 'arrc/limestone.png', -40, -4, 0, 'material'),
+} as const;
+
+export function isArrcBuilding(id: string): boolean {
+  return Object.hasOwn(ARRC_BUILDINGS, id);
+}
+
 export const BUILDINGS = {
   fishery: building('Fishery', 'Fish_Qoor.png', -5, -1, 0, 'Fishery'),
   teaPlantation: building('Tea plantation', 'Tea_Qoor.png', -10, -1, 0, 'Tea_Plantation'),
@@ -194,6 +237,9 @@ export const BUILDINGS = {
   tycoonShipyard: logisticsBuilding('Tycoon shipyard', 'Tycoon-shipyard-icon.png', -10, -10, -6, 'Tycoon_Shipyard', 'Upkeep doubles while a vehicle is under construction.'),
   submarineBase: logisticsBuilding('Submarine base', 'Sub-pen-icon.png', -15, -7, -3, 'Submarine_Base', 'Upkeep doubles while a vehicle is under construction.'),
   airport: logisticsBuilding('Airport', 'Airport-icon.png', -60, -10, -10, 'Airport'),
+
+  // Keep the original producer first for buildingIdForImage on shared icons.
+  ...ARRC_BUILDINGS,
 } as const;
 
 // Wiki rule: Tycoon eco buildings only fill an island's ecobalance up to 0.
@@ -401,6 +447,27 @@ export const BUILDING_PLACEMENTS: Record<BuildingId, Placement> = {
   tycoonShipyard: 'coastal',
   submarineBase: 'coastal',
   airport: 'land',
+
+  sandProcessingPlant: 'land',
+  landFunctionalFoodFactory: 'land',
+  landAquafarm: 'land',
+  syntheticCoalFactory: 'underwater',
+  woodCoalFactory: 'land',
+  deepImmunityDrugs: 'underwater',
+  landGeneLab: 'land',
+  landCoralBreeder: 'land',
+  landCyberneticFactory: 'land',
+  landSpongeFarm: 'land',
+  landLaboratoryOutfitter: 'land',
+  landOxidationFacility: 'land',
+  landLithiumFacility: 'land',
+  deepHydraulicPlant: 'underwater',
+  landFlourMill: 'land',
+  deepBionicsFactory: 'underwater',
+  deepFishery: 'underwater',
+  fishFarm: 'land',
+  limestoneFactory: 'land',
+  deepLimestoneFactory: 'underwater',
 } as const;
 
 export const BUILDING_REQUIREMENTS: Partial<Record<BuildingId, string>> = {

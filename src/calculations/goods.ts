@@ -61,6 +61,29 @@ const STANDALONE_PRODUCERS: readonly (readonly [GoodId, BuildingId, number])[] =
   ['arsenal', 'arsenal', 1],                       // heavy weapons
   ['munitionsFactory', 'munitionsFactory', 1],     // weapons
   ['highTechWeaponsFactory', 'highTechWeaponsFactory', 1], // high-tech weapons
+
+  // ARRC 2.11 (docs/research/arrc-2.11-producers.csv). Each alternate
+  // supplies an existing good, without adding another resident demand.
+  ['sandExtractor', 'sandProcessingPlant', 0.5],
+  ['functionalFoodFactory', 'landFunctionalFoodFactory', 1],
+  ['aquafarm', 'landAquafarm', 1],
+  ['coalMine', 'syntheticCoalFactory', 1],
+  ['coalMine', 'woodCoalFactory', 0.5],
+  ['immunityDrugManufacturers', 'deepImmunityDrugs', 1],
+  ['genFarmingLaboratory', 'landGeneLab', 1],
+  ['coralBreeder', 'landCoralBreeder', 1],
+  ['cyberneticFactory', 'landCyberneticFactory', 1],
+  ['spongeFarm', 'landSpongeFarm', 1],
+  ['laboratoryOutfitter', 'landLaboratoryOutfitter', 1],
+  ['oxidationFacility', 'landOxidationFacility', 1],
+  ['lithiumProductionFacility', 'landLithiumFacility', 1],
+  ['hydraulicPlant', 'deepHydraulicPlant', 1],
+  ['flourMill', 'landFlourMill', 0.5],
+  ['bionicsFactory', 'deepBionicsFactory', 1],
+  ['fishery', 'deepFishery', 1],
+  ['fishery', 'fishFarm', 2],
+  ['limestoneQuarry', 'limestoneFactory', 1],
+  ['limestoneQuarry', 'deepLimestoneFactory', 1],
 ];
 // consumer building, consumed good, units per consumer building at 100%.
 const STANDALONE_CONSUMPTION: readonly (readonly [BuildingId, GoodId, number])[] = [
@@ -82,6 +105,28 @@ const STANDALONE_CONSUMPTION: readonly (readonly [BuildingId, GoodId, number])[]
   ['munitionsFactory', 'ironSmeltery', 1],  // 2 iron smelters : 2 munitions factories (wiki)
   ['highTechWeaponsFactory', 'chipFactory', 2],  // 2 chip factories : 1 weapons factory (wiki)
   ['highTechWeaponsFactory', 'ironSmeltery', 1], // 1 iron smelter : 1 weapons factory
+
+  // ARRC 2.11. Convert each input to canonical producers by multiplying
+  // tons per cycle by the input producer's cycle time / consumer cycle time.
+  ['sandProcessingPlant', 'basaltExtraction', 1],
+  ['landFunctionalFoodFactory', 'aquafarm', 1],
+  ['syntheticCoalFactory', 'aquafarm', 2],
+  ['woodCoalFactory', 'sawmill', 2.666], // 1,333 kg every 30 s
+  ['deepImmunityDrugs', 'genFarmingLaboratory', 1],
+  ['deepImmunityDrugs', 'coralBreeder', 0.5],
+  ['landCyberneticFactory', 'spongeFarm', 1],
+  ['landCyberneticFactory', 'chipFactory', 0.5],
+  ['landLaboratoryOutfitter', 'platinumMetalConverter', 1],
+  ['landLaboratoryOutfitter', 'ironSmeltery', 1],
+  ['landOxidationFacility', 'lithiumProductionFacility', 2],
+  ['landOxidationFacility', 'fatFactory', 2],
+  ['deepHydraulicPlant', 'platinumMetalConverter', 1],
+  ['deepHydraulicPlant', 'oxidationFacility', 1],
+  ['landFlourMill', 'grainFarm', 1.5],
+  ['deepBionicsFactory', 'biopolymerFactory', 1],
+  ['deepBionicsFactory', 'hydraulicPlant', 1],
+  ['limestoneFactory', 'coralBreeder', 2],
+  ['deepLimestoneFactory', 'coralBreeder', 2],
 ];
 const standaloneGoodByBuilding = new Map<BuildingId, GoodId>(
   STANDALONE_PRODUCERS.map(([goodId, buildingId]) => [buildingId, goodId]),

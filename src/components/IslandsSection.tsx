@@ -3,6 +3,7 @@ import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEv
 import { estimatedAvailableBuildings } from '../calculations/building-availability';
 import {
   BUILDINGS,
+  isArrcBuilding,
   ISLAND_REQUIREMENTS,
   OPEN_FERTILITY_SLOT,
   type BuildingId,
@@ -23,7 +24,7 @@ import {
 } from '../calculations/island-balance';
 import { goodLabel } from '../calculations/good-labels';
 import type { IgnoredDemandSource } from '../calculations/demand-policy';
-import { CONSUMERS, CONSUMPTION, FUEL_CONSUMPTION, GOODS, STOCKPILE_GOODS, producedGood, type GoodId } from '../calculations/goods';
+import { CONSUMERS, CONSUMPTION, FUEL_CONSUMPTION, GOODS, producedGood, type GoodId } from '../calculations/goods';
 import { modifiedBuildings, type BuildingModifiers } from '../calculations/modifiers';
 import { operatingFixes } from '../calculations/operating-fixes';
 import { islandOperatingImpact } from '../calculations/operating-impact';
@@ -192,12 +193,12 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, loadMo
   onToggleCollapse: () => void;
 }) {
   const residentFactions = island.settled
-    ? FACTIONS.filter((faction) => (island.factions[faction].houses?.value ?? 0) > 0)
+    ? FACTIONS.filter((faction) => canHouse(island, faction) && (island.factions[faction].houses?.value ?? 0) > 0)
     : [];
   const editAction = editing ? 'Finish configuring' : 'Configure';
   const collapseAction = collapsed ? 'Expand' : 'Collapse';
   const trade = [...transfers.values()].flatMap((need) => {
-    if (STOCKPILE_GOODS.has(need.goodId) || need.surpluses.length === 0) return [];
+    if (need.surpluses.length === 0) return [];
     const shipment = islandShipment(need, island.id);
     return shipment === null ? [] : [{
       goodId: need.goodId,
@@ -708,7 +709,7 @@ function BuildingLedger({
                 const goodId = producedGood(buildingId);
                 const productivity = island.productivity[buildingId];
                 const hasChain = CONSUMPTION.has(buildingId) || FUEL_CONSUMPTION[buildingId] !== undefined
-                  || (goodId !== null && CONSUMERS.has(goodId));
+                  || (goodId !== null && CONSUMERS.get(goodId)?.some((id) => island.arrc || !isArrcBuilding(id)));
                 const chainOpen = expandedChain === buildingId;
                 const chainId = `${idPrefix}chain-${buildingId}`;
                 // Category divider rows keep supply-chain buildings visually
@@ -925,7 +926,7 @@ export function IslandsSection({ islands, ignoredDemands, globalModifiers, onIsl
   });
   const empire = aggregateBalances(islands, ignoredDemands);
   const unlockPopulations = sumIslandPopulations(islands);
-  const availableBuildings = estimatedAvailableBuildings(unlockPopulations);
+  const availableBuildings = estimatedAvailableBuildings(unlockPopulations, islands.some((island) => island.arrc));
   const utilization = empireUtilization(islands, ignoredDemands);
   const ascension: AscensionContext = {
     populations: unlockPopulations,
@@ -1042,6 +1043,7 @@ export function IslandsSection({ islands, ignoredDemands, globalModifiers, onIsl
                 onToggleCollapse={() => toggleCollapsed(island.id)}
               />
               {modifiersOpen && <ModifiersDialog
+                arrc={island.arrc}
                 title={`Modifiers · ${island.name}`}
                 idPrefix={idPrefix}
                 modifiers={island.modifiers}

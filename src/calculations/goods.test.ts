@@ -77,6 +77,43 @@ describe('GOODS derivation', () => {
     expect(fish.finalDemands.map((demand) => demand.faction).sort()).toEqual(['eco', 'tech', 'tycoon']);
   });
 
+  test.each([
+    ['sandProcessingPlant', 'sandExtractor', 0.5, 'basaltExtraction', 1],
+    ['syntheticCoalFactory', 'coalMine', 1, 'aquafarm', 2],
+    ['woodCoalFactory', 'coalMine', 0.5, 'sawmill', 2.666],
+    ['landFlourMill', 'flourMill', 0.5, 'grainFarm', 1.5],
+    ['limestoneFactory', 'limestoneQuarry', 1, 'coralBreeder', 2],
+    ['deepLimestoneFactory', 'limestoneQuarry', 1, 'coralBreeder', 2],
+  ] as const)('ARRC %s draws the inputs needed for its own throughput', (buildingId, goodId, rate, input, draw) => {
+    expect(GOODS.get(goodId)!.producers).toContainEqual({ buildingId, rate });
+    expect(CONSUMPTION.get(buildingId)).toEqual([{ goodId: input, rate: draw }]);
+  });
+
+  test('ARRC fish producers supply the same fish at different rates', () => {
+    expect(GOODS.get('fishery')!.producers).toEqual(expect.arrayContaining([
+      { buildingId: 'deepFishery', rate: 1 },
+      { buildingId: 'fishFarm', rate: 2 },
+    ]));
+  });
+
+  test.each([
+    ['landFunctionalFoodFactory', 'functionalFoodFactory'],
+    ['landAquafarm', 'aquafarm'],
+    ['deepImmunityDrugs', 'immunityDrugManufacturers'],
+    ['landGeneLab', 'genFarmingLaboratory'],
+    ['landCoralBreeder', 'coralBreeder'],
+    ['landCyberneticFactory', 'cyberneticFactory'],
+    ['landSpongeFarm', 'spongeFarm'],
+    ['landLaboratoryOutfitter', 'laboratoryOutfitter'],
+    ['landOxidationFacility', 'oxidationFacility'],
+    ['landLithiumFacility', 'lithiumProductionFacility'],
+    ['deepHydraulicPlant', 'hydraulicPlant'],
+    ['deepBionicsFactory', 'bionicsFactory'],
+  ] as const)('ARRC %s preserves the original recipe and cycle', (buildingId, original) => {
+    expect(GOODS.get(original)!.producers).toContainEqual({ buildingId, rate: 1 });
+    expect(CONSUMPTION.get(buildingId)).toEqual(CONSUMPTION.get(original));
+  });
+
   test('consumption edges dedupe consistently across chains', () => {
     const chipInputs = CONSUMPTION.get('chipFactory')!;
     expect(chipInputs).toContainEqual({ goodId: 'copperMine', rate: 0.5 });

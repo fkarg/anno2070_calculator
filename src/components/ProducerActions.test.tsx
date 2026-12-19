@@ -48,3 +48,17 @@ describe('ProducerActions', () => {
     expect(screen.getByRole('button', { name: 'Build one Truffle farm on Omicron' })).not.toHaveTextContent('seeds the open slot');
   });
 });
+
+test('ARRC fish farm actions require an unlock and disappear in Deep Ocean', () => {
+  const land = { ...createIsland('Port'), arrc: true };
+  const actions = () => <ProducerActions goodId="fishery" islands={[land]} variant="compact" onApplyBuilding={vi.fn()} />;
+  const { rerender } = render(actions());
+  const farm = () => screen.queryByRole('button', { name: 'Build one Fish farm on Port' });
+  expect(farm()).toBeNull();
+  land.factions.tech.houses = { raw: '1', value: 1 };
+  rerender(actions());
+  expect(farm()).toHaveTextContent('+2 made');
+  land.arrc = false;
+  rerender(actions());
+  expect(farm()).toBeNull();
+});

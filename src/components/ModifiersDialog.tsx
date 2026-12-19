@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import { BUILDINGS, type BuildingId } from '../calculations/building-data';
+import { BUILDINGS, isArrcBuilding, type BuildingId } from '../calculations/building-data';
 import {
   MODIFIER_KINDS,
   MODIFIER_LABELS,
@@ -15,6 +15,7 @@ const ALL_BUILDINGS = (Object.keys(BUILDINGS) as BuildingId[])
   .sort((left, right) => BUILDINGS[left].label.localeCompare(BUILDINGS[right].label));
 
 type Props = {
+  arrc?: boolean;
   title: string;
   idPrefix: string;
   modifiers: BuildingModifiers;
@@ -27,7 +28,7 @@ type Props = {
 
 // Item and boon effects, kept off the main pages: a modal list of building
 // types with their % changes to maintenance, energy and ecobalance.
-export function ModifiersDialog({ title, idPrefix, modifiers, onChange, ecoBonus, onEcoBonusChange, onClose }: Props) {
+export function ModifiersDialog({ arrc, title, idPrefix, modifiers, onChange, ecoBonus, onEcoBonusChange, onClose }: Props) {
   const dialog = useRef<HTMLDivElement>(null);
   // Focus once on open; edits re-render with a new onClose, which must not refocus.
   const close = useRef(onClose);
@@ -115,7 +116,7 @@ export function ModifiersDialog({ title, idPrefix, modifiers, onChange, ecoBonus
           <span>Add a building</span>
           <select value="" onChange={(event) => { if (event.target.value) add(event.target.value as BuildingId); }}>
             <option value="">Choose a building…</option>
-            {ALL_BUILDINGS.filter((buildingId) => !rows.includes(buildingId)).map((buildingId) => (
+            {ALL_BUILDINGS.filter((buildingId) => (arrc || !isArrcBuilding(buildingId)) && !rows.includes(buildingId)).map((buildingId) => (
               <option key={buildingId} value={buildingId}>{BUILDINGS[buildingId].label}</option>
             ))}
           </select>

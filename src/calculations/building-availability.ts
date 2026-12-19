@@ -79,9 +79,25 @@ export const UNGATED_BUILDINGS: ReadonlySet<BuildingId> = new Set<BuildingId>([
   'guardian', // event/DLC
 ]);
 
-export function estimatedAvailableBuildings(populations: UnlockPopulations): ReadonlySet<BuildingId> {
+const ARRC_GATES: readonly PopulationGate[] = [
+  // ARRC 2.11 SortedLevels. canBuildOn also checks the game's mod and placement.
+  ['eco', 1, 1, ['sandProcessingPlant', 'woodCoalFactory']],
+  ['tycoon', 1, 1, ['sandProcessingPlant', 'woodCoalFactory']],
+  ['eco', 2, 1, ['fishFarm']],
+  ['tycoon', 2, 1, ['fishFarm']],
+  ['eco', 2, 250, ['landFlourMill']],
+  ['tech', 0, 1, ['deepFishery', 'fishFarm', 'sandProcessingPlant', 'woodCoalFactory']],
+  ['tech', 0, 50, ['landFunctionalFoodFactory', 'landAquafarm', 'syntheticCoalFactory']],
+  ['tech', 1, 1, ['deepImmunityDrugs', 'landGeneLab', 'landCoralBreeder', 'limestoneFactory', 'deepLimestoneFactory']],
+  ['tech', 1, 600, ['landCyberneticFactory', 'landSpongeFarm']],
+  ['tech', 2, 1, ['landLaboratoryOutfitter']],
+  ['tech', 2, 600, ['landOxidationFacility', 'landLithiumFacility', 'deepHydraulicPlant', 'deepBionicsFactory']],
+];
+const ALL_GATES = [...POPULATION_GATES, ...ARRC_GATES];
+
+export function estimatedAvailableBuildings(populations: UnlockPopulations, arrc = false): ReadonlySet<BuildingId> {
   const available = new Set(STARTER_BUILDINGS);
-  for (const [faction, tier, count, buildings] of POPULATION_GATES) {
+  for (const [faction, tier, count, buildings] of arrc ? ALL_GATES : POPULATION_GATES) {
     if ((populations[faction]?.[tier] ?? 0) >= count) {
       for (const building of buildings) available.add(building);
     }

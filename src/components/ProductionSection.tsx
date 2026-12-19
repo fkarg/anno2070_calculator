@@ -1,4 +1,4 @@
-import { BUILDINGS, type BuildingId } from '../calculations/building-data';
+import { BUILDINGS, isArrcBuilding, type BuildingId } from '../calculations/building-data';
 import { GOODS, producedGood, type GoodId } from '../calculations/goods';
 import {
   BALANCE_EPSILON,
@@ -87,6 +87,7 @@ function connector(row: ProductionTreeRow): string {
 }
 
 function compactProducerCount(buildingId: BuildingId, goodId: GoodId, count: number | null): string {
+  if (isArrcBuilding(buildingId)) return `${BUILDINGS[buildingId].label} ×${count ?? '—'}`;
   const fullLabel = BUILDINGS[buildingId].label.toLowerCase();
   const role = buildingId === goodId
     ? fullLabel.replace(/ (factory|farm|mine|refinery|extraction)$/, '')
@@ -387,6 +388,9 @@ export function ProductionSection(props: ProductionSectionProps) {
         </div>
       </div>
 
+      {props.islands.some((island) => island.arrc) && <p className="production-section__derived">
+        ARRC producers count toward what you own and make. Chain estimates use the standard Deep Ocean buildings.
+      </p>}
       <div className="production-options" role="group" aria-label="View options">
         <span className="production-options__label">View options</span>
         <label>

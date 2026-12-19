@@ -1,9 +1,10 @@
 import { useState } from 'react';
 
-import { BUILDINGS, type BuildingId } from '../calculations/building-data';
+import { estimatedAvailableBuildings } from '../calculations/building-availability';
+import { BUILDINGS, isArrcBuilding, type BuildingId } from '../calculations/building-data';
 import { GOODS, type GoodId } from '../calculations/goods';
 import { formatRequirement } from '../calculations/production';
-import { canBuildOn, islandProductivity, ownedCount, seedsOpenSlot, SEEDS_OPEN_SLOT, type IslandState } from '../island';
+import { sumIslandPopulations, canBuildOn, islandProductivity, ownedCount, seedsOpenSlot, SEEDS_OPEN_SLOT, type IslandState } from '../island';
 import { OperatingImpactValues } from './OperatingImpactValues';
 
 type Props = {
@@ -19,9 +20,13 @@ type Props = {
 export function ProducerActions({ goodId, islands, variant, onApplyBuilding }: Props) {
   const [showOthers, setShowOthers] = useState(false);
   const producers = GOODS.get(goodId)!.producers;
+  const available = islands.some((island) => island.arrc) && producers.some(({ buildingId }) => isArrcBuilding(buildingId))
+    ? estimatedAvailableBuildings(sumIslandPopulations(islands), true) : null;
   const makesGood = (island: IslandState) => producers.some(({ buildingId }) => (ownedCount(island, buildingId) ?? 0) > 0);
   const candidates = producers.flatMap((producer) => islands
-    .filter((island) => island.settled && canBuildOn(island, producer.buildingId))
+    .filter((island) => island.settled && canBuildOn(island, producer.buildingId)
+      && (!isArrcBuilding(producer.buildingId) || available?.has(producer.buildingId)
+        || (ownedCount(island, producer.buildingId) ?? 0) > 0))
     .flatMap((island) => {
       const productivity = islandProductivity(island, producer.buildingId);
       return productivity === null ? [] : [{

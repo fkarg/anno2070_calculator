@@ -1,4 +1,4 @@
-import { BUILDINGS, ISLAND_REQUIREMENTS, OPEN_FERTILITY_SLOT } from './calculations/building-data';
+import { BUILDINGS, isArrcBuilding, ISLAND_REQUIREMENTS, OPEN_FERTILITY_SLOT } from './calculations/building-data';
 import { GOODS, type GoodId } from './calculations/goods';
 import { sameDemandSource, type IgnoredDemandSource } from './calculations/demand-policy';
 import { createModifiers, MODIFIER_KINDS, parseModifierPercent, type BuildingModifiers } from './calculations/modifiers';
@@ -44,6 +44,7 @@ type Parser = (raw: string) => number | null;
 
 // A sanitizer repairs what it can and reports whether anything was lost.
 class Loss {
+  constructor(readonly arrc: boolean) {}
   lossy = false;
   markUnless(clean: boolean): boolean {
     if (!clean) this.lossy = true;
@@ -155,6 +156,7 @@ function sanitizeSparseMap(value: unknown, knownIds: ReadonlySet<string>, parse:
   }
   const entries: [string, EditableNumber][] = [];
   for (const [id, entry] of Object.entries(value)) {
+    if (!loss.markUnless(loss.arrc || !isArrcBuilding(id))) continue;
     if (!knownIds.has(id)) continue; // dropped catalog entries are not user data loss
     const sanitized = sanitizeEntry(entry, parse, loss);
     if (sanitized !== null) entries.push([id, sanitized]);
@@ -285,7 +287,7 @@ function sanitizeBought(value: unknown, loss: Loss): GoodId[] {
   }
   const bought: GoodId[] = [];
   for (const id of value) {
-    if (loss.markUnless(typeof id === 'string' && GOODS.has(id as GoodId)) && !bought.includes(id as GoodId)) {
+    if (loss.markUnless(typeof id === 'string' && GOODS.has(id as GoodId) && (loss.arrc || id !== 'sawmill')) && !bought.includes(id as GoodId)) {
       bought.push(id as GoodId);
     }
   }
@@ -336,7 +338,7 @@ export function decodeAppState(saved: unknown): LoadResult {
 
   const arrc = saved.version === 5 && saved.ruleset === 'arrc-2.11';
   if (!arrc && saved.ruleset !== undefined) return { state: createInitialAppState(), storable: false };
-  const loss = new Loss();
+  const loss = new Loss(arrc);
   if (saved.version === 1) {
     const plan = sanitizePlan(saved.state, loss, true);
     return { state: { plan, islands: [] }, storable: !loss.lossy };

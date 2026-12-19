@@ -1,5 +1,6 @@
 import {
   BUILDING_PLACEMENTS,
+  isArrcBuilding,
   BUILDING_REQUIREMENTS,
   ISLAND_REQUIREMENTS,
   OPEN_FERTILITY_SLOT,
@@ -69,11 +70,16 @@ export function createIsland(name: string): IslandState {
 
 const requirementById = new Map(ISLAND_REQUIREMENTS.map((requirement) => [requirement.id, requirement]));
 
+function buildingRequirement(island: IslandState, buildingId: BuildingId) {
+  return island.arrc && buildingId === 'flourMill' ? 'riverSlot' : BUILDING_REQUIREMENTS[buildingId];
+}
+
 export function canBuildOn(island: IslandState, buildingId: BuildingId): boolean {
+  if (!island.arrc && isArrcBuilding(buildingId)) return false;
   const placement = BUILDING_PLACEMENTS[buildingId];
   if (placement !== 'any'
     && (island.underwater ? placement !== 'underwater' : placement === 'underwater')) return false;
-  const requirementId = BUILDING_REQUIREMENTS[buildingId];
+  const requirementId = buildingRequirement(island, buildingId);
   if (requirementId === undefined) return true;
   if (island.fertilities.includes(requirementId)) return true;
   // An open slot can be seeded with any land fertility.
@@ -87,7 +93,7 @@ export const SEEDS_OPEN_SLOT = 'seeds the open slot';
 // The building fits only because the open fertility slot would be seeded for
 // it. Once the island runs one, the slot already holds that crop.
 export function seedsOpenSlot(island: IslandState, buildingId: BuildingId): boolean {
-  const requirementId = BUILDING_REQUIREMENTS[buildingId];
+  const requirementId = buildingRequirement(island, buildingId);
   return requirementId !== undefined && !island.fertilities.includes(requirementId)
     && canBuildOn(island, buildingId) && (ownedCount(island, buildingId) ?? 0) === 0;
 }

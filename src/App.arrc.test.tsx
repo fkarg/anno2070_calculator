@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createGame, exportGame, importGame, loadGameLibrary } from './game-storage';
-import { addIsland, buttonWithLabel, byTestId, renderApp, setIslandHouses } from './test/app-test-utils';
+import { addBuilding, addIsland, buildingPickerTrigger, buttonWithLabel, byTestId, renderApp, setIslandHouses } from './test/app-test-utils';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
@@ -60,4 +60,67 @@ test('only ARRC allows underwater Tech residents and blocks disabling until remo
   fireEvent.click(disable);
   expect(loadGameLibrary().library.games[0].state.arrc).toBeFalsy();
   expect(document.getElementById('island-0-config-tech-houses')).toBeNull();
+});
+
+test('the full catalog stays isolated and ARRC ownership prevents switching back', () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  renderApp();
+  addIsland();
+  const games = gamesPanel();
+  const card = within(byTestId('island-0'));
+  fireEvent.click(card.getByRole('button', { name: 'Include locked or unverified' }));
+  fireEvent.click(buildingPickerTrigger(0));
+  expect(card.queryByText('Fish farm')).toBeNull();
+  fireEvent.click(buildingPickerTrigger(0));
+  fireEvent.click(games.getByRole('button', { name: 'Enable ARRC…' }));
+  addBuilding(0, 'fishFarm');
+  expect(byTestId('island-0-ledger-fishFarm')).toBeVisible();
+  expect(byTestId('production-node-ecoFish')).toHaveTextContent('makes 2');
+  const disable = games.getByRole('button', { name: 'Disable ARRC…' });
+  expect(disable).toBeDisabled();
+  const game = loadGameLibrary().library.games[0];
+  const exported = JSON.parse(exportGame(game));
+  expect(exported.state.islands[0].owned.fishFarm.value).toBe(1);
+  delete exported.state.ruleset;
+  exported.state.version = 4;
+  expect(importGame(JSON.stringify(exported))).toBeNull();
+  fireEvent.click(buttonWithLabel('One less Fish farm on Island 1'));
+  fireEvent.click(disable);
+  expect(loadGameLibrary().library.games[0].state.islands[0].owned).not.toHaveProperty('fishFarm');
+  fireEvent.click(buildingPickerTrigger(0));
+  expect(card.queryByText('Fish farm')).toBeNull();
+});
+
+test('ARRC modifiers cannot leak through the global modifier picker or a save', () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  renderApp();
+  const games = gamesPanel();
+  fireEvent.click(screen.getByRole('button', { name: 'Modifiers' }));
+  expect(screen.queryByRole('option', { name: 'Fish farm' })).toBeNull();
+  fireEvent.keyDown(document, { key: 'Escape' });
+  fireEvent.click(games.getByRole('button', { name: 'Enable ARRC…' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Modifiers' }));
+  fireEvent.change(screen.getByLabelText('Add a building'), { target: { value: 'fishFarm' } });
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(games.getByRole('button', { name: 'Disable ARRC…' })).toBeDisabled();
+  expect(loadGameLibrary().library.games[0].state.plan.modifiers.energy.fishFarm.value).toBe(0);
+});
+
+test('buying wood can be undone after removing the last coal factory and blocks disabling until then', () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  renderApp();
+  addIsland();
+  const games = gamesPanel();
+  fireEvent.click(games.getByRole('button', { name: 'Enable ARRC…' }));
+  const card = within(byTestId('island-0'));
+  fireEvent.click(card.getByRole('button', { name: 'Include locked or unverified' }));
+  addBuilding(0, 'coalPowerStation');
+  addBuilding(0, 'woodCoalFactory');
+  const buy = () => buttonWithLabel('Buy Wood from traders on Island 1');
+  fireEvent.click(buy());
+  fireEvent.click(buttonWithLabel('One less Coal factory (wood) on Island 1'));
+  const disable = games.getByRole('button', { name: 'Disable ARRC…' });
+  expect(disable).toBeDisabled();
+  fireEvent.click(buy());
+  expect(disable).toBeEnabled();
 });

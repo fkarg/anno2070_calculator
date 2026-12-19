@@ -76,7 +76,7 @@ function rowFor(goodId: GoodId, balance: GoodBalance, transfer: TransferNeed | u
   const imported = shipment?.direction === 'import' ? shipment.shipped : 0;
   const bought = balance.bought ?? 0;
   const base = { goodId, balance, imported, bought, exported: shipment?.direction === 'export', missing: 0, ratio: null };
-  if (STOCKPILE_GOODS.has(goodId)) return { ...base, group: 'stockpile' };
+  if (STOCKPILE_GOODS.has(goodId) && balance.demand === 0 && !transfer) return { ...base, group: 'stockpile' };
   if (balance.capacity === null || balance.demand === null || balance.balance === null) return { ...base, group: 'short' };
   const ratio = balance.demand > 0 ? (balance.capacity + bought + imported) / balance.demand : null;
   const missing = Math.max(0, -balance.balance - imported);
@@ -111,10 +111,14 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
 }) {
   const storage = useContext(PreferenceStorage);
   const [hidden, setHidden] = useState<ReadonlySet<Group>>(() => loadHidden(storage, islandId));
-  const rows = (Object.entries(islandBalances) as [GoodId, GoodBalance][])
+  // The last wood consumer can disappear before the player stops buying wood.
+  const balances = bought.includes('sawmill') && !islandBalances.sawmill
+    ? { ...islandBalances, sawmill: { capacity: 0, bought: 0, demand: 0, balance: 0 } }
+    : islandBalances;
+  const rows = (Object.entries(balances) as [GoodId, GoodBalance][])
     // Owned-at-zero entries create all-zero rows; only goods this island
     // actually produces or demands are worth a line.
-    .filter(([, balance]) => balance.capacity === null || balance.demand === null
+    .filter(([id, balance]) => (id === 'sawmill' && bought.includes(id)) || balance.capacity === null || balance.demand === null
       || Math.abs(balance.capacity) > BALANCE_EPSILON || Math.abs(balance.demand) > BALANCE_EPSILON)
     .map(([goodId, balance]) => rowFor(goodId, balance, transfers.get(goodId), islandId));
   if (rows.length === 0) return <p>No production or demand yet.</p>;

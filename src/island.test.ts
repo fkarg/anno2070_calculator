@@ -98,3 +98,11 @@ describe('island model', () => {
     expect(population!.reduce((total, tier) => total + tier, 0)).toBeGreaterThan(0);
   });
 });
+
+test('only the ARRC land mill can replace a river mill on an ARRC island without a river', () => {
+  const land = { ...createIsland('Dry'), fertilities: [] };
+  expect(canBuildOn(land, 'flourMill')).toBe(true);
+  expect(canBuildOn(land, 'landFlourMill')).toBe(false);
+  expect(canBuildOn({ ...land, arrc: true }, 'flourMill')).toBe(false);
+  expect(canBuildOn({ ...land, arrc: true }, 'landFlourMill')).toBe(true);
+});

@@ -191,6 +191,7 @@ export function App() {
         </div>
       </header>
       {modifiersOpen && <ModifiersDialog
+        arrc={state.arrc}
         title="Global modifiers · every island"
         idPrefix="global-"
         modifiers={state.plan.modifiers}

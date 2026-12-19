@@ -6,6 +6,12 @@ The goal is to preserve the original population and production formulas while pr
 
 Island actuals, Growth targets, manual population overrides, productivity percentages, and calculation options are saved automatically in the browser's local storage, only on that device and never on a server, and restored on reload. Games → Export game makes portable backups.
 
+## Optional ARRC 2.11 support
+
+In **Games**, choose **Enable ARRC…** and confirm the active game. New games start with ARRC off. Copies and exported games keep the setting. To switch back, clear the ARRC-only content listed under Games and confirm **Disable ARRC…**.
+
+The calculator includes the [20 additional producers](docs/research/arrc-2.11-producers.csv), their inputs and operating costs, underwater Tech residences, and power and ecobalance changes. Production counts owned alternatives in the totals. Production chain estimates and Growth requirements still use standard Deep Ocean recipes. See the [research notes](docs/research/2026-12-19-arrc.md) for the source data and uncertain fish farm unlock.
+
 ## Current functionality
 
 - Automatic Eco, Tycoon, and Tech population calculations from residences, highest tiers, and population bonuses.
@@ -32,7 +38,7 @@ Credit for the original [Anno 2070 Deep Ocean Supply & Demand Calculator](http:/
 
 [LICENSE.txt](LICENSE.txt) sets out the license split. Felix Karg's original work is MIT-licensed. Material adapted from the original calculator follows its [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/). The archived reference retains its upstream notices.
 
-Game artwork belongs to Ubisoft and the respective rights holders. Copies came from the original calculator, the game, and the [Anno 2070 Wiki](https://anno2070.fandom.com/wiki/Icons). The MIT grant excludes this artwork, including where it appears in the guide screenshots.
+Game artwork belongs to Ubisoft and the respective rights holders. Copies came from the original calculator, the game, [Anno 2170 A.R.R.C.](https://www.anno2170-arrc.de/), and the [Anno 2070 Wiki](https://anno2070.fandom.com/wiki/Icons). The MIT grant excludes this artwork, including where it appears in the guide screenshots.
 
 For copyright concerns, email [f.karg10@gmail.com](mailto:f.karg10@gmail.com).
 

@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, test } from 'vitest';
 
-import { BUILDING_PLACEMENTS, BUILDING_REQUIREMENTS, BUILDINGS, ISLAND_REQUIREMENTS } from './building-data';
+import { ARRC_BUILDINGS, BUILDING_PLACEMENTS, BUILDING_REQUIREMENTS, BUILDINGS, ISLAND_REQUIREMENTS, buildingIdForImage, isArrcBuilding } from './building-data';
 import { ALTERNATIVE_GROUPS, PRODUCTION_NODES } from './production-data';
 
 const expectedOperatingImpacts = {
@@ -60,13 +63,24 @@ const expectedOperatingImpacts = {
   underwaterWarehouse: [-40, -3, 0], underwaterReceivingDock: [-60, -5, 0],
   repairDock: [-25, -10, -2], ecoShipyard: [-20, -10, -4], tycoonShipyard: [-10, -10, -6],
   submarineBase: [-15, -7, -3], airport: [-60, -10, -10],
+  sandProcessingPlant: [-6, -2, -2], landFunctionalFoodFactory: [-40, -6, -5],
+  landAquafarm: [-40, -3, -5], syntheticCoalFactory: [-30, -20, 0],
+  woodCoalFactory: [-10, -2, -2], deepImmunityDrugs: [-30, -20, 0],
+  landGeneLab: [-30, -3, -5], landCoralBreeder: [-40, -4, -5],
+  landCyberneticFactory: [-70, -20, -5], landSpongeFarm: [-45, -12, -5],
+  landLaboratoryOutfitter: [-80, -25, -5], landOxidationFacility: [-40, -15, -5],
+  landLithiumFacility: [-30, -10, -5], deepHydraulicPlant: [-30, -20, 0],
+  landFlourMill: [-25, -4, -5], deepBionicsFactory: [-30, -20, 0],
+  deepFishery: [-5, -1, 0], fishFarm: [-10, -2, 0],
+  limestoneFactory: [-20, -2, -2], deepLimestoneFactory: [-40, -4, 0],
 } as const;
 
 describe('BUILDINGS', () => {
   test('covers every occurrence with one canonical operating configuration', () => {
     const ids = new Set(Object.keys(BUILDINGS));
 
-    expect(ids.size).toBe(133);
+    expect([...ids].filter((id) => !isArrcBuilding(id))).toHaveLength(133);
+    expect([...ids].filter(isArrcBuilding)).toHaveLength(20);
     expect(PRODUCTION_NODES).toHaveLength(88);
     for (const node of PRODUCTION_NODES) {
       expect(ids.has(node.buildingId), node.id).toBe(true);
@@ -77,9 +91,28 @@ describe('BUILDINGS', () => {
     for (const [id, building] of Object.entries(BUILDINGS)) {
       expect(building.label, id).not.toBe('');
       expect(building.image, id).toMatch(/\.png$/);
-      expect(building.source, id).toMatch(/^https:\/\/anno2070\.fandom\.com\/wiki\//);
+      if (isArrcBuilding(id)) expect(building.source, id).toBe('https://www.anno2170-arrc.de/index.php?page=downloads');
+      else expect(building.source, id).toMatch(/^https:\/\/anno2070\.fandom\.com\/wiki\//);
       expect(Object.values(building.operatingImpact).every(Number.isFinite), id).toBe(true);
     }
+  });
+
+  test('ARRC placement and icons keep the original producers distinct', () => {
+    const underwater = new Set([
+      'syntheticCoalFactory', 'deepImmunityDrugs', 'deepHydraulicPlant',
+      'deepBionicsFactory', 'deepFishery', 'deepLimestoneFactory',
+    ]);
+    const labels = Object.values(BUILDINGS).map(({ label }) => label);
+    for (const id of Object.keys(ARRC_BUILDINGS) as (keyof typeof ARRC_BUILDINGS)[]) {
+      const { image, label } = BUILDINGS[id];
+      expect(BUILDING_PLACEMENTS[id], id).toBe(underwater.has(id) ? 'underwater' : 'land');
+      expect(labels.filter((name) => name === label), id).toHaveLength(1);
+      const icon = readFileSync(join(process.cwd(), 'public/assets', image));
+      expect(icon.subarray(0, 8), id).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    }
+    expect(buildingIdForImage(BUILDINGS.fishFarm.image)).toBe('fishery');
+    expect(BUILDING_REQUIREMENTS.landAquafarm).toBeUndefined();
+    expect(BUILDING_REQUIREMENTS.landSpongeFarm).toBeUndefined();
   });
 
   test('pins every researched operating impact', () => {
@@ -120,10 +153,10 @@ describe('BUILDINGS', () => {
       Object.values(BUILDINGS).filter((building) => building.category === category);
     expect(byCategory('power')).toHaveLength(10);
     expect(byCategory('eco')).toHaveLength(8);
-    expect(byCategory('material')).toHaveLength(18);
+    expect(byCategory('material')).toHaveLength(20);
     expect(byCategory('civic')).toHaveLength(19);
     expect(byCategory('logistics')).toHaveLength(13);
-    expect(byCategory('production')).toHaveLength(65);
+    expect(byCategory('production')).toHaveLength(83);
 
     for (const [id, building] of Object.entries(BUILDINGS)) {
       // The energy transmitter moves power, so 0 is legitimate for 'power'.

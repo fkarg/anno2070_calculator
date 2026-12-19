@@ -1,4 +1,4 @@
-import { BUILDINGS, type BuildingId } from '../calculations/building-data';
+import { BUILDINGS, isArrcBuilding, type BuildingId } from '../calculations/building-data';
 import { goodLabel } from '../calculations/good-labels';
 import { CONSUMERS, CONSUMPTION, FUEL_CONSUMPTION, GOODS, producedGood, type GoodId } from '../calculations/goods';
 import type { IslandBalances } from '../calculations/island-balance';
@@ -18,7 +18,7 @@ type Props = {
 
 export function IslandChainDetails({ island, buildingId, balances, empire, availableBuildings, onAdd }: Props) {
   const output = producedGood(buildingId);
-  const consumers = output === null ? [] : CONSUMERS.get(output) ?? [];
+  const consumers = output === null ? [] : CONSUMERS.get(output)?.filter((id) => island.arrc || !isArrcBuilding(id)) ?? [];
   const amount = (value: number | null | undefined) => value === null ? '—' : formatRequirement(value ?? 0);
   const localSupply = (goodId: GoodId) => {
     const bought = balances[goodId]?.bought;
@@ -55,7 +55,7 @@ export function IslandChainDetails({ island, buildingId, balances, empire, avail
         <small>{formatRequirement(rate)} producer equivalents per building at 100%</small>
         {goodId !== omitActionsFor && <>
           {localSupply(goodId)}
-          {GOODS.get(goodId)?.producers.map((producer) => <span className="island-chain__action" key={producer.buildingId}>
+          {GOODS.get(goodId)?.producers.filter(({ buildingId }) => island.arrc || !isArrcBuilding(buildingId)).map((producer) => <span className="island-chain__action" key={producer.buildingId}>
             {addAction(producer.buildingId)}
           </span>)}
         </>}

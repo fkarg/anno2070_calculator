@@ -300,3 +300,13 @@ describe('empireUtilization', () => {
     expect(empireUtilization([island], []).get('flourMill')).toBe(1);
   });
 });
+
+test('ARRC coal production imports wood and draws on the exporting sawmills only as needed', () => {
+  const producer = { ...withOwned({ sawmill: 4 }), arrc: true };
+  const consumer = { ...withOwned({ woodCoalFactory: 1, coalPowerStation: 1 }), arrc: true };
+  const trade = islandTrade([producer, consumer], []);
+  expect(trade.balances.get(consumer.id)?.sawmill?.demand).toBeCloseTo(2.666);
+  expect(trade.balances.get(producer.id)?.treeNursery?.demand).toBeCloseTo(0.6665);
+  expect(trade.needs.find((need) => need.goodId === 'sawmill')?.deficits)
+    .toEqual([{ islandId: consumer.id, amount: 2.666, bought: 0 }]);
+});
