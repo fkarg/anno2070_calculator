@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 
 import { createGame, exportGame, importGame, type Game, type GameLibrary } from '../game-storage';
-import { createInitialAppState, type AppState } from '../island';
-import { ARRC_BUILDINGS, isArrcBuilding } from '../calculations/building-data';
+import { createInitialAppState, type AppState, type IslandState } from '../island';
+import { ARRC_BUILDINGS, BUILDINGS, isArrcBuilding } from '../calculations/building-data';
 import { modifiedBuildings } from '../calculations/modifiers';
 
 const BLANK_GAME = JSON.stringify(createInitialAppState());
@@ -29,19 +29,34 @@ function LastSaved({ game, label, now }: { game: Game; label: string; now: numbe
   </p>;
 }
 
-function arrcBlocker(state: AppState): string | null {
-  if (modifiedBuildings(state.plan.modifiers).some(isArrcBuilding)) return 'Remove global ARRC building modifiers first.';
+function underwaterSteps({ underwater, factions, name }: IslandState): string[] {
+  if (!underwater) return [];
+  const steps = [];
+  if (factions.tech.houses?.value !== 0) steps.push(`Clear underwater Tech residences on ${name}.`);
+  if (factions.tech.overrides.some((entry) => entry !== null)) steps.push(`Clear Tech population overrides on ${name}.`);
+  return steps;
+}
+
+function arrcBlockers(state: AppState): string[] {
+  const steps: string[] = [];
+  for (const id of modifiedBuildings(state.plan.modifiers).filter(isArrcBuilding)) {
+    steps.push(`Remove global modifiers for ${BUILDINGS[id].label}.`);
+  }
   for (const island of state.islands) {
-    if (island.bought.includes('sawmill')) return `Stop buying wood on ${island.name} first.`;
-    if (modifiedBuildings(island.modifiers).some(isArrcBuilding)) return `Remove ARRC building modifiers on ${island.name} first.`;
+    steps.push(...underwaterSteps(island));
+    if (island.bought.includes('sawmill')) steps.push(`Stop buying wood on ${island.name}.`);
+    for (const id of modifiedBuildings(island.modifiers).filter(isArrcBuilding)) {
+      steps.push(`Remove modifiers for ${BUILDINGS[id].label} on ${island.name}.`);
+    }
     for (const [id, building] of Object.entries(ARRC_BUILDINGS)) {
-      if (island.owned[id] && island.owned[id].value !== 0) return `Remove ${building.label} on ${island.name} first.`;
+      const owned = island.owned[id] && island.owned[id].value !== 0;
       if (island.productivity[id] && island.productivity[id].value !== 100) {
-        return `Reset ${building.label} to 100% on ${island.name} first. Add it back temporarily if needed.`;
+        steps.push(`Reset ${building.label} to 100% on ${island.name}.` + (owned ? '' : ' Add it back temporarily if needed.'));
       }
+      if (owned) steps.push(`Remove ${building.label} on ${island.name}.`);
     }
   }
-  return null;
+  return steps;
 }
 
 type GameManagerProps = {
@@ -62,19 +77,15 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
   const { games } = library;
   const selected = games.find(({ id }) => id === selectedId);
   const arrc = active.state.arrc;
-  const underwaterHomes = active.state.islands.find(({ underwater, factions }) =>
-    underwater && (factions.tech.houses?.value !== 0 || factions.tech.overrides.some((entry) => entry !== null)));
-
-  const blocker = arrc && (underwaterHomes
-    ? `Clear underwater Tech residences on ${underwaterHomes.name} and any population overrides there first.`
-    : arrcBlocker(active.state));
+  const blockers = arrc ? arrcBlockers(active.state) : [];
+  const blocked = blockers.length > 0;
 
   function changeArrc() {
-    if (blocker) return;
+    if (blocked) return;
     const action = arrc ? 'Disable' : 'Enable';
     const message = `${action} ARRC 2.11 for “${active.name ?? 'Unnamed game'}”?\n`
       + 'This changes available producers, power and ecobalance for this game only.'
-      + (underwaterHomes ? '\nSaved underwater Tech residences will count toward population and needs.' : '');
+      + (active.state.islands.some((island) => underwaterSteps(island).length > 0) ? '\nSaved underwater Tech residences will count toward population and needs.' : '');
     if (!window.confirm(message)) return;
     setError('');
     setTransferText('');
@@ -153,10 +164,14 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
         <div className="game-manager__storage">
           <strong>ARRC 2.11 · {arrc ? 'Enabled' : 'Disabled'}</strong>
           <p>Adds 20 producers and underwater Tech residences. Changes power and ecobalance buildings.</p>
-          {blocker && <p>{blocker}</p>}
-          <button type="button" disabled={Boolean(blocker)} onClick={changeArrc}>
+          <button type="button" disabled={blocked} onClick={changeArrc}
+            aria-describedby={blocked ? 'arrc-blockers' : undefined}>
             {arrc ? 'Disable ARRC…' : 'Enable ARRC…'}
           </button>
+          {blocked && <div id="arrc-blockers" className="game-manager__blockers">
+            <strong>Before you can disable ARRC</strong>
+            <ul>{blockers.map((step, index) => <li key={index}>{step}</li>)}</ul>
+          </div>}
         </div>
         <div className="game-manager__actions">
           <button type="button" onClick={() => {

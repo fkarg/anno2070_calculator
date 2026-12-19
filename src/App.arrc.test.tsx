@@ -104,7 +104,9 @@ test('ARRC modifiers cannot leak through the global modifier picker or a save', 
   fireEvent.click(screen.getByRole('button', { name: 'Modifiers' }));
   fireEvent.change(screen.getByLabelText('Add a building'), { target: { value: 'fishFarm' } });
   fireEvent.keyDown(document, { key: 'Escape' });
-  expect(games.getByRole('button', { name: 'Disable ARRC…' })).toBeDisabled();
+  const disable = games.getByRole('button', { name: 'Disable ARRC…' });
+  expect(disable).toBeDisabled();
+  expect(disable).toHaveAccessibleDescription(/Remove global modifiers for Fish farm/);
   expect(loadGameLibrary().library.games[0].state.plan.modifiers.energy.fishFarm.value).toBe(0);
 });
 
@@ -123,8 +125,11 @@ test('buying wood can be undone after removing the last coal factory and blocks 
   fireEvent.click(buttonWithLabel('One less Coal factory (wood) on Island 1'));
   const disable = games.getByRole('button', { name: 'Disable ARRC…' });
   expect(disable).toBeDisabled();
+  expect(disable).toHaveAccessibleDescription(/Stop buying wood on Island 1/);
   fireEvent.click(buy());
   expect(disable).toBeEnabled();
+  expect(disable).not.toHaveAccessibleDescription();
+  expect(games.queryByText('Before you can disable ARRC')).toBeNull();
 });
 
 test('Production shows full ARRC alternatives and removes them when switching back', async () => {
@@ -159,4 +164,25 @@ test('ARRC keeps full route rows while overall badges follow the owned recipe', 
   const labels = [...document.querySelectorAll('.production-node output[aria-label*="required buildings"]')]
     .map((row) => row.getAttribute('aria-label'));
   expect(new Set(labels).size).toBe(labels.length);
+});
+
+// A single hint left other islands and saved productivity settings hidden.
+test('Games lists all ARRC blockers together next to the disabled button', () => {
+  const game = createGame('Reef');
+  const port = createIsland('Port');
+  port.owned.fishFarm = { raw: '2', value: 2 };
+  port.productivity.fishFarm = { raw: '125', value: 125 };
+  const bay = createIsland('Bay');
+  bay.underwater = true;
+  bay.factions.tech.houses = { raw: '5', value: 5 };
+  game.state = { ...game.state, arrc: true, islands: [port, bay] };
+  loadGameLibrary().save!({ activeId: game.id, games: [game] });
+  renderApp();
+  const games = gamesPanel();
+  const disable = games.getByRole('button', { name: 'Disable ARRC…' });
+  expect(disable).toBeDisabled();
+  expect(games.getByText('Before you can disable ARRC')).toBeVisible();
+  expect(disable).toHaveAccessibleDescription(/Reset Fish farm to 100% on Port/);
+  expect(disable).toHaveAccessibleDescription(/Remove Fish farm on Port/);
+  expect(disable).toHaveAccessibleDescription(/Clear underwater Tech residences on Bay/);
 });

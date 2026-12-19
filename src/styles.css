@@ -1655,6 +1655,10 @@ main > footer a { color: #8fc9f6; }
   gap: .35rem;
 }
 .game-manager__storage { margin: 0 0 .5rem; padding: .4rem .55rem; border-left: 3px solid var(--focus); background: var(--surface-subtle); font-size: .78rem; color: var(--text-primary); }
+.game-manager__storage button:disabled { opacity: .55; cursor: not-allowed; }
+.game-manager__blockers { margin-top: .5rem; border-left: 3px solid var(--deficit); padding: .4rem .55rem; background: var(--surface-panel); overflow-wrap: anywhere; }
+.game-manager__blockers ul { margin: .25rem 0 0; padding-left: 1.15rem; list-style: disc; }
+.game-manager__blockers li + li { margin-top: .25rem; }
 .game-manager__last-saved { font-size: .75rem; }
 .game-manager__last-saved time, .game-manager__last-saved span { display: block; color: var(--text-primary); }
 .game-manager__last-saved time small { margin-inline-start: .4rem; color: var(--text-muted); }
