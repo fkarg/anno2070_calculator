@@ -157,10 +157,8 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
   const housesCard = effectiveSelection !== 'current' && selectedMilestone
     ? milestoneHousesCard(selectedMilestone)
     : null;
-  // The houses card takes one of the four slots in the row.
-  const gapSlots = housesCard ? 3 : 4;
-  const displayedCards = effectiveSelection === 'current' ? cards.slice(0, 4) : milestoneCards.slice(0, gapSlots);
-  const laterCards = effectiveSelection === 'current' ? [] : milestoneCards.slice(gapSlots);
+  const displayedCards = effectiveSelection === 'current' ? cards : milestoneCards;
+  const laterCards: typeof milestoneCards = [];
   const sourcesForCard = (goodId: GoodId): IgnoredDemandSource[] => {
     if (effectiveSelection === 'current' || selectedMilestone === null) {
       return activeSources(goodId, populations, ignoredDemands);

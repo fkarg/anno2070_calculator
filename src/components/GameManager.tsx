@@ -4,6 +4,7 @@ import { createGame, exportGame, importGame, type Game, type GameLibrary } from 
 import { createInitialAppState, type AppState, type IslandState } from '../island';
 import { ARRC_BUILDINGS, BUILDINGS, isArrcBuilding } from '../calculations/building-data';
 import { modifiedBuildings } from '../calculations/modifiers';
+import { supportsFolderWatch } from '../savegame/folder-watcher';
 
 const BLANK_GAME = JSON.stringify(createInitialAppState());
 const SAVE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'long' });
@@ -63,9 +64,21 @@ type GameManagerProps = {
   library: GameLibrary;
   active: Game;
   onChange: (library: GameLibrary) => void;
+  onImportSww?: (file: File) => void;
+  watchingFolderName?: string | null;
+  onStartFolderWatch?: () => void;
+  onStopFolderWatch?: () => void;
 };
 
-export function GameManager({ library, active, onChange }: GameManagerProps) {
+export function GameManager({
+  library,
+  active,
+  onChange,
+  onImportSww,
+  watchingFolderName = null,
+  onStartFolderWatch,
+  onStopFolderWatch,
+}: GameManagerProps) {
   const [selectedId, setSelectedId] = useState('');
   const [transferText, setTransferText] = useState('');
   const [error, setError] = useState('');
@@ -154,13 +167,49 @@ export function GameManager({ library, active, onChange }: GameManagerProps) {
 
   return (
     <details className="game-manager">
-      <summary><span>Games</span> <small>{active.name ?? 'Unnamed game'}</small></summary>
+      <summary>
+        <span>Games</span>{' '}
+        <small>{active.name ?? 'Unnamed game'}{watchingFolderName ? ' · Watching' : ''}</small>
+      </summary>
       <div className="game-manager__panel">
         <p className="game-manager__storage">
           Games are saved only in this browser on this device, never on a server.
           Export a game to back it up or to open it in another browser.
         </p>
         <LastSaved game={active} label="Active game last saved" now={now} />
+        {onImportSww && <div className="game-manager__storage">
+          <strong>Anno 2070 savegame (.sww)</strong>
+          <p>
+            Import islands, houses, buildings, and productivity from a save file (or drag &amp; drop any <code>.sww</code> onto the page).
+            Your growth plan and bought goods are kept on re-import.
+          </p>
+          <div className="game-manager__actions">
+            <label className="game-manager__file">
+              <span>Import .sww save…</span>
+              <input
+                type="file"
+                accept=".sww"
+                aria-label="Import an Anno 2070 .sww savegame"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (file) onImportSww(file);
+                }}
+              />
+            </label>
+            {watchingFolderName ? (
+              <button type="button" onClick={onStopFolderWatch}>
+                Stop watching ({watchingFolderName})
+              </button>
+            ) : (
+              supportsFolderWatch() && onStartFolderWatch && (
+                <button type="button" onClick={onStartFolderWatch}>
+                  Watch savegames folder…
+                </button>
+              )
+            )}
+          </div>
+        </div>}
         <div className="game-manager__storage">
           <strong>ARRC 2.11 · {arrc ? 'Enabled' : 'Disabled'}</strong>
           <p>Adds 20 producers and underwater Tech residences. Changes power and ecobalance buildings.</p>

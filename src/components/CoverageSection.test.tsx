@@ -54,7 +54,7 @@ function milestone(tier: number, complete: boolean): GrowthMilestone {
   };
 }
 
-test('keeps the first four milestone gaps as cards and the rest as later gaps', () => {
+test('shows all milestone gaps as cards in the horizontally scrollable row', () => {
   const first = milestone(1, false);
   const goodIds = [
     'fishery',
@@ -75,11 +75,12 @@ test('keeps the first four milestone gaps as cards and the rest as later gaps', 
   render(<CoverageSection islands={[]} planning={manyGaps} ignoredDemands={[]} onIgnoreDemand={vi.fn()} onApplyBuilding={vi.fn()} />);
   fireEvent.click(screen.getByRole('tab', { name: 'Show Eco Workers coverage' }));
 
-  expect(document.querySelectorAll('.bottleneck-card')).toHaveLength(4);
-  expect(screen.getByTestId('coverage-later-gaps')).toHaveTextContent('Health food factory');
+  const cards = document.querySelectorAll('.bottleneck-card');
+  expect(cards).toHaveLength(5);
+  expect(cards[4]).toHaveTextContent('5. Health food factory');
 });
 
-test('puts the houses to build first and keeps the row at four cards', () => {
+test('puts the houses to build first followed by all milestone gap cards', () => {
   const first = milestone(1, false);
   const goodIds = ['fishery', 'teaPlantation', 'riceFarm', 'farmhouse'] as const;
   const withHouses: GrowthPlanningResult = {
@@ -95,11 +96,11 @@ test('puts the houses to build first and keeps the row at four cards', () => {
   fireEvent.click(screen.getByRole('tab', { name: 'Show Eco Workers coverage' }));
 
   const cards = document.querySelectorAll('.bottleneck-card');
-  expect(cards).toHaveLength(4);
+  expect(cards).toHaveLength(5);
   expect(cards[0]).toHaveTextContent('1. Build 10 Eco houses');
   expect(cards[0]).toHaveTextContent('+80 Workers at full occupancy');
   expect(cards[1]).toHaveTextContent('2. Fishery');
-  expect(screen.getByTestId('coverage-later-gaps')).toHaveTextContent('Vegetable farm');
+  expect(cards[4]).toHaveTextContent('5. Vegetable farm');
 });
 
 function planning(firstComplete: boolean, secondComplete: boolean): GrowthPlanningResult {

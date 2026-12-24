@@ -26,6 +26,8 @@ export type IslandState = {
   // Derived from the game for island calculations. Never read from an island save.
   arrc?: boolean;
   id: string;
+  // Numeric IslandID from an imported Anno 2070 .sww save, used to match on re-sync.
+  saveIslandId?: number;
   name: string;
   preferredColumn?: 'left' | 'right';
   settled: boolean;

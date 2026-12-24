@@ -259,6 +259,9 @@ function sanitizeIsland(value: unknown, loss: Loss): IslandState | null {
 
   return {
     id: value.id,
+    ...(typeof value.saveIslandId === 'number' && Number.isInteger(value.saveIslandId) && value.saveIslandId >= 0
+      ? { saveIslandId: value.saveIslandId }
+      : {}),
     name: value.name,
     ...(value.preferredColumn === 'left' || value.preferredColumn === 'right'
       ? { preferredColumn: value.preferredColumn }

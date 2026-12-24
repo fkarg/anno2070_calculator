@@ -61,10 +61,14 @@ Tested against two publicly shared Anno 2070 savegames (`free game.sww` from 201
 - **Individual production buildings (`SaveGame -> m_GOPManager -> Objects -> Handle -> Objects`):**
   - Each `Object` has `m_GUID`, `islandID`, `Building`, and (for factories) `Factory` with `m_ProductionTime`, `m_Productivity` (present when != 100%, e.g. `50`), and `m_ProductionHistoryGood`.
 
-## Next steps for a future session
+## Implemented (2026-12-24)
 
-1. Build a small standalone TypeScript parser (`rda2` + `ZZZZ` inflate + `BIN ` XML reader) and test it against a Deep Ocean savegame and an ARRC 2.11 savegame with known empire state.
-2. Map Anno 2070 asset GUIDs (from `assets.xml` / `addon_01_assets.xml` / `buildings_arrc.xml`) to the calculator's building IDs, fertility enum values, and residence house counts.
-3. Verify how productivity modifiers (island items, Ark items, `m_PlayerGUIDUpgrades`, ecobalance, and `Factory.m_Productivity`) combine so imported `Prod %` matches in-game values.
-4. Wire up an **Import `.sww` save…** action under **Games** in the web app, and optionally evaluate a local save-folder watcher bridge later.
-5. Decide separately whether live memory reading + borderless overlay is worth the native Windows effort.
+- Client-side `.sww` parser (`src/savegame/rda2.ts`, `src/savegame/bin-xml.ts`, `src/savegame/guid-map.ts`, `src/savegame/import-sww.ts`) supporting vanilla, Deep Ocean, and ARRC 2.11 saves.
+- Session-fingerprint matching and merge (`src/savegame/sync-library.ts`) that overwrites in-game actuals while preserving Growth plans, ignored needs, bought goods, and unsettled placeholders, with one-click **Undo sync**.
+- Full-page drag-and-drop `.sww` import, **Games → Import .sww save…**, and Chromium-only **Games → Watch savegames folder…** (`src/savegame/folder-watcher.ts`, polling every 3 s).
+- Coverage & bottlenecks row made horizontally scrollable so all cards are reachable without collapsing beyond 4.
+
+## Future exploration
+
+1. Verify productivity modifiers from island socket items, Ark items, and ecobalance against live Deep Ocean / ARRC 2.11 saves (currently `Factory.m_Productivity` is read per building).
+2. Decide whether live memory reading + borderless overlay is worth the native Windows effort (and whether it is acceptable for multiplayer).

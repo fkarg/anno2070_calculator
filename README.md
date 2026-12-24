@@ -30,6 +30,7 @@ The calculator includes the [20 additional producers](docs/research/arrc-2.11-pr
 - Derived per-good island balances (capacity, demand, balance) and a transfer-needs view that reveals cross-island imbalances even when the empire-wide net is fine.
 - Labeled demand/actual lines on every canonical production row: current full-demand operating costs, actual costs, owned counts, and capacity; per-building impact values sit behind an accessible info toggle.
 - Named games with browser autosave, Save as for checkpoints, and versioned copy/paste export and import under Games. The previous browser save opens as an unnamed game and its original storage entry is preserved.
+- Client-side Anno 2070 `.sww` savegame import (drag-and-drop or Games → Import `.sww` save…) with session matching, plan preservation, one-click Undo sync, and Chromium-only savegames folder watching for automatic updates on quicksave/autosave.
 - Pure calculation modules covered by example-based and property-based tests, including a derived goods-and-rates layer with load-time cross-chain consistency validation.
 
 ## Credits and licensing

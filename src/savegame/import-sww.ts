@@ -1,0 +1,463 @@
+import { isArrcBuilding } from '../calculations/building-data';
+import { type Faction } from '../calculations/population';
+import {
+  createInitialAppState,
+  createIsland,
+  type AppState,
+  type IslandFactionState,
+  type IslandState,
+} from '../island';
+import { effectivePopulation, FACTIONS, FACTION_CONFIGS, type EditableNumber } from '../model';
+import {
+  decodeUtf16Field,
+  findChild,
+  parseBinXml,
+  readUint32At,
+  type BinNode,
+} from './bin-xml';
+import {
+  BUILDING_GUID_MAP,
+  FERTILITY_NAME_MAP,
+  RESIDENCE_GUID_MAP,
+  RESOURCE_NAME_MAP,
+} from './guid-map';
+import { decompressZzzz, unpackRda2 } from './rda2';
+
+export type ParsedIsland = Readonly<{
+  saveIslandId: number;
+  name: string;
+  underwater: boolean;
+  fertilities: string[];
+  houses: Record<Faction, number>;
+  residents: Record<Faction, number[]>;
+  owned: Record<string, number>;
+  productivity: Record<string, number>;
+}>;
+
+export type ParsedSwwSave = Readonly<{
+  filename: string;
+  suggestedName: string;
+  sessionId: string;
+  humanPlayerId: number;
+  playingTimeMs: number | null;
+  totalResidents: number;
+  arrc: boolean;
+  islands: ParsedIsland[];
+}>;
+
+export type SwwSyncSummary = Readonly<{
+  filename: string;
+  gameName: string;
+  createdGame: boolean;
+  islandsUpdated: number;
+  islandsAdded: number;
+  totalResidents: number;
+}>;
+
+const utf8Decoder = new TextDecoder('utf-8');
+
+const RESIDENT_TAGS: Record<Faction, readonly string[]> = {
+  eco: [
+    'm_ResidentCountPerLevelEcos1',
+    'm_ResidentCountPerLevelEcos2',
+    'm_ResidentCountPerLevelEcos3',
+    'm_ResidentCountPerLevelEcos4',
+  ],
+  tycoon: [
+    'm_ResidentCountPerLevelTycoons1',
+    'm_ResidentCountPerLevelTycoons2',
+    'm_ResidentCountPerLevelTycoons3',
+    'm_ResidentCountPerLevelTycoons4',
+  ],
+  tech: [
+    'm_ResidentCountPerLevelTechs1',
+    'm_ResidentCountPerLevelTechs2',
+    'm_ResidentCountPerLevelTechs3',
+  ],
+};
+
+function decodeCdataUtf16(bytes: Uint8Array, tag: string): string | null {
+  const open = `<${tag}>CDATA[`;
+  const close = `]</${tag}>`;
+  const text = utf8Decoder.decode(bytes);
+  const start = text.indexOf(open);
+  if (start === -1) return null;
+  // Find byte offset by searching raw bytes for the ASCII tag.
+  const openBytes = new TextEncoder().encode(open);
+  const closeBytes = new TextEncoder().encode(close);
+  let startIdx = -1;
+  outer: for (let i = 0; i <= bytes.length - openBytes.length; i += 1) {
+    for (let j = 0; j < openBytes.length; j += 1) {
+      if (bytes[i + j] !== openBytes[j]) continue outer;
+    }
+    startIdx = i + openBytes.length;
+    break;
+  }
+  if (startIdx === -1) return null;
+  let endIdx = -1;
+  outerEnd: for (let i = startIdx; i <= bytes.length - closeBytes.length; i += 1) {
+    for (let j = 0; j < closeBytes.length; j += 1) {
+      if (bytes[i + j] !== closeBytes[j]) continue outerEnd;
+    }
+    endIdx = i;
+    break;
+  }
+  if (endIdx === -1 || endIdx - startIdx <= 4) return null;
+  // First 4 bytes inside CDATA are the uint32 byte length of the UTF-16LE string.
+  return decodeUtf16Field(bytes.subarray(startIdx + 4, endIdx));
+}
+
+function parseGame2Metadata(game2Bytes: Uint8Array | undefined): {
+  asyncLogName: string | null;
+  humanPlayerId: number;
+} {
+  if (!game2Bytes) return { asyncLogName: null, humanPlayerId: 0 };
+  const raw = decompressZzzz(game2Bytes);
+  const asyncLogName = decodeCdataUtf16(raw, 'm_AsyncLogName');
+  const text = utf8Decoder.decode(raw);
+  const humanMatch = /<PlayerId>(\d+)<\/PlayerId>\s*<Type><PlayerType>Human<\/PlayerType>/i.exec(text);
+  const humanPlayerId = humanMatch ? Number(humanMatch[1]) : 0;
+  return { asyncLogName, humanPlayerId };
+}
+
+function parsePlayingTimeMs(statsBytes: Uint8Array | undefined): number | null {
+  if (!statsBytes) return null;
+  const text = utf8Decoder.decode(decompressZzzz(statsBytes));
+  const match = /<PlayingTimeMilliSec>(\d+)<\/PlayingTimeMilliSec>/i.exec(text);
+  return match ? Number(match[1]) : null;
+}
+
+function collectFactoryProductivity(
+  saveGame: BinNode,
+): Map<string, { sum: number; count: number }> {
+  const result = new Map<string, { sum: number; count: number }>();
+  const gop = findChild(saveGame, 'm_GOPManager');
+  const objects = findChild(findChild(findChild(gop, 'Objects'), 'Handle'), 'Objects');
+  if (!objects) return result;
+
+  for (const obj of objects.children) {
+    const factory = findChild(obj, 'Factory');
+    if (!factory) continue;
+    const guidText = findChild(obj, 'm_GUID')?.text;
+    const islandText = findChild(obj, 'islandID')?.text;
+    if (!guidText || !islandText) continue;
+    const buildingId = BUILDING_GUID_MAP[Number(guidText)];
+    if (!buildingId) continue;
+    const prodText = findChild(factory, 'm_Productivity')?.text;
+    const prod = prodText !== undefined ? Number(prodText) : 100;
+    if (!Number.isFinite(prod) || prod <= 0) continue;
+    const key = `${islandText}:${buildingId}`;
+    const entry = result.get(key) ?? { sum: 0, count: 0 };
+    entry.sum += prod;
+    entry.count += 1;
+    result.set(key, entry);
+  }
+  return result;
+}
+
+function extractIslandFertilities(islandConfig: BinNode | undefined, underwater: boolean): string[] {
+  const result = new Set<string>();
+  const fertNode = findChild(islandConfig, 'm_FertilityV3');
+  if (fertNode) {
+    for (const item of fertNode.children) {
+      for (const childTag of ['m_Fertility', 'm_NativeFertility'] as const) {
+        const name = findChild(item, childTag)?.children[0]?.text;
+        if (!name) continue;
+        const mapped = FERTILITY_NAME_MAP[name];
+        if (mapped) result.add(mapped);
+      }
+    }
+  }
+  const resNode = findChild(islandConfig, 'm_Resources');
+  if (resNode) {
+    for (const item of resNode.children) {
+      const name = findChild(item, 'ResourceType')?.children[0]?.text;
+      if (!name) continue;
+      const mapped = RESOURCE_NAME_MAP[name];
+      const id = underwater ? mapped?.underwater : mapped?.land;
+      if (id) result.add(id);
+    }
+  }
+  return [...result];
+}
+
+function extractCityName(islandNode: BinNode, playerId: number): string | null {
+  const names = findChild(islandNode, 'm_CityName');
+  if (!names) return null;
+  for (let i = 0; i + 1 < names.children.length; i += 2) {
+    if (names.children[i]?.text === String(playerId)) {
+      const decoded = decodeUtf16Field(names.children[i + 1]?.bytes);
+      if (decoded) return decoded;
+    }
+  }
+  return null;
+}
+
+function extractGuidCounts(islandNode: BinNode, playerId: number): Map<number, number> {
+  const counts = new Map<number, number>();
+  const guidCount = findChild(islandNode, 'm_GuidCount');
+  const playerNode = guidCount?.children[playerId];
+  if (!playerNode) return counts;
+  for (let i = 0; i + 1 < playerNode.children.length; i += 2) {
+    const guid = Number(playerNode.children[i]?.text);
+    const count = Number(playerNode.children[i + 1]?.text);
+    if (Number.isInteger(guid) && Number.isInteger(count) && count > 0) {
+      counts.set(guid, count);
+    }
+  }
+  return counts;
+}
+
+function defaultGameName(filename: string): string {
+  const stripped = filename.replace(/\.sww$/i, '').trim();
+  return stripped || 'Imported Anno 2070 save';
+}
+
+export function parseSwwSave(bytes: Uint8Array, filename = 'save.sww'): ParsedSwwSave {
+  const archive = unpackRda2(bytes);
+  const innerSww = archive.get('save.sww');
+  if (!innerSww) {
+    throw new Error('Savegame archive does not contain world data (save.sww).');
+  }
+
+  const { asyncLogName, humanPlayerId } = parseGame2Metadata(archive.get('game2.xml'));
+  const playingTimeMs = parsePlayingTimeMs(archive.get('stats.xml'));
+  const saveGame = parseBinXml(decompressZzzz(innerSww));
+  const worldConfig = findChild(saveGame, 'WorldConfig');
+  const islandsNode = findChild(worldConfig, 'Islands');
+  if (!islandsNode) {
+    throw new Error('Savegame does not contain island data.');
+  }
+
+  const factoryProductivity = collectFactoryProductivity(saveGame);
+  const mapSignatureParts: string[] = [];
+  const islands: ParsedIsland[] = [];
+  let arrc = false;
+  let totalResidents = 0;
+
+  for (let i = 0; i + 1 < islandsNode.children.length; i += 2) {
+    const idText = islandsNode.children[i]?.text;
+    const islandNode = islandsNode.children[i + 1];
+    if (!idText || !islandNode) continue;
+    const saveIslandId = Number(idText);
+    const islandConfig = findChild(islandNode, 'IslandConfig');
+    const islandFile = findChild(islandConfig, 'Name')?.text ?? idText;
+    const posX = findChild(islandConfig, 'PositionX')?.text ?? '0';
+    const posZ = findChild(islandConfig, 'PositionZ')?.text ?? '0';
+    mapSignatureParts.push(`${idText}:${islandFile}@${posX},${posZ}`);
+    // Island 0 is "Das weite Meer" (open ocean), not a buildable island.
+    if (saveIslandId === 0) continue;
+
+    const cityName = extractCityName(islandNode, humanPlayerId);
+    const hasWarehouse = findChild(islandNode, `Warehouse${humanPlayerId}`) !== undefined;
+    const guidCounts = extractGuidCounts(islandNode, humanPlayerId);
+
+    const residents: Record<Faction, number[]> = {
+      eco: [0, 0, 0, 0],
+      tycoon: [0, 0, 0, 0],
+      tech: [0, 0, 0],
+    };
+    const resNode = findChild(islandNode, 'ResidentLevels');
+    let islandResidents = 0;
+    if (resNode) {
+      for (const faction of FACTIONS) {
+        residents[faction] = RESIDENT_TAGS[faction].map((tag) => {
+          const count = readUint32At(findChild(resNode, tag)?.bytes, humanPlayerId);
+          islandResidents += count;
+          return count;
+        });
+      }
+    }
+
+    const houses: Record<Faction, number> = { eco: 0, tycoon: 0, tech: 0 };
+    const owned: Record<string, number> = {};
+    for (const [guid, count] of guidCounts) {
+      const residence = RESIDENCE_GUID_MAP[guid];
+      if (residence) {
+        houses[residence.faction] += count;
+        continue;
+      }
+      const buildingId = BUILDING_GUID_MAP[guid];
+      if (buildingId) {
+        if (isArrcBuilding(buildingId)) arrc = true;
+        owned[buildingId] = (owned[buildingId] ?? 0) + count;
+      }
+    }
+
+    const hasOwned = Object.keys(owned).length > 0;
+    const hasHouses = houses.eco > 0 || houses.tycoon > 0 || houses.tech > 0;
+    if (!cityName && !hasWarehouse && !hasOwned && !hasHouses && islandResidents === 0) {
+      continue;
+    }
+
+    const underwater = findChild(islandConfig, 'Type')?.text === '1';
+    const fertilities = extractIslandFertilities(islandConfig, underwater);
+    const productivity: Record<string, number> = {};
+    for (const buildingId of Object.keys(owned)) {
+      const stats = factoryProductivity.get(`${saveIslandId}:${buildingId}`);
+      if (stats && stats.count > 0) {
+        const average = Math.round(stats.sum / stats.count);
+        if (average > 0 && average !== 100) {
+          productivity[buildingId] = average;
+        }
+      }
+    }
+
+    totalResidents += islandResidents;
+    islands.push({
+      saveIslandId,
+      name: cityName ?? `Island ${saveIslandId}`,
+      underwater,
+      fertilities,
+      houses,
+      residents,
+      owned,
+      productivity,
+    });
+  }
+
+  // Prefer m_AsyncLogName when present (unique per Anno 2070 game creation);
+  // fall back to the deterministic island map layout signature.
+  const sessionId = asyncLogName
+    ? `anno2070:${asyncLogName}`
+    : `anno2070-map:${mapSignatureParts.join('|')}`;
+
+  return {
+    filename,
+    suggestedName: defaultGameName(filename),
+    sessionId,
+    humanPlayerId,
+    playingTimeMs,
+    totalResidents,
+    arrc,
+    islands,
+  };
+}
+
+function editable(value: number): EditableNumber {
+  return { raw: String(value), value };
+}
+
+function buildFactionState(
+  faction: Faction,
+  housesCount: number,
+  actualResidents: readonly number[],
+  previous?: IslandFactionState,
+): IslandFactionState {
+  const tierCount = FACTION_CONFIGS[faction].tierLabels.length;
+  let maxTier = 1;
+  for (let t = tierCount - 1; t >= 0; t -= 1) {
+    if ((actualResidents[t] ?? 0) > 0) {
+      maxTier = t + 1;
+      break;
+    }
+  }
+  const livingSpace = previous?.livingSpace ?? false;
+  const senate = previous?.senate ?? false;
+  const recyclingCoverage = previous?.recyclingCoverage ?? false;
+  const base: IslandFactionState = {
+    houses: editable(housesCount),
+    maxTier,
+    livingSpace,
+    senate,
+    recyclingCoverage,
+    overrides: Array.from({ length: tierCount }, () => null),
+  };
+
+  // If the save's exact tier populations differ from the default auto-distribution
+  // (e.g. partial fill, ascension caps, or Ark bonuses), set exact overrides so
+  // calculator demand matches the savegame to the single resident.
+  const auto = effectivePopulation(faction, base);
+  const matchesAuto = auto !== null
+    && auto.every((count, index) => count === (actualResidents[index] ?? 0));
+  if (!matchesAuto && actualResidents.some((count) => count > 0)) {
+    base.overrides = actualResidents.slice(0, tierCount).map((count) => editable(count));
+  }
+  return base;
+}
+
+function toIslandState(parsed: ParsedIsland, previous?: IslandState): IslandState {
+  const base = previous ?? createIsland(parsed.name);
+  const owned: Record<string, EditableNumber> = {};
+  for (const [id, count] of Object.entries(parsed.owned)) {
+    owned[id] = editable(count);
+  }
+  const productivity: Record<string, EditableNumber> = {};
+  for (const [id, pct] of Object.entries(parsed.productivity)) {
+    productivity[id] = editable(pct);
+  }
+  return {
+    ...base,
+    saveIslandId: parsed.saveIslandId,
+    name: parsed.name,
+    settled: true,
+    underwater: parsed.underwater,
+    fertilities: parsed.fertilities,
+    factions: {
+      eco: buildFactionState('eco', parsed.houses.eco, parsed.residents.eco, previous?.factions.eco),
+      tycoon: buildFactionState('tycoon', parsed.houses.tycoon, parsed.residents.tycoon, previous?.factions.tycoon),
+      tech: buildFactionState('tech', parsed.houses.tech, parsed.residents.tech, previous?.factions.tech),
+    },
+    owned,
+    productivity,
+  };
+}
+
+export function mergeImportedSave(
+  existing: AppState | null,
+  parsed: ParsedSwwSave,
+): { state: AppState; islandsUpdated: number; islandsAdded: number } {
+  if (existing === null) {
+    const base = createInitialAppState();
+    return {
+      state: {
+        ...base,
+        ...(parsed.arrc ? { arrc: true } : {}),
+        islands: parsed.islands.map((island) => toIslandState(island)),
+      },
+      islandsUpdated: 0,
+      islandsAdded: parsed.islands.length,
+    };
+  }
+
+  const bySaveId = new Map<number, IslandState>();
+  const byName = new Map<string, IslandState>();
+  for (const island of existing.islands) {
+    if (island.saveIslandId !== undefined) bySaveId.set(island.saveIslandId, island);
+    else byName.set(island.name.toLowerCase(), island);
+  }
+
+  const matchedIds = new Set<string>();
+  let islandsUpdated = 0;
+  let islandsAdded = 0;
+  const importedIslands: IslandState[] = parsed.islands.map((island) => {
+    const previous = bySaveId.get(island.saveIslandId) ?? byName.get(island.name.toLowerCase());
+    if (previous) {
+      matchedIds.add(previous.id);
+      islandsUpdated += 1;
+    } else {
+      islandsAdded += 1;
+    }
+    return toIslandState(island, previous);
+  });
+
+  // Preserve manually added unsettled placeholder islands (no saveIslandId).
+  const preservedPlaceholders = existing.islands.filter(
+    (island) => !matchedIds.has(island.id) && island.saveIslandId === undefined && !island.settled,
+  );
+
+  const arrc = Boolean(existing.arrc || parsed.arrc);
+  return {
+    state: {
+      ...existing,
+      ...(arrc ? { arrc: true } : {}),
+      islands: [...importedIslands, ...preservedPlaceholders],
+    },
+    islandsUpdated,
+    islandsAdded,
+  };
+}
+
+export function isSwwFile(file: Pick<File, 'name'>): boolean {
+  return /\.sww$/i.test(file.name);
+}

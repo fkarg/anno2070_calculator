@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 
 import licenseUrl from '../LICENSE.txt?url&no-inline';
 import type { Faction } from './calculations/population';
@@ -20,6 +20,14 @@ import { ProductionSection } from './components/ProductionSection';
 import { ownedProductivity, stepOwnedBuilding, sumIslandHouses, sumIslandPopulations, type AppState } from './island';
 import { type CalculatorState, type PlanFactionState } from './model';
 import { loadGameLibrary, type GameLibrary } from './game-storage';
+import { isSwwFile, parseSwwSave, type SwwSyncSummary } from './savegame/import-sww';
+import { applySwwToLibrary } from './savegame/sync-library';
+import {
+  fileVersionKey,
+  findLatestSwwFile,
+  pickSavegamesFolder,
+  type DirectoryHandleLike,
+} from './savegame/folder-watcher';
 
 function AutosaveToast() {
   const [seconds, setSeconds] = useState(0);
@@ -42,6 +50,15 @@ export function App() {
   const [saveNotice, setSaveNotice] = useState(0);
   const [workspace, setWorkspace] = useState<'islands' | 'production' | 'growth'>('islands');
   const [modifiersOpen, setModifiersOpen] = useState(false);
+  const [lastSwwSync, setLastSwwSync] = useState<{
+    summary: SwwSyncSummary;
+    previousLibrary: GameLibrary;
+  } | null>(null);
+  const [swwError, setSwwError] = useState('');
+  const [watchingDir, setWatchingDir] = useState<DirectoryHandleLike | null>(null);
+  const [dragActive, setDragActive] = useState(false);
+  const lastWatchedKey = useRef<string | null>(null);
+  const dragDepth = useRef(0);
   const active = library.games.find(({ id }) => id === library.activeId)!;
   const state = active.state;
   const islands = state.arrc ? state.islands.map((island) => ({ ...island, arrc: true })) : state.islands;
@@ -52,7 +69,7 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [saveNotice]);
 
-  const changeLibrary = (next: GameLibrary, source: 'manual' | 'autosave' = 'manual') => {
+  const changeLibrary = useCallback((next: GameLibrary, source: 'manual' | 'autosave' = 'manual') => {
     const persisted = initial.save?.(next) ?? null;
     currentLibrary.current = persisted ?? next;
     setLibrary(currentLibrary.current);
@@ -64,6 +81,96 @@ export function App() {
       setSaveNotice(0);
       if (source === 'autosave') console.warn('[Anno 2070] Autosave failed.');
     }
+  }, [initial]);
+
+  const importSwwFile = useCallback(async (file: File) => {
+    setSwwError('');
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const parsed = parseSwwSave(bytes, file.name);
+      const previousLibrary = currentLibrary.current;
+      const { library: nextLibrary, summary } = applySwwToLibrary(previousLibrary, parsed);
+      changeLibrary(nextLibrary, 'manual');
+      setLastSwwSync({ summary, previousLibrary });
+    } catch (error) {
+      setSwwError(error instanceof Error ? error.message : 'Could not import that .sww savegame.');
+    }
+  }, [changeLibrary]);
+
+  const startFolderWatch = useCallback(async () => {
+    setSwwError('');
+    try {
+      const dir = await pickSavegamesFolder();
+      if (!dir) return;
+      lastWatchedKey.current = null;
+      setWatchingDir(dir);
+    } catch (error) {
+      setSwwError(error instanceof Error ? error.message : 'Could not open that savegames folder.');
+    }
+  }, []);
+
+  const stopFolderWatch = useCallback(() => {
+    lastWatchedKey.current = null;
+    setWatchingDir(null);
+  }, []);
+
+  useEffect(() => {
+    if (!watchingDir) return;
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const latest = await findLatestSwwFile(watchingDir);
+        if (cancelled || !latest) return;
+        const key = fileVersionKey(latest);
+        if (lastWatchedKey.current === key) return;
+        lastWatchedKey.current = key;
+        await importSwwFile(latest);
+      } catch (error) {
+        if (!cancelled) {
+          setSwwError(error instanceof Error ? error.message : 'Stopped watching savegames folder.');
+          setWatchingDir(null);
+        }
+      }
+    };
+    void poll();
+    const timer = window.setInterval(() => void poll(), 3_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [watchingDir, importSwwFile]);
+
+  const hasFileTransfer = (event: DragEvent<HTMLElement>) =>
+    Boolean(event.dataTransfer?.types && Array.from(event.dataTransfer.types).includes('Files'));
+
+  const onDragEnter = (event: DragEvent<HTMLElement>) => {
+    if (!hasFileTransfer(event)) return;
+    event.preventDefault();
+    dragDepth.current += 1;
+    setDragActive(true);
+  };
+  const onDragOver = (event: DragEvent<HTMLElement>) => {
+    if (!hasFileTransfer(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+  };
+  const onDragLeave = (event: DragEvent<HTMLElement>) => {
+    if (!hasFileTransfer(event)) return;
+    dragDepth.current = Math.max(0, dragDepth.current - 1);
+    if (dragDepth.current === 0) setDragActive(false);
+  };
+  const onDrop = (event: DragEvent<HTMLElement>) => {
+    dragDepth.current = 0;
+    setDragActive(false);
+    const files = event.dataTransfer?.files ? Array.from(event.dataTransfer.files) : [];
+    if (files.length === 0) return;
+    event.preventDefault();
+    const sww = files.find(isSwwFile);
+    if (!sww) {
+      setSwwError('Drop an Anno 2070 .sww savegame file to import it.');
+      return;
+    }
+    void importSwwFile(sww);
   };
 
   const update = (updater: (current: AppState) => AppState) => {
@@ -177,7 +284,20 @@ export function App() {
   };
 
   return (
-    <main>
+    <main
+      onDragEnter={onDragEnter}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+    >
+      {dragActive && (
+        <div className="sww-drop-overlay" aria-hidden="true">
+          <div>
+            <strong>Drop Anno 2070 .sww savegame to import</strong>
+            <p>Islands, houses, buildings, and productivity update locally in your browser.</p>
+          </div>
+        </div>
+      )}
       <header>
         <div>
           <h1>Anno 2070 Deep Ocean{state.arrc && ' · ARRC 2.11'}</h1>
@@ -191,9 +311,50 @@ export function App() {
             title="Item and boon modifiers that apply on every island"
             onClick={() => setModifiersOpen(true)}
           >Modifiers{globalModifierCount > 0 && <span className="app-header__modifiers-count">{globalModifierCount}</span>}</button>
-          <GameManager library={library} active={active} onChange={changeLibrary} />
+          <GameManager
+            library={library}
+            active={active}
+            onChange={changeLibrary}
+            onImportSww={(file) => void importSwwFile(file)}
+            watchingFolderName={watchingDir?.name ?? null}
+            onStartFolderWatch={() => void startFolderWatch()}
+            onStopFolderWatch={stopFolderWatch}
+          />
         </div>
       </header>
+      {(lastSwwSync || watchingDir || swwError) && (
+        <div className="sww-sync-bar" role="status" data-testid="sww-sync-bar">
+          {lastSwwSync && (
+            <div className="sww-sync-bar__item">
+              <span>
+                Synced <strong>{lastSwwSync.summary.filename}</strong> into <strong>{lastSwwSync.summary.gameName}</strong>
+                {' · '}
+                {lastSwwSync.summary.createdGame
+                  ? `${lastSwwSync.summary.islandsAdded} ${lastSwwSync.summary.islandsAdded === 1 ? 'island' : 'islands'} imported`
+                  : `${lastSwwSync.summary.islandsUpdated} updated${lastSwwSync.summary.islandsAdded > 0 ? `, ${lastSwwSync.summary.islandsAdded} added` : ''}`}
+                {` · ${lastSwwSync.summary.totalResidents.toLocaleString('en-US')} residents`}
+              </span>
+              <div className="sww-sync-bar__actions">
+                <button
+                  type="button"
+                  onClick={() => {
+                    changeLibrary(lastSwwSync.previousLibrary, 'manual');
+                    setLastSwwSync(null);
+                  }}
+                >Undo sync</button>
+                <button type="button" aria-label="Dismiss sync notice" onClick={() => setLastSwwSync(null)}>×</button>
+              </div>
+            </div>
+          )}
+          {watchingDir && (
+            <div className="sww-sync-bar__item">
+              <span>Watching savegames folder <strong>{watchingDir.name}</strong> (checks every 3 s)</span>
+              <button type="button" onClick={stopFolderWatch}>Stop watching</button>
+            </div>
+          )}
+          {swwError && <p className="sww-sync-bar__error" role="alert">{swwError}</p>}
+        </div>
+      )}
       {modifiersOpen && <ModifiersDialog
         arrc={state.arrc}
         title="Global modifiers · every island"

@@ -3,11 +3,28 @@ import { decodeAppState, encodeAppState, loadAppState } from './storage';
 
 const GAMES_KEY = 'anno2070-calculator-games';
 
-export type Game = { id: string; name: string | null; state: AppState; lastSavedAt: number | null };
+export type Game = {
+  id: string;
+  name: string | null;
+  state: AppState;
+  lastSavedAt: number | null;
+  // Session fingerprint from an imported Anno 2070 .sww save, used to match updates.
+  sessionId?: string;
+};
 export type GameLibrary = { activeId: string; games: Game[] };
 
-export function createGame(name: Game['name'] = null, state = createInitialAppState()): Game {
-  return { id: crypto.randomUUID(), name, state, lastSavedAt: null };
+export function createGame(
+  name: Game['name'] = null,
+  state = createInitialAppState(),
+  sessionId?: string,
+): Game {
+  return {
+    id: crypto.randomUUID(),
+    name,
+    state,
+    lastSavedAt: null,
+    ...(sessionId ? { sessionId } : {}),
+  };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -33,7 +50,15 @@ function readLibrary(value: unknown): GameLibrary {
     }
     const lastSavedAt = typeof game.lastSavedAt === 'number' && Number.isFinite(game.lastSavedAt)
       && Math.abs(game.lastSavedAt) <= 8.64e15 ? game.lastSavedAt : null;
-    return { id: game.id, name: game.name, state: readGameState(game.state), lastSavedAt };
+    const sessionId = typeof game.sessionId === 'string' && game.sessionId.trim()
+      ? game.sessionId : undefined;
+    return {
+      id: game.id,
+      name: game.name,
+      state: readGameState(game.state),
+      lastSavedAt,
+      ...(sessionId ? { sessionId } : {}),
+    };
   });
   const activeId = value.activeId;
   if (new Set(games.map(({ id }) => id)).size !== games.length

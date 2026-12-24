@@ -32,7 +32,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
     intro: 'Record your islands once; afterwards every view follows what you change.',
     sections: [
       { id: 'first-island', title: 'I am setting up my islands', body: <>
-        <p>The calculator works from what you actually own. Enter it island by island:</p>
+        <p>The fastest way is to drag and drop an Anno 2070 <code>.sww</code> savegame onto the page (or use <strong>Games → Import .sww save…</strong>; see <a href="#import-savegame">Importing Anno 2070 saves</a>). You can also enter islands manually:</p>
         <ol>
           <li><strong>Add island</strong>, then the gear icon opens <strong>Configure</strong>: name, land or underwater, fertilities and deposits.</li>
           <li>Type the house count per faction on the card.</li>
@@ -204,6 +204,20 @@ export const GUIDE_TABS: readonly GuideTab[] = [
     title: 'Saving & sharing',
     intro: 'Where your data lives.',
     sections: [
+      { id: 'import-savegame', title: 'Importing Anno 2070 savegames (.sww)', body: <>
+        <p>Drag and drop any <code>.sww</code> file onto the calculator, or open <strong>Games → Import .sww save…</strong>. The file is read locally in your browser and never uploaded.</p>
+        <Options items={[
+          ['What is imported', 'Your settled land and underwater islands, city names, fertilities and deposits, house counts, exact resident counts per tier, owned buildings (including ARRC 2.11), and factory Prod %.'],
+          ['Re-importing & diverged edits', 'Saves from the same Anno 2070 session update the matching game in place. In-game actuals are replaced by the save, while your Growth targets, ignored needs, bought goods, and unsettled placeholder islands are kept. Press Undo sync in the top banner to revert.'],
+          ['Watch savegames folder (Chrome / Edge / Brave)', 'Click Games → Watch savegames folder… once to auto-sync every time you quicksave (F5) or the game autosaves. Firefox and Safari use drag-and-drop or Import .sww save… instead.'],
+        ]} />
+        <p><strong>Where to find your <code>.sww</code> savegames:</strong></p>
+        <Options items={[
+          ['Windows (Ubisoft Connect / Steam)', <><code>Documents\ANNO 2070\Accounts\&lt;your-id&gt;\savegames\</code> (some older setups also use <code>%AppData%\Roaming\Ubisoft\ANNO 2070\Accounts\&lt;your-id&gt;\savegames\</code> — Chromium blocks folder watching on <code>AppData</code>, so use drag-and-drop or Import .sww save… if your saves are there).</>],
+          ['Linux (Steam Proton)', <><code>~/.local/share/Steam/steamapps/compatdata/48240/pfx/drive_c/users/steamuser/Documents/ANNO 2070/Accounts/&lt;your-id&gt;/savegames/</code></>],
+          ['Linux (Wine / Lutris)', <><code>&lt;wineprefix&gt;/drive_c/users/&lt;user&gt;/Documents/ANNO 2070/Accounts/&lt;your-id&gt;/savegames/</code></>],
+        ]} />
+      </> },
       { id: 'saving-and-games', title: 'Saving, games and backups', body: <>
         <Options items={[
           ['Autosave', 'every change is saved in this browser.'],
