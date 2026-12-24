@@ -1,11 +1,10 @@
 import { BUILDINGS, isArrcBuilding, type BuildingId } from '../calculations/building-data';
-import { goodLabel } from '../calculations/good-labels';
 import { CONSUMERS, CONSUMPTION, FUEL_CONSUMPTION, GOODS, producedGood, type GoodId } from '../calculations/goods';
 import type { IslandBalances } from '../calculations/island-balance';
 import { formatRequirement } from '../calculations/production';
 import { canBuildOn, seedsOpenSlot, SEEDS_OPEN_SLOT, type IslandState } from '../island';
 import { useGameLanguage } from '../i18n/GameLanguageContext';
-import { localizedBuildingLabel } from '../i18n/game-terms';
+import { localizedBuildingLabel, localizedGoodLabel } from '../i18n/game-terms';
 
 const icon = (id: BuildingId) => <img src={`/assets/${BUILDINGS[id].image}`} alt="" width="16" height="16" />;
 
@@ -54,7 +53,7 @@ export function IslandChainDetails({ island, buildingId, balances, empire, avail
     if (inputs.length === 0) return null;
     return <ul>
       {inputs.map(({ goodId, rate }) => <li key={goodId}>
-        <strong>{icon(goodId)}{goodLabel(goodId)}</strong>
+        <strong>{icon(goodId)}{localizedGoodLabel(goodId, language)}</strong>
         <small>{formatRequirement(rate)} producer equivalents per building at 100%</small>
         {goodId !== omitActionsFor && <>
           {localSupply(goodId)}
@@ -68,7 +67,7 @@ export function IslandChainDetails({ island, buildingId, balances, empire, avail
 
   return <div className="island-chain">
     {output !== null && <p className="island-chain__consumer-heading">
-      <strong>{icon(output)}{goodLabel(output)}</strong>
+      <strong>{icon(output)}{localizedGoodLabel(output, language)}</strong>
       {localSupply(output)}
       {empireDemand(output)}
     </p>}

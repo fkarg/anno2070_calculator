@@ -2,6 +2,8 @@ import { Fragment, useContext, useState } from 'react';
 
 import { BUILDINGS } from '../calculations/building-data';
 import { goodLabel } from '../calculations/good-labels';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
+import { localizedGoodLabel } from '../i18n/game-terms';
 import { STOCKPILE_GOODS, type GoodId } from '../calculations/goods';
 import {
   BALANCE_EPSILON,
@@ -109,6 +111,7 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
   bought: readonly GoodId[];
   onToggleBought: (goodId: GoodId) => void;
 }) {
+  const { language } = useGameLanguage();
   const storage = useContext(PreferenceStorage);
   const [hidden, setHidden] = useState<ReadonlySet<Group>>(() => loadHidden(storage, islandId));
   // The last wood consumer can disappear before the player stops buying wood.
@@ -175,7 +178,7 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
                   <span className="island-card__coverage-good">
                     <img src={`/assets/${BUILDINGS[goodId].image}`} alt="" width="20" height="20" />
                     <span>
-                      <strong>{goodLabel(goodId)}</strong>
+                      <strong>{localizedGoodLabel(goodId, language)}</strong>
                       {group === 'bought' ? <small>
                         {(balance.capacity ?? 0) > BALANCE_EPSILON && <><span className="island-card__coverage-capacity">{cell(balance.capacity)}</span> made · </>}
                         <span className="balance--bought">{formatRequirement(row.bought)} bought</span>

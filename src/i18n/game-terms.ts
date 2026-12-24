@@ -1,7 +1,10 @@
 import { BUILDINGS, ISLAND_REQUIREMENTS, type BuildingId } from '../calculations/building-data';
+import { goodLabel } from '../calculations/good-labels';
+import type { GoodId } from '../calculations/goods';
 import type { Faction } from '../calculations/population';
 import { FACTION_CONFIGS } from '../model';
 import { BUILDING_TRANSLATIONS, type NonEnglishGameLanguage } from './building-translations';
+import { GOOD_TRANSLATIONS } from './good-translations';
 
 export type GameLanguage = 'en' | NonEnglishGameLanguage;
 
@@ -104,6 +107,12 @@ export function localizedTierLabel(faction: Faction, tierIndex: number, lang: Ga
   const english = FACTION_CONFIGS[faction].tierLabels[tierIndex] ?? '';
   if (lang === 'en') return english;
   return TIER_TRANSLATIONS[faction][lang]?.[tierIndex] ?? english;
+}
+
+export function localizedGoodLabel(id: GoodId, lang: GameLanguage): string {
+  const english = goodLabel(id);
+  if (lang === 'en') return english;
+  return GOOD_TRANSLATIONS[id]?.[lang] ?? english;
 }
 
 export function localizedRequirementLabel(id: string, lang: GameLanguage): string {

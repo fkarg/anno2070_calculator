@@ -60,7 +60,7 @@ import { LocalCoverageTable } from './LocalCoverageTable';
 import { FertilityPicker } from './FertilityPicker';
 import { ModifiersDialog } from './ModifiersDialog';
 import { useGameLanguage } from '../i18n/GameLanguageContext';
-import { localizedBuildingLabel, localizedTierLabel } from '../i18n/game-terms';
+import { localizedBuildingLabel, localizedGoodLabel, localizedTierLabel } from '../i18n/game-terms';
 import { NumericInput } from './NumericInput';
 import { OperatingFixes } from './OperatingFixes';
 import { OperatingImpactValues } from './OperatingImpactValues';
@@ -194,6 +194,7 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, loadMo
   onToggleEdit: () => void;
   onToggleCollapse: () => void;
 }) {
+  const { language } = useGameLanguage();
   const residentFactions = island.settled
     ? FACTIONS.filter((faction) => canHouse(island, faction) && (island.factions[faction].houses?.value ?? 0) > 0)
     : [];
@@ -313,7 +314,7 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, loadMo
               title={`${direction} — ${direction === 'Export' ? 'shipped to islands that are short' : 'received from islands with spare'}`}
             >
               <img src={`/assets/${BUILDINGS[goodId].image}`} alt="" width="20" height="20" />
-              <span aria-hidden="true">{goodLabel(goodId)} <strong>{direction === 'Export' ? '+' : '−'}{formatRequirement(amount)}</strong>
+              <span aria-hidden="true">{localizedGoodLabel(goodId, language)} <strong>{direction === 'Export' ? '+' : '−'}{formatRequirement(amount)}</strong>
                 {rest > DISPLAY_EPSILON && (direction === 'Export'
                   ? <small> · {formatRequirement(rest)} spare</small>
                   : <small className="balance--shortfall"> · {formatRequirement(rest)} short</small>)}

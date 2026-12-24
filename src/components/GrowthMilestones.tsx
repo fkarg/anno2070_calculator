@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 
 import type { BuildingId } from '../calculations/building-data';
 import type { IgnoredDemandSource } from '../calculations/demand-policy';
-import { goodLabel } from '../calculations/good-labels';
 import { demandUnlocks } from '../calculations/progression';
 import {
   growthGapIntroducedAmount,
@@ -14,6 +13,8 @@ import {
 import { formatRequirement } from '../calculations/production';
 import { sumIslandPopulations, type IslandState } from '../island';
 import { FACTIONS, FACTION_CONFIGS } from '../model';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
+import { localizedGoodLabel } from '../i18n/game-terms';
 import { GrowthGapCard } from './GrowthGapCard';
 import {
   growthMilestonePopulationSummary,
@@ -102,13 +103,14 @@ function MilestoneProgression({ milestone, actualPopulation, engineerHousingCapa
   actualPopulation: readonly number[] | null;
   engineerHousingCapacity: number | null;
 }) {
+  const { language } = useGameLanguage();
   const { faction, tier, gate } = milestone;
   const labels = FACTION_CONFIGS[faction].tierLabels;
   const tycoonEngineers = faction === 'tycoon' && tier === 3;
   const population = milestone.populationAfter[faction][tier - 1];
   const moveInGoods = tycoonEngineers ? demandUnlocks(faction, tier)
     .filter((unlock) => unlock.population <= population)
-    .map(({ goodId }) => goodLabel(goodId)) : [];
+    .map(({ goodId }) => localizedGoodLabel(goodId, language)) : [];
 
   return <section className="growth-milestone__progression">
     <h5>Progression</h5>
