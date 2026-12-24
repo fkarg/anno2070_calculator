@@ -76,7 +76,7 @@ const locale: GuideLocale = {
           ['−/+ o digitazione diretta', 'nell’elenco edifici dell’isola.'],
           ['Pulsanti +1', 'in Costruisci poi, dettagli catena, colli di bottiglia e tappe di crescita.'],
         ]} />
-        <Callout kind="tip">Un edificio a 0 sparisce dalla lista; riaggiungilo da Aggiungi tipo di edificio….</Callout>
+        <Callout kind="tip">Un edificio a 0 sparisce dalla lista; aggiungilo di nuovo da Aggiungi tipo di edificio….</Callout>
       </>,
     },
     'whats-short': {
@@ -232,7 +232,7 @@ const locale: GuideLocale = {
       title: 'Quanto richiede il rifornimento completo?',
       body: <>
         <p>La scheda <strong>Produzione</strong> mostra ogni catena a rifornimento completo: edifici necessari, Prod. %, costi e bilancio «totale N <Term kind="short">mancanti</Term> / <Term kind="spare">in eccesso</Term>».</p>
-        <Callout kind="note">Produzione è un report in sola lettura calcolato dalle tue isole.</Callout>
+        <Callout kind="note">Produzione è un riepilogo in sola lettura calcolato dalle tue isole.</Callout>
         <Shot name="production">Scheda Produzione: catene per fazione con richiesti, posseduti e bilancio totale.</Shot>
       </>,
     },
@@ -242,7 +242,7 @@ const locale: GuideLocale = {
         <p>Trascina un file <code>.sww</code> sulla pagina o usa <strong>Partite → Importa salvataggio .sww…</strong>. Il file è letto localmente nel browser.</p>
         <Options items={[
           ['Cosa viene importato', 'Isole colonizzate (terra e sottomarine), nomi, fertilità, giacimenti, case, abitanti esatti, edifici (incl. ARRC 2.11), oggetti Arca/isola, effetti ecobilancio e punti unità usati. Prod. % parte dal 100% e conserva modifiche manuali.'],
-          ['Re-import e annulla', 'I salvataggi della stessa partita aggiornano i dati mantenendo obiettivi, bisogni ignorati, beni acquistati e isole non colonizzate. Premi Annulla sincronizzazione per tornare indietro.'],
+          ['Reimportazione e annulla', 'I salvataggi della stessa partita aggiornano i dati mantenendo obiettivi, bisogni ignorati, beni acquistati e isole non colonizzate. Premi Annulla sincronizzazione per tornare indietro.'],
           ['Monitora cartella (Chrome / Edge / Brave)', 'Seleziona una volta la cartella savegames per aggiornare automaticamente a ogni salvataggio rapido (F5) o automatico.'],
         ]} />
         <p><strong>Dove trovare i salvataggi <code>.sww</code>:</strong></p>

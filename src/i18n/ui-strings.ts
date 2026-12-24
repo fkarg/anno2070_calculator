@@ -640,7 +640,7 @@ const UI_STRINGS: Readonly<Record<NonEnglishGameLanguage, Readonly<Partial<Recor
     coverageSubtitle: 'Bieżące braki i luki w kamieniach milowych',
     current: 'Obecnie',
     headroom: 'Zapas',
-    chainsNotBuiltYet: 'Łańcuchy jeszcze nie zbudowane:',
+    chainsNotBuiltYet: 'Łańcuchy jeszcze niezbudowane:',
     whyNeeded: 'Dlaczego potrzebne?',
     otherIslands: 'Inne wyspy',
     hideOtherIslands: 'Ukryj inne wyspy',

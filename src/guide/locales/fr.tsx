@@ -125,7 +125,7 @@ const locale: GuideLocale = {
       title: 'J’ai construit l’usine — pourquoi manque-t-il encore du bien ?',
       body: <>
         <p>Une usine ne produit qu’à hauteur de ses intrants. Quand un intrant manque, la chaîne est <strong>en pénurie</strong>.</p>
-        <LiveExample seed={starvedExample} coverage>Greenfield possède deux usines d’aliments diététiques mais une seule rizière et aucune ferme maraîchère.</LiveExample>
+        <LiveExample seed={starvedExample} coverage>Greenfield possède deux usines d’aliments diététiques, mais une seule rizière et aucune ferme maraîchère.</LiveExample>
         <Callout kind="try">Utilisez le bouton +1 de la carte Aliments diététiques : il propose la ferme manquante, pas une autre usine.</Callout>
       </>,
     },

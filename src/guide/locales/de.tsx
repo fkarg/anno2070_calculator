@@ -50,7 +50,7 @@ const locale: GuideLocale = {
       title: 'Eine Insel beschreiben',
       body: <>
         <Options items={[
-          ['Besiedelt', 'aus macht die Insel zum Planungs-Platzhalter: sie zählt zu keinen Summen.'],
+          ['Besiedelt', 'aus macht die Insel zum Planungs-Platzhalter: Sie zählt zu keinen Summen.'],
           ['Unterwasserinsel', 'begrenzt Gebäude, Fruchtbarkeiten und Vorkommen auf Unterwasser-Varianten.'],
           ['Fruchtbarkeiten', 'starten aus: klicke an, was die Insel hat. Der freie Fruchtbarkeitsplatz steht für ein Saatgut-Item; passende Gebäude zeigen „belegt freien Fruchtbarkeitsplatz“.'],
           ['Vorkommen & Bauplätze', 'starten an: schalte aus, was auf der Insel fehlt.'],
@@ -119,7 +119,7 @@ const locale: GuideLocale = {
       title: 'Welche Waren brauchen eine Handelsroute?',
       body: <>
         <p>Unter Produktion zeigt <strong>Handelsbedarf</strong> jede Ware, die auf einer Insel fehlt und auf einer anderen übrig ist: „übrig Insel A (+x) → fehlen Insel B (−y)“.</p>
-        <Callout kind="note">„N fehlen gesamt“ bedeutet, Handel reicht nicht aus: keine Insel hat genug übrig, du brauchst ein weiteres Gebäude.</Callout>
+        <Callout kind="note">„N fehlen gesamt“ bedeutet, Handel reicht nicht aus: Keine Insel hat genug übrig, du brauchst ein weiteres Gebäude.</Callout>
       </>,
     },
     'starved-chains': {
@@ -131,7 +131,7 @@ const locale: GuideLocale = {
           ['Kettendetails', '„Kette“ in einer Gebäudezeile zeigt jede Zutat mit lokaler Erzeugung und Bedarf.'],
         ]} />
         <LiveExample seed={starvedExample} coverage>Greenfield hat zwei Reformkostfabriken, aber nur eine Reisfarm und keine Gemüsefarm.</LiveExample>
-        <Callout kind="try">Nutze den +1-Button auf der Reformkost-Karte: er schlägt die fehlende Farm vor, nicht noch eine Fabrik.</Callout>
+        <Callout kind="try">Nutze den +1-Button auf der Reformkost-Karte: Er schlägt die fehlende Farm vor, nicht noch eine Fabrik.</Callout>
       </>,
     },
     'bottleneck-cards': {
@@ -176,7 +176,7 @@ const locale: GuideLocale = {
     'trade-or-build': {
       title: 'Bauen oder verschiffen?',
       body: <>
-        <p>Hat eine andere Insel <Term kind="spare">übrig</Term>, löst eine Handelsroute die Lücke: die Insel zeigt die Ware als <Term kind="import">Importiert</Term>. Nur Waren, die gesamt <Term kind="short">fehlen</Term>, brauchen ein weiteres Gebäude.</p>
+        <p>Hat eine andere Insel <Term kind="spare">übrig</Term>, löst eine Handelsroute die Lücke: Die Insel zeigt die Ware als <Term kind="import">Importiert</Term>. Nur Waren, die gesamt <Term kind="short">fehlen</Term>, brauchen ein weiteres Gebäude.</p>
       </>,
     },
     'add-buildings': {
@@ -235,7 +235,7 @@ const locale: GuideLocale = {
     'new-island': {
       title: 'Eine neue Insel planen',
       body: <>
-        <p>Füge eine Insel hinzu und deaktiviere <strong>Besiedelt</strong>: sie dient als Planungs-Platzhalter ohne Einfluss auf Summen, Handel oder Versorgung. Aktiviere Besiedelt, sobald du sie im Spiel gründest.</p>
+        <p>Füge eine Insel hinzu und deaktiviere <strong>Besiedelt</strong>: Sie dient als Planungs-Platzhalter ohne Einfluss auf Summen, Handel oder Versorgung. Aktiviere Besiedelt, sobald du sie im Spiel gründest.</p>
       </>,
     },
     'production-overview': {
@@ -267,7 +267,7 @@ const locale: GuideLocale = {
       title: 'Speichern, Spiele und Backups',
       body: <>
         <Options items={[
-          ['Autostore', 'jede Änderung wird sofort in diesem Browser gespeichert.'],
+          ['Autosave', 'jede Änderung wird sofort in diesem Browser gespeichert.'],
           ['ARRC', 'Neue Spiele starten ohne ARRC. Aktiviere ARRC unter Spiele je Partie. Zum Deaktivieren müssen ARRC-Gebäude, Modifikatoren und Unterwasser-Tech-Häuser entfernt werden.'],
           ['Spiele', 'Neues Spiel, Speichern unter…, Laden sowie Datei herunterladen / öffnen (.json) oder Text-Export für Backups und andere Browser.'],
           ['Ansichtsoptionen', 'wie lokale Versorgungsfilter bleiben lokal im Browser und sind kein Teil der Spielstände.'],

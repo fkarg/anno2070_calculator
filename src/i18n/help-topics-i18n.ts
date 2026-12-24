@@ -85,7 +85,7 @@ const HELP_TOPICS_LOCALIZED: Readonly<Record<NonEnglishGameLanguage, Readonly<Re
     },
     transferNeeds: {
       title: 'Besoins de transfert',
-      text: 'Biens manquants sur une île et en excédent sur une autre, ou manquants au total. L’excédent peut être transporté ; « manquent au total » demande un bâtiment de plus.',
+      text: 'Biens manquants sur une île et en excédent sur une autre ou manquants au total. L’excédent peut être transporté ; « manquent au total » demande un bâtiment de plus.',
     },
     growthTargets: {
       title: 'Objectifs de croissance',

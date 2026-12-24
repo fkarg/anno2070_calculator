@@ -76,7 +76,7 @@ const locale: GuideLocale = {
           ['−/+ lub wpisanie liczby', 'na liście budynków tej wyspy.'],
           ['Przyciski +1', 'w Zbuduj dalej, szczegółach łańcucha, wąskich gardłach i kamieniach milowych.'],
         ]} />
-        <Callout kind="tip">Budynek z liczbą 0 znika z listy; dodaj go ponownie przez Dodaj typ budynku….</Callout>
+        <Callout kind="tip">Budynek z liczbą 0 znika z listy; dodaj go ponownie przez Dodaj typ budynku…</Callout>
       </>,
     },
     'whats-short': {
@@ -103,8 +103,8 @@ const locale: GuideLocale = {
           [<Term kind="covered">Pokryte</Term>, 'produkcja i popyt równoważą się.'],
           [<Term kind="stockpile">Zapas magazynowy</Term>, 'materiały budowlane: liczy się wyłącznie produkcja.'],
         ]} />
-        <LiveExample seed={tradeExample}>Northbay zużywa więcej herbaty niż uprawia i sprowadza ryby z Fishhook.</LiveExample>
-        <Callout kind="try">Kliknij + przy Plantacji herbaty na Northbay: herbata przejdzie z Brakuje do Nadwyżka. Kliknij − przy Hodowli ryb na Fishhook, aby zobaczyć brak ryb.</Callout>
+        <LiveExample seed={tradeExample}>Northbay zużywa więcej herbaty, niż uprawia, i sprowadza ryby z Fishhook.</LiveExample>
+        <Callout kind="try">Kliknij + przy Plantacji herbaty na Northbay: herbata przejdzie z „Brakuje” do „Nadwyżka”. Kliknij − przy Hodowli ryb na Fishhook, aby zobaczyć brak ryb.</Callout>
       </>,
     },
     'island-trade': {
@@ -124,7 +124,7 @@ const locale: GuideLocale = {
     'starved-chains': {
       title: 'Zbudowałem fabrykę — dlaczego nadal brakuje towaru?',
       body: <>
-        <p>Fabryka wytwarza tylko tyle, na ile pozwalają jej surowce. Gdy brakuje surowca, łańcuch jest <strong>zagłodzony</strong>.</p>
+        <p>Fabryka wytwarza tylko tyle, ile pozwalają jej surowce. Gdy brakuje surowca, łańcuch jest <strong>zagłodzony</strong>.</p>
         <LiveExample seed={starvedExample} coverage>Greenfield ma dwie fabryki zdrowej żywności, ale tylko jedną farmę ryżu i brak farmy warzyw.</LiveExample>
         <Callout kind="try">Użyj przycisku +1 na karcie zdrowej żywności: zasugeruje brakującą farmę zamiast kolejnej fabryki.</Callout>
       </>,
@@ -133,7 +133,7 @@ const locale: GuideLocale = {
       title: 'Czytanie karty wąskiego gardła',
       body: <>
         <p>Tytuł podaje „Towar · N <Term kind="short">brakuje</Term>” lub „Towar · N <Term kind="spare">nadwyżka</Term>”, a wiersz poniżej „X z Y <Term kind="needed">potrzebnych</Term> (Z% <Term kind="covered">pokryte</Term>)”. Powyżej 100% oznacza nadwyżkę.</p>
-        <p>„Dlaczego potrzebne?” pokazuje każdą frakcję i łańcuch. <strong>Łańcuchy jeszcze nie zbudowane</strong> grupuje towary bez żadnego producenta.</p>
+        <p>„Dlaczego potrzebne?” pokazuje każdą frakcję i łańcuch. <strong>Łańcuchy jeszcze niezbudowane</strong> grupuje towary bez żadnego producenta.</p>
       </>,
     },
     headroom: {
@@ -239,7 +239,7 @@ const locale: GuideLocale = {
     'import-savegame': {
       title: 'Import zapisów Anno 2070 (.sww)',
       body: <>
-        <p>Przeciągnij plik <code>.sww</code> na stronę lub wybierz <strong>Gry → Importuj zapis .sww…</strong>. Plik jest przetwarzany lokalnie w przeglądarce.</p>
+        <p>Przeciągnij plik <code>.sww</code> na stronę lub wybierz <strong>Gry → Importuj zapis .sww…</strong> Plik jest przetwarzany lokalnie w przeglądarce.</p>
         <Options items={[
           ['Co jest importowane', 'Zasiedlone wyspy (lądowe i podwodne), nazwy, żyzności, złoża, domy, dokładna populacja, budynki (w tym ARRC 2.11), przedmioty Arki/wysp, efekty ekobilansu i zużyty limit jednostek. Prod. % startuje od 100% i zachowuje ręczne poprawki.'],
           ['Ponowny import i cofanie', 'Zapisy z tej samej sesji aktualizują grę z zachowaniem celów rozwoju, ignorowanych potrzeb, kupowanych towarów i niezasiedlonych wysp. Przycisk Cofnij synchronizację cofa import.'],
@@ -286,7 +286,7 @@ const locale: GuideLocale = {
     overall: { meaning: 'Wszystkie zasiedlone wyspy łącznie, w odróżnieniu od jednej wyspy.' },
     headroom: { meaning: 'Ilu dodatkowych mieszkańców utrzymają obecne budynki, zanim skończy się towar lub odblokuje nowa potrzeba.' },
     starved: { meaning: 'Łańcuch, którego zakłady mogłyby produkować więcej, ale brakuje im surowca.' },
-    'Prod %': { meaning: 'Nominalna produktywność budynku na wyspie (domyślnie 100%, zmieniana przedmiotami lub ekobilansem), nie historyczne wykorzystanie.' },
+    'Prod %': { meaning: 'Nominalna produktywność budynku na wyspie (domyślnie 100%, zmieniana przedmiotami lub ekobilansem), a nie historyczne wykorzystanie.' },
   },
 };
 
