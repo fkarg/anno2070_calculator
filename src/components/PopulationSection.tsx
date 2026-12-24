@@ -1,11 +1,12 @@
 import { unitLimit } from '../calculations/military';
-import { BUILDINGS } from '../calculations/building-data';
 import { tierHeadroom } from '../calculations/coverage';
 import type { IgnoredDemandSource } from '../calculations/demand-policy';
 import type { Faction } from '../calculations/population';
 import type { ResolvedPopulationTarget } from '../calculations/population-target';
 import type { IslandState, SaveMilitaryStats } from '../island';
 import { FACTIONS, FACTION_CONFIGS, type CalculatorState, type FactionHouses } from '../model';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
+import { localizedBuildingLabel, localizedTierLabel } from '../i18n/game-terms';
 
 type Props = {
   actualHouses: FactionHouses;
@@ -37,6 +38,7 @@ function militaryTooltip(military: SaveMilitaryStats | undefined): string {
 
 // Military points come from the same actual inhabitants shown here.
 export function PopulationSection({ actualHouses, actualPopulations, targets, factionStates, ignoredDemands, islands, military, onBonusChange, onManageIgnoredDemands }: Props) {
+  const { language } = useGameLanguage();
   const actualLimit = unitLimit(actualPopulations);
   const targetLimit = unitLimit({
     eco: targets.eco?.effectivePopulations ?? null,
@@ -75,7 +77,8 @@ export function PopulationSection({ actualHouses, actualPopulations, targets, fa
           <li className="pop-row"><img src={config.houseImage} alt="" width="28" height="28" /><div className="pop-row__label"><span>Houses</span></div><output aria-label={`${config.label} actual residences`}>{actualHouses[faction] ?? '—'}</output><span className="population-overview__not-applicable">—</span>{!mirror && <output aria-label={`${config.label} target residences`} data-testid={`overview-${faction}-target`}>{target?.houses ?? '—'}</output>}</li>
           {config.tierLabels.map((label, tier) => {
             const headroom = tierHeadroom(islands, faction, tier, ignoredDemands);
-            return <li className="pop-row" key={label}><img src={config.tierImages[tier]} alt="" width="28" height="28" /><div className="pop-row__label"><span>{label}</span></div><output aria-label={`${config.label} actual ${label}`} data-testid={`overview-${faction}-actual-tier-${tier}`}>{actual?.[tier] ?? '—'}</output><output className="population-overview__headroom" aria-label={`${config.label} ${label} headroom and limit`} data-testid={`overview-${faction}-headroom-tier-${tier}`}>{headroom === null ? '—' : `+${Math.floor(headroom.additional + 1e-9)} · ${BUILDINGS[headroom.limitingGood].label}`}</output>{!mirror && <output aria-label={`${config.label} target ${label}`} data-testid={`overview-${faction}-target-tier-${tier}`}>{target?.effectivePopulations[tier] ?? '—'}</output>}</li>;
+            const displayTier = localizedTierLabel(faction, tier, language);
+            return <li className="pop-row" key={label}><img src={config.tierImages[tier]} alt="" width="28" height="28" /><div className="pop-row__label"><span>{displayTier}</span></div><output aria-label={`${config.label} actual ${label}`} data-testid={`overview-${faction}-actual-tier-${tier}`}>{actual?.[tier] ?? '—'}</output><output className="population-overview__headroom" aria-label={`${config.label} ${label} headroom and limit`} data-testid={`overview-${faction}-headroom-tier-${tier}`}>{headroom === null ? '—' : `+${Math.floor(headroom.additional + 1e-9)} · ${localizedBuildingLabel(headroom.limitingGood, language)}`}</output>{!mirror && <output aria-label={`${config.label} target ${label}`} data-testid={`overview-${faction}-target-tier-${tier}`}>{target?.effectivePopulations[tier] ?? '—'}</output>}</li>;
           })}
         </ul>
       </section>;

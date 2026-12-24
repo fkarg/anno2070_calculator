@@ -19,6 +19,8 @@ import {
   type GrowthPlanningResult,
 } from '../calculations/planning';
 import type { IslandState } from '../island';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
+import { localizedBuildingLabel, localizedTierLabel } from '../i18n/game-terms';
 import { CoverageBottleneckCard } from './CoverageBottleneckCard';
 import { DemandSourceActions } from './DemandSourceActions';
 import { HelpTip } from './HelpTip';
@@ -35,10 +37,6 @@ type CoverageSectionProps = {
   onIgnoreDemand: (source: IgnoredDemandSource) => void;
   onApplyBuilding: (islandId: string, buildingId: BuildingId) => void;
 };
-
-function canonicalProducerLabel(goodId: GoodId): string {
-  return BUILDINGS[goodId].label;
-}
 
 function activeSources(
   goodId: GoodId,
@@ -111,6 +109,7 @@ function milestoneSummary(milestone: GrowthMilestone): string {
 }
 
 export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDemand, onApplyBuilding }: CoverageSectionProps) {
+  const { language } = useGameLanguage();
   const [selected, setSelected] = useState<'current' | Faction>('current');
   const activeMilestones = Object.fromEntries(FACTIONS.map((faction) => [
     faction,
@@ -211,7 +210,7 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
             className={`coverage-context-tab coverage-context-tab--${faction}${active ? ' coverage-context-tab--active' : ''}`}
             onClick={() => setSelected(faction)}
             onKeyDown={(event) => onContextKeyDown(event, faction)}
-          >{config.label} · {tier}</button>;
+          >{config.label} · {localizedTierLabel(faction, milestone.tier - 1, language)}</button>;
         })}
       </div>
 
@@ -237,15 +236,15 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
                     room for +{row.additional} {row.tierLabel} (≈ {row.houses} houses), then{' '}
                     <img src={`/assets/${BUILDINGS[row.limitingGood].image}`} alt="" width="16" height="16" />{' '}
                     {row.reason === 'unlock'
-                      ? `${canonicalProducerLabel(row.limitingGood)} unlocks`
-                      : `${canonicalProducerLabel(row.limitingGood)} runs out`}
+                      ? `${localizedBuildingLabel(row.limitingGood, language)} unlocks`
+                      : `${localizedBuildingLabel(row.limitingGood, language)} runs out`}
                   </span>
                 )
                 : (
                   <span>
                     no headroom —{' '}
                     <img src={`/assets/${BUILDINGS[row.limitingGood].image}`} alt="" width="16" height="16" />{' '}
-                    {canonicalProducerLabel(row.limitingGood)} has nothing spare
+                    {localizedBuildingLabel(row.limitingGood, language)} has nothing spare
                   </span>
                 )}
             </li>
@@ -290,7 +289,7 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
           {unbuilt.map((constraint) => (
             <div key={constraint.goodId} className="coverage-section__unbuilt-chip">
               <img src={`/assets/${BUILDINGS[constraint.goodId].image}`} alt="" width="18" height="18" />
-              <span>{canonicalProducerLabel(constraint.goodId)} ({formatRequirement(constraint.finalDemand + constraint.intermediateDemand)} needed)</span>
+              <span>{localizedBuildingLabel(constraint.goodId, language)} ({formatRequirement(constraint.finalDemand + constraint.intermediateDemand)} needed)</span>
               <DemandSourceActions sources={activeSources(constraint.goodId, populations, ignoredDemands)} onIgnore={onIgnoreDemand} />
             </div>
           ))}

@@ -9,6 +9,8 @@ import {
   type BuildingModifiers,
 } from '../calculations/modifiers';
 import type { EditableNumber } from '../model';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
+import { localizedBuildingLabel } from '../i18n/game-terms';
 import { NumericInput } from './NumericInput';
 
 const ALL_BUILDINGS = (Object.keys(BUILDINGS) as BuildingId[])
@@ -29,6 +31,7 @@ type Props = {
 // Item and boon effects, kept off the main pages: a modal list of building
 // types with their % changes to maintenance, energy and ecobalance.
 export function ModifiersDialog({ arrc, title, idPrefix, modifiers, onChange, ecoBonus, onEcoBonusChange, onClose }: Props) {
+  const { language } = useGameLanguage();
   const dialog = useRef<HTMLDivElement>(null);
   // Focus once on open; edits re-render with a new onClose, which must not refocus.
   const close = useRef(onClose);
@@ -88,7 +91,7 @@ export function ModifiersDialog({ arrc, title, idPrefix, modifiers, onChange, ec
                 <tr key={buildingId}>
                   <th scope="row">
                     <img src={`/assets/${BUILDINGS[buildingId].image}`} alt="" width="20" height="20" />
-                    {BUILDINGS[buildingId].label}
+                    {localizedBuildingLabel(buildingId, language)}
                   </th>
                   {MODIFIER_KINDS.map((kind) => {
                     const entry = modifiers[kind][buildingId] ?? { raw: '0', value: 0 };
@@ -117,7 +120,7 @@ export function ModifiersDialog({ arrc, title, idPrefix, modifiers, onChange, ec
           <select value="" onChange={(event) => { if (event.target.value) add(event.target.value as BuildingId); }}>
             <option value="">Choose a building…</option>
             {ALL_BUILDINGS.filter((buildingId) => (arrc || !isArrcBuilding(buildingId)) && !rows.includes(buildingId)).map((buildingId) => (
-              <option key={buildingId} value={buildingId}>{BUILDINGS[buildingId].label}</option>
+              <option key={buildingId} value={buildingId}>{localizedBuildingLabel(buildingId, language)}</option>
             ))}
           </select>
         </label>

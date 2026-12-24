@@ -1764,7 +1764,17 @@ main > footer a { color: #8fc9f6; }
 .island-card__coverage-filter--short[aria-pressed="true"] { box-shadow: inset 0 -2px var(--deficit); }
 .island-card__coverage-missing { display: block; font-size: .7rem; opacity: .8; }
 
-.app-header__actions { display: flex; align-items: flex-start; gap: 1rem; }
+.app-header__actions { display: flex; align-items: flex-start; gap: .75rem; }
+.app-header__language {
+  padding: .3rem .45rem;
+  border: 1px solid var(--line-control);
+  border-radius: 4px;
+  color: var(--text-primary);
+  background: var(--surface-control);
+  font: inherit;
+  cursor: pointer;
+}
+.app-header__language:hover { background: var(--surface-control-hover); }
 .app-header__guide { padding: .3rem .7rem; border: 1px solid var(--line-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-control); text-decoration: none; }
 .app-header__guide:hover { background: var(--surface-control-hover); }
 

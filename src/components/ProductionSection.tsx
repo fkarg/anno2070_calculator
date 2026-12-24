@@ -16,6 +16,8 @@ import { sumIslandPopulations, type IslandState } from '../island';
 import { calculateAvailableProduction, createDefaultProductivity } from '../calculations/calculate-production';
 import { growthPaths } from '../calculations/growth-requirements';
 import { FACTIONS, FACTION_CONFIGS, type CalculatorState, type EditableNumber } from '../model';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
+import { localizedBuildingLabel } from '../i18n/game-terms';
 import { HelpTip } from './HelpTip';
 import { OperatingImpactValues } from './OperatingImpactValues';
 
@@ -133,6 +135,7 @@ function ProductionFaction({
   owned: Map<BuildingId, number | null>;
   demandByGood: Map<GoodId, number | null>;
 }) {
+  const { language } = useGameLanguage();
   const factionLabel = FACTION_CONFIGS[faction].label;
 
   return (
@@ -261,7 +264,7 @@ function ProductionFaction({
                     >{connector(row)}</span>
                     <img className="production-node__image" src={`/assets/${building.image}`} alt="" />
                     <span className="production-node__label">
-                      {building.label}
+                      {localizedBuildingLabel(node.buildingId, language)}
                       <small className="production-node__perbuilding" data-testid="per-building-operating-impact">
                         <span className="visually-hidden">per building </span>
                         <OperatingImpactValues impact={building.operatingImpact} />
@@ -388,6 +391,7 @@ function ProductionFaction({
 }
 
 export function ProductionSection(props: ProductionSectionProps) {
+  const { language } = useGameLanguage();
   const owned = ownedByBuilding(props.islands);
   const demandByGood = demandRequirementByGood(props);
   const islandNames = new Map(props.islands.map((island) => [island.id, island.name]));
@@ -462,7 +466,7 @@ export function ProductionSection(props: ProductionSectionProps) {
                     className={`transfer-need${empireShortfall ? ' transfer-need--empire-shortfall' : ''}`}
                   >
                     <img src={`/assets/${BUILDINGS[need.goodId].image}`} alt="" width="24" height="24" />
-                    <span className="transfer-need__label">{BUILDINGS[need.goodId].label}:</span>
+                    <span className="transfer-need__label">{localizedBuildingLabel(need.goodId, language)}:</span>
                     <span>
                       {need.surpluses.length > 0 ? `spare ${describe(need.surpluses, '+')}` : 'nothing spare anywhere'}
                       {' → '}

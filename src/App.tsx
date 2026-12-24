@@ -20,6 +20,7 @@ import { ProductionSection } from './components/ProductionSection';
 import { ownedProductivity, stepOwnedBuilding, sumIslandHouses, sumIslandPopulations, type AppState } from './island';
 import { type CalculatorState, type PlanFactionState } from './model';
 import { loadGameLibrary, type GameLibrary } from './game-storage';
+import { GameLanguageProvider, GameLanguageSelect } from './i18n/GameLanguageContext';
 import { isSwwFile, parseSwwSave, type SwwSyncSummary } from './savegame/import-sww';
 import { applySwwToLibrary } from './savegame/sync-library';
 import {
@@ -280,6 +281,7 @@ export function App() {
   };
 
   return (
+    <GameLanguageProvider>
     <main
       onDragEnter={onDragEnter}
       onDragOver={onDragOver}
@@ -300,6 +302,7 @@ export function App() {
           <p>Supply &amp; demand calculator</p>
         </div>
         <div className="app-header__actions">
+          <GameLanguageSelect className="app-header__language" />
           <a className="app-header__guide" href="/guide.html" target="_blank" rel="noopener">Guide</a>
           <button
             type="button"
@@ -474,5 +477,6 @@ export function App() {
         </div>
       </footer>
     </main>
+    </GameLanguageProvider>
   );
 }

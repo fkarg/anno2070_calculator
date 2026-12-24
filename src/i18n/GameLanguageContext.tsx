@@ -1,0 +1,98 @@
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { PreferenceStorage } from '../preference-storage';
+import {
+  DEFAULT_GAME_LANGUAGE,
+  GAME_LANGUAGES,
+  isGameLanguage,
+  type GameLanguage,
+} from './game-terms';
+
+export const GAME_LANGUAGE_STORAGE_KEY = 'anno2070-game-language';
+
+type GameLanguageContextValue = Readonly<{
+  language: GameLanguage;
+  setLanguage: (language: GameLanguage) => void;
+}>;
+
+const GameLanguageContext = createContext<GameLanguageContextValue>({
+  language: DEFAULT_GAME_LANGUAGE,
+  setLanguage: () => {},
+});
+
+function loadStoredLanguage(storage: Pick<Storage, 'getItem'>): GameLanguage {
+  try {
+    const raw = storage.getItem(GAME_LANGUAGE_STORAGE_KEY);
+    return isGameLanguage(raw) ? raw : DEFAULT_GAME_LANGUAGE;
+  } catch {
+    return DEFAULT_GAME_LANGUAGE;
+  }
+}
+
+function saveStoredLanguage(storage: Pick<Storage, 'setItem'>, language: GameLanguage): void {
+  try {
+    storage.setItem(GAME_LANGUAGE_STORAGE_KEY, language);
+  } catch {
+    // Ignore storage write failures (e.g. private browsing quota errors).
+  }
+}
+
+export function GameLanguageProvider({
+  children,
+  initialLanguage,
+}: {
+  children: ReactNode;
+  initialLanguage?: GameLanguage;
+}) {
+  const storage = useContext(PreferenceStorage);
+  const [language, setLanguageState] = useState<GameLanguage>(
+    () => initialLanguage ?? loadStoredLanguage(storage),
+  );
+
+  const setLanguage = useCallback((next: GameLanguage) => {
+    setLanguageState(next);
+    saveStoredLanguage(storage, next);
+  }, [storage]);
+
+  const value = useMemo(() => ({ language, setLanguage }), [language, setLanguage]);
+
+  return (
+    <GameLanguageContext.Provider value={value}>
+      {children}
+    </GameLanguageContext.Provider>
+  );
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useGameLanguage(): GameLanguageContextValue {
+  return useContext(GameLanguageContext);
+}
+
+export function GameLanguageSelect({
+  className,
+  id,
+}: {
+  className?: string;
+  id?: string;
+}) {
+  const { language, setLanguage } = useGameLanguage();
+
+  return (
+    <select
+      id={id}
+      className={className}
+      aria-label="Game terminology language"
+      title="Anno 2070 game terminology language"
+      value={language}
+      onChange={(event) => {
+        const next = event.target.value;
+        if (isGameLanguage(next)) setLanguage(next);
+      }}
+    >
+      {GAME_LANGUAGES.map((option) => (
+        <option key={option.code} value={option.code}>
+          {option.flag} {option.label}
+        </option>
+      ))}
+    </select>
+  );
+}

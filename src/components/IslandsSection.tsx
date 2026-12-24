@@ -59,6 +59,8 @@ import { IslandChainDetails } from './IslandChainDetails';
 import { LocalCoverageTable } from './LocalCoverageTable';
 import { FertilityPicker } from './FertilityPicker';
 import { ModifiersDialog } from './ModifiersDialog';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
+import { localizedBuildingLabel } from '../i18n/game-terms';
 import { NumericInput } from './NumericInput';
 import { OperatingFixes } from './OperatingFixes';
 import { OperatingImpactValues } from './OperatingImpactValues';
@@ -450,11 +452,15 @@ function AddBuildingPicker({ island, id, buildings, empire, onAdd }: {
   empire: IslandBalances;
   onAdd: (buildingId: BuildingId) => void;
 }) {
+  const { language } = useGameLanguage();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const search = useRef<HTMLInputElement>(null);
   const filter = query.trim().toLowerCase();
-  const matches = buildings.filter((buildingId) => BUILDINGS[buildingId].label.toLowerCase().includes(filter));
+  const matches = buildings.filter((buildingId) => (
+    BUILDINGS[buildingId].label.toLowerCase().includes(filter)
+    || localizedBuildingLabel(buildingId, language).toLowerCase().includes(filter)
+  ));
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -573,7 +579,7 @@ function AddBuildingPicker({ island, id, buildings, empire, onAdd }: {
                     data-building-id={buildingId}
                   >
                     <img src={`/assets/${building.image}`} alt="" width="18" height="18" />
-                    <span>{building.label}{suffix}</span>
+                    <span>{localizedBuildingLabel(buildingId, language)}{suffix}</span>
                   </button>
                 );
               })}
@@ -612,6 +618,7 @@ function BuildingLedger({
   const [expandedChain, setExpandedChain] = useState<BuildingId | null>(null);
   // Only buildings physically on this island; the chips and the add-list are
   // the entry points for everything else. Stable chain/tier order: no jumping.
+  const { language } = useGameLanguage();
   const rows = (Object.keys(island.owned) as BuildingId[])
     .filter((buildingId) => {
       const entry = island.owned[buildingId];
@@ -672,7 +679,7 @@ function BuildingLedger({
               onClick={() => step(buildingId, 1)}
             >
               <img src={`/assets/${BUILDINGS[buildingId].image}`} alt="" width="20" height="20" />
-              <span>+1 {BUILDINGS[buildingId].label}</span>
+              <span>+1 {localizedBuildingLabel(buildingId, language)}</span>
               <small>{reason}{seedsOpenSlot(island, buildingId) && ` · ${SEEDS_OPEN_SLOT}`}</small>
             </button>
           ))}
@@ -727,7 +734,7 @@ function BuildingLedger({
                       <th scope="row">
                         <span className="island-card__building-cell" title={building.note}>
                           <img src={`/assets/${building.image}`} alt="" width="22" height="22" />
-                          <span>{building.label}{building.note !== undefined && '*'}</span>
+                          <span>{localizedBuildingLabel(buildingId, language)}{building.note !== undefined && '*'}</span>
                         </span>
                         {hasChain && <button
                           type="button"

@@ -6,6 +6,8 @@ import { GOODS, type GoodId } from '../calculations/goods';
 import { formatRequirement } from '../calculations/production';
 import { sumIslandPopulations, canBuildOn, islandProductivity, ownedCount, seedsOpenSlot, SEEDS_OPEN_SLOT, type IslandState } from '../island';
 import { OperatingImpactValues } from './OperatingImpactValues';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
+import { localizedBuildingLabel } from '../i18n/game-terms';
 
 type Props = {
   goodId: GoodId;
@@ -18,6 +20,7 @@ type Props = {
 // good, its chain stands there: only those islands are offered, the rest sit
 // behind "Other islands". Before anyone makes it, every eligible island is.
 export function ProducerActions({ goodId, islands, variant, onApplyBuilding }: Props) {
+  const { language } = useGameLanguage();
   const [showOthers, setShowOthers] = useState(false);
   const producers = GOODS.get(goodId)!.producers;
   const available = islands.some((island) => island.arrc) && producers.some(({ buildingId }) => isArrcBuilding(buildingId))
@@ -57,7 +60,7 @@ export function ProducerActions({ goodId, islands, variant, onApplyBuilding }: P
         width={variant === 'detailed' ? 28 : 20}
         height={variant === 'detailed' ? 28 : 20}
       />
-      <span>+1 {building.label} · {island.name}</span>
+      <span>+1 {localizedBuildingLabel(buildingId, language)} · {island.name}</span>
       <small>
         +{formatRequirement(contribution)} made
         {owned > 0 && <> · <strong>{owned} here</strong></>}

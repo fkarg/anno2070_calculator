@@ -1,4 +1,6 @@
 import { ISLAND_REQUIREMENTS, OPEN_FERTILITY_SLOT } from '../calculations/building-data';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
+import { localizedRequirementLabel } from '../i18n/game-terms';
 
 type FertilityPickerProps = {
   islandName: string;
@@ -8,12 +10,14 @@ type FertilityPickerProps = {
 };
 
 export function FertilityPicker({ islandName, underwater, fertilities, onToggle }: FertilityPickerProps) {
+  const { language } = useGameLanguage();
   const applicable = ISLAND_REQUIREMENTS.filter((requirement) =>
     requirement.placement === (underwater ? 'underwater' : 'land'));
   const slotOpen = fertilities.includes(OPEN_FERTILITY_SLOT);
 
   const option = (requirement: typeof applicable[number]) => {
     const present = fertilities.includes(requirement.id);
+    const displayLabel = localizedRequirementLabel(requirement.id, language);
     return (
       <button
         key={requirement.id}
@@ -21,7 +25,7 @@ export function FertilityPicker({ islandName, underwater, fertilities, onToggle 
         className={`fertility-picker__option${present ? ' fertility-picker__option--present' : ''}`}
         aria-pressed={present}
         aria-label={`${islandName} ${requirement.label}: ${present ? 'present' : 'not present'}`}
-        title={requirement.label}
+        title={displayLabel}
         onClick={() => onToggle(requirement.id)}
       >
         <img src={`/assets/${requirement.image}`} alt="" width="28" height="28" />
