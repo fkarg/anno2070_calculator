@@ -5,6 +5,7 @@ import type { IslandState } from '../island';
 import type { CoverageCardModel } from './coverage-card-model';
 import { DemandSourceActions } from './DemandSourceActions';
 import { ProducerActions } from './ProducerActions';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
 
 type Props = {
   card: CoverageCardModel;
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export function CoverageBottleneckCard({ card, rank, islands, sources, onIgnoreDemand, onApplyBuilding }: Props) {
+  const { t } = useGameLanguage();
   // "Fishery → current population" says nothing new; show real chains only.
   const breadcrumb = card.breadcrumb.length === 2 && card.breadcrumb[1] === 'current population' ? [] : card.breadcrumb;
   const paths = Math.max(card.why.length, sources.length);
@@ -23,7 +25,7 @@ export function CoverageBottleneckCard({ card, rank, islands, sources, onIgnoreD
     <h3>
       <img src={`/assets/${BUILDINGS[card.goodId].image}`} alt="" width="26" height="26" />
       <span>{rank}. {card.label} · <span className={`bottleneck-card__amount bottleneck-card__amount--${card.status}`}>
-        {formatRequirement(card.amount)} {card.status}
+        {formatRequirement(card.amount)} {t(card.status)}
       </span></span>
     </h3>
     <p className="bottleneck-card__requirement">
@@ -43,7 +45,7 @@ export function CoverageBottleneckCard({ card, rank, islands, sources, onIgnoreD
       onApplyBuilding={onApplyBuilding}
     />
     {paths > 0 && <details className="bottleneck-card__why">
-      <summary>Why needed? · {paths} demand {paths === 1 ? 'path' : 'paths'}</summary>
+      <summary>{t('whyNeeded')} · {paths} demand {paths === 1 ? 'path' : 'paths'}</summary>
       {card.why.length > 0 && <ul>{card.why.map((reason, index) => <li key={`${reason.label}-${index}`}>
         <span>{reason.label} · {reason.kind}</span>
         <output>{formatRequirement(reason.amount)}</output>

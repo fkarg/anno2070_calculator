@@ -9,6 +9,7 @@ import type { BuildingId } from '../calculations/building-data';
 import type { IgnoredDemandSource } from '../calculations/demand-policy';
 import type { IslandState } from '../island';
 import { IgnoredDemandManager } from './IgnoredDemandManager';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
 
 type Props = {
   state: CalculatorState;
@@ -24,13 +25,14 @@ type Props = {
 };
 
 export function GrowthSection({ state, targets, planning, islands, actualPopulations, onFactionChange, onApplyBuilding, onIgnoreDemand, onRestoreDemand, onRestoreAllDemands }: Props) {
+  const { t } = useGameLanguage();
   const tycoonTarget = targets.tycoon;
   const engineerHousingCapacity = tycoonTarget?.maxTier === 3 ? tycoonTarget.normalPopulations[2] : null;
 
   return <section className="calculator-section growth-section">
     <div className="calculator-section__heading">
-      <div><h2>Growth</h2> <HelpTip topic="growthTargets" /></div>
-      <p>Set population targets and see progression and full supply for each milestone</p>
+      <div><h2>{t('growthHeading')}</h2> <HelpTip topic="growthTargets" /></div>
+      <p>{t('growthSubtitle')}</p>
     </div>
     <div className="growth-targets">
       {FACTIONS.map((faction) => <GrowthTargetFaction

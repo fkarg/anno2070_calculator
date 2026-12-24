@@ -8,7 +8,7 @@ type Props = {
 };
 
 export function DemandSourceActions({ sources, onIgnore }: Props) {
-  const { language } = useGameLanguage();
+  const { language, t } = useGameLanguage();
   if (sources.length === 0) return null;
   return <ul className="demand-source-actions">
     {sources.map((source) => {
@@ -16,7 +16,7 @@ export function DemandSourceActions({ sources, onIgnore }: Props) {
       const englishLabel = demandSourceLabel(source);
       return <li key={`${source.faction}-${source.tier}-${source.goodId}`}>
         <span>{label}</span>
-        <button type="button" aria-label={`Ignore ${englishLabel} everywhere`} onClick={() => onIgnore(source)}>Ignore</button>
+        <button type="button" aria-label={`Ignore ${englishLabel} everywhere`} onClick={() => onIgnore(source)}>{t('ignore')}</button>
       </li>;
     })}
   </ul>;

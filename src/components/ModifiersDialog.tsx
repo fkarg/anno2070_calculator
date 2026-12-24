@@ -31,7 +31,7 @@ type Props = {
 // Item and boon effects, kept off the main pages: a modal list of building
 // types with their % changes to maintenance, energy and ecobalance.
 export function ModifiersDialog({ arrc, title, idPrefix, modifiers, onChange, ecoBonus, onEcoBonusChange, onClose }: Props) {
-  const { language } = useGameLanguage();
+  const { language, t } = useGameLanguage();
   const dialog = useRef<HTMLDivElement>(null);
   // Focus once on open; edits re-render with a new onClose, which must not refocus.
   const close = useRef(onClose);
@@ -60,7 +60,7 @@ export function ModifiersDialog({ arrc, title, idPrefix, modifiers, onChange, ec
       <div ref={dialog} className="modifiers-dialog" role="dialog" aria-modal="true" aria-labelledby={`${idPrefix}modifiers-title`}>
         <header>
           <h2 id={`${idPrefix}modifiers-title`}>{title}</h2>
-          <button type="button" onClick={onClose}>Close</button>
+          <button type="button" onClick={onClose}>{t('close')}</button>
         </header>
         <p className="modifiers-dialog__hint">
           Enter item or boon effects as % changes to a building's own values: −20 maintenance is 20% less upkeep,
@@ -84,7 +84,7 @@ export function ModifiersDialog({ arrc, title, idPrefix, modifiers, onChange, ec
         {rows.length > 0 && (
           <table className="modifiers-dialog__table">
             <thead>
-              <tr><th>Building</th>{MODIFIER_KINDS.map((kind) => <th key={kind}>{MODIFIER_LABELS[kind]} %</th>)}<th /></tr>
+              <tr><th>{t('building')}</th>{MODIFIER_KINDS.map((kind) => <th key={kind}>{t(kind)} %</th>)}<th /></tr>
             </thead>
             <tbody>
               {rows.map((buildingId) => (
@@ -108,7 +108,7 @@ export function ModifiersDialog({ arrc, title, idPrefix, modifiers, onChange, ec
                     </td>;
                   })}
                   <td>
-                    <button type="button" aria-label={`Remove modifiers for ${BUILDINGS[buildingId].label}`} onClick={() => remove(buildingId)}>Remove</button>
+                    <button type="button" aria-label={`Remove modifiers for ${BUILDINGS[buildingId].label}`} onClick={() => remove(buildingId)}>{t('remove')}</button>
                   </td>
                 </tr>
               ))}
@@ -116,9 +116,9 @@ export function ModifiersDialog({ arrc, title, idPrefix, modifiers, onChange, ec
           </table>
         )}
         <label className="modifiers-dialog__add">
-          <span>Add a building</span>
+          <span>{t('addABuilding')}</span>
           <select value="" onChange={(event) => { if (event.target.value) add(event.target.value as BuildingId); }}>
-            <option value="">Choose a building…</option>
+            <option value="">{t('chooseABuilding')}</option>
             {ALL_BUILDINGS.filter((buildingId) => (arrc || !isArrcBuilding(buildingId)) && !rows.includes(buildingId)).map((buildingId) => (
               <option key={buildingId} value={buildingId}>{localizedBuildingLabel(buildingId, language)}</option>
             ))}

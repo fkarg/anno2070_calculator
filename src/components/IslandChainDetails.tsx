@@ -18,7 +18,7 @@ type Props = {
 };
 
 export function IslandChainDetails({ island, buildingId, balances, empire, availableBuildings, onAdd }: Props) {
-  const { language } = useGameLanguage();
+  const { language, t } = useGameLanguage();
   const output = producedGood(buildingId);
   const consumers = output === null ? [] : CONSUMERS.get(output)?.filter((id) => island.arrc || !isArrcBuilding(id)) ?? [];
   const amount = (value: number | null | undefined) => value === null ? '—' : formatRequirement(value ?? 0);
@@ -72,11 +72,11 @@ export function IslandChainDetails({ island, buildingId, balances, empire, avail
       {empireDemand(output)}
     </p>}
     {(CONSUMPTION.has(buildingId) || FUEL_CONSUMPTION[buildingId] !== undefined) && <section>
-      <h5>Inputs</h5>
+      <h5>{t('inputs')}</h5>
       {inputList(buildingId)}
     </section>}
     {consumers.length > 0 && <section>
-      <h5>Uses this output</h5>
+      <h5>{t('usesThisOutput')}</h5>
       {consumers.map((consumer) => {
         const consumerOutput = producedGood(consumer);
         return <div className="island-chain__consumer" key={consumer}>

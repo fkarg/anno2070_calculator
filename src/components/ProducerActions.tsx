@@ -20,7 +20,7 @@ type Props = {
 // good, its chain stands there: only those islands are offered, the rest sit
 // behind "Other islands". Before anyone makes it, every eligible island is.
 export function ProducerActions({ goodId, islands, variant, onApplyBuilding }: Props) {
-  const { language } = useGameLanguage();
+  const { language, t } = useGameLanguage();
   const [showOthers, setShowOthers] = useState(false);
   const producers = GOODS.get(goodId)!.producers;
   const available = islands.some((island) => island.arrc) && producers.some(({ buildingId }) => isArrcBuilding(buildingId))
@@ -62,8 +62,8 @@ export function ProducerActions({ goodId, islands, variant, onApplyBuilding }: P
       />
       <span>+1 {localizedBuildingLabel(buildingId, language)} · {island.name}</span>
       <small>
-        +{formatRequirement(contribution)} made
-        {owned > 0 && <> · <strong>{owned} here</strong></>}
+        +{formatRequirement(contribution)} {t('made')}
+        {owned > 0 && <> · <strong>{owned} {t('here')}</strong></>}
         {seedsOpenSlot(island, buildingId) && ` · ${SEEDS_OPEN_SLOT}`}
       </small>
       {variant === 'detailed' && <OperatingImpactValues
@@ -80,7 +80,7 @@ export function ProducerActions({ goodId, islands, variant, onApplyBuilding }: P
       className="producer-actions__others"
       aria-expanded={showOthers}
       onClick={() => setShowOthers((current) => !current)}
-    >{showOthers ? 'Hide other islands' : `Other islands (${others.length})`}</button>}
+    >{showOthers ? t('hideOtherIslands') : `${t('otherIslands')} (${others.length})`}</button>}
     {showOthers && others.map(button)}
   </div>;
 }

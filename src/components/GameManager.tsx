@@ -5,6 +5,7 @@ import { createInitialAppState, type AppState, type IslandState } from '../islan
 import { ARRC_BUILDINGS, BUILDINGS, isArrcBuilding } from '../calculations/building-data';
 import { modifiedBuildings } from '../calculations/modifiers';
 import { supportsFolderWatch } from '../savegame/folder-watcher';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
 
 const BLANK_GAME = JSON.stringify(createInitialAppState());
 const SAVE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'long' });
@@ -79,6 +80,7 @@ export function GameManager({
   onStartFolderWatch,
   onStopFolderWatch,
 }: GameManagerProps) {
+  const { t } = useGameLanguage();
   const [selectedId, setSelectedId] = useState('');
   const [transferText, setTransferText] = useState('');
   const [error, setError] = useState('');
@@ -168,8 +170,8 @@ export function GameManager({
   return (
     <details className="game-manager">
       <summary>
-        <span>Games</span>{' '}
-        <small>{active.name ?? 'Unnamed game'}{watchingFolderName ? ' · Watching' : ''}</small>
+        <span>{t('games')}</span>{' '}
+        <small>{active.name ?? t('unnamedGame')}{watchingFolderName ? ` · ${t('watchingBadge')}` : ''}</small>
       </summary>
       <div className="game-manager__panel">
         <p className="game-manager__storage">
@@ -181,7 +183,7 @@ export function GameManager({
           <button type="button" onClick={() => {
             setError('');
             switchGame(createGame(), true);
-          }}>New game</button>
+          }}>{t('newGame')}</button>
           <button type="button" onClick={() => {
             setError('');
             const name = chooseName('Name the saved game.', '');
@@ -190,14 +192,14 @@ export function GameManager({
             }
           }}>
             <img src="/assets/ui/save-profile.png" alt="" width="18" height="18" />
-            Save as…
+            {t('saveAs')}
           </button>
         </div>
         <div className="game-manager__actions">
           <label>
-            Saved games
+            {t('savedGames')}
             <select value={selectedId} onChange={(event) => setSelectedId(event.target.value)}>
-              <option value="">Choose a game…</option>
+              <option value="">{t('chooseAGame')}</option>
               {games.filter(({ name }) => name !== null).map(({ id, name, state }) => (
                 <option key={id} value={id}>{name}{state.arrc && ' · ARRC 2.11'}</option>
               ))}
@@ -211,7 +213,7 @@ export function GameManager({
             if (window.confirm(`Load “${selected.name}”?\n${timestamp}\nThis switches the active game. ARRC 2.11 ${selected.state.arrc ? 'enabled' : 'disabled'}.`)) {
               switchGame(selected, true);
             }
-          }}>Load game</button>
+          }}>{t('loadGame')}</button>
         </div>
         {selected && <LastSaved game={selected} label="Selected game last saved" now={now} />}
         {onImportSww && <div className="game-manager__storage game-manager__sww">
@@ -220,7 +222,7 @@ export function GameManager({
             <p>Import a save file or drag &amp; drop one onto the page; your plan is kept on re-import.</p>
             <div className="game-manager__actions">
               <label className="game-manager__file">
-                <span>Import .sww save…</span>
+                <span>{t('importSww')}</span>
                 <input
                   type="file"
                   accept=".sww"
@@ -240,14 +242,14 @@ export function GameManager({
               <>
                 <p>Checking <strong>{watchingFolderName}</strong> every 3 s for newer <code>.sww</code> saves.</p>
                 <div className="game-manager__actions">
-                  <button type="button" onClick={onStopFolderWatch}>Stop watching</button>
+                  <button type="button" onClick={onStopFolderWatch}>{t('stopWatching')}</button>
                 </div>
               </>
             ) : supportsFolderWatch() && onStartFolderWatch ? (
               <>
                 <p>Pick your Anno 2070 <code>savegames</code> folder once to re-import automatically on quicksave or autosave.</p>
                 <div className="game-manager__actions">
-                  <button type="button" onClick={onStartFolderWatch}>Watch savegames folder…</button>
+                  <button type="button" onClick={onStartFolderWatch}>{t('watchFolder')}</button>
                 </div>
               </>
             ) : (
@@ -289,11 +291,11 @@ export function GameManager({
             setTransferText(exportGame(active));
           }}>
             <img src="/assets/ui/export-game.png" alt="" width="18" height="18" />
-            Export game
+            {t('exportGame')}
           </button>
           <button type="button" disabled={!transferText.trim()} onClick={() => importText(transferText, 'Paste a valid game export.')}>
             <img src="/assets/ui/import-game.png" alt="" width="18" height="18" />
-            Import game
+            {t('importGame')}
           </button>
           <button type="button" onClick={() => {
             setError('');
@@ -304,9 +306,9 @@ export function GameManager({
             link.download = `${(active.name ?? 'anno2070-game').replace(/[\\/:*?"<>|]+/g, '-')}.anno2070.json`;
             link.click();
             URL.revokeObjectURL(url);
-          }}>Download file</button>
+          }}>{t('downloadFile')}</button>
           <label className="game-manager__file">
-            <span>Open file…</span>
+            <span>{t('openFile')}</span>
             <input
               type="file"
               accept=".json,application/json"

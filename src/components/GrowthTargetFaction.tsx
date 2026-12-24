@@ -9,7 +9,7 @@ type Props = { faction: Faction; state: PlanFactionState; resolved: ResolvedPopu
 const entry = (raw: string) => ({ raw, value: parseNonNegativeInteger(raw) });
 
 export function GrowthTargetFaction({ faction, state, resolved, onChange }: Props) {
-  const { language } = useGameLanguage();
+  const { language, t } = useGameLanguage();
   const config = FACTION_CONFIGS[faction];
   const tier = state.intent.kind === 'population'
     ? state.intent.tier
@@ -42,38 +42,38 @@ export function GrowthTargetFaction({ faction, state, resolved, onChange }: Prop
   };
   const modeSummary = state.intent.kind === 'follow'
     ? state.intent.tierMode === 'mirror'
-      ? 'Follow islands · Mirror actual tiers'
-      : 'Follow islands · Unrestricted ascension'
+      ? `${t('followIslands')} · ${t('mirrorActualTiers')}`
+      : `${t('followIslands')} · ${t('unrestrictedAscension')}`
     : state.intent.kind === 'residences'
-      ? 'By residences'
+      ? t('byResidences')
       : state.intent.kind === 'population'
-        ? 'By population'
-        : 'By unit limit';
+        ? t('byPopulation')
+        : t('byUnitLimit');
   return <details className={`growth-target growth-target--${faction}`} open>
     <summary>{config.label} · {modeSummary}</summary>
     <div className="growth-target__modes">
-      <button type="button" aria-pressed={state.intent.kind === 'follow'} aria-label={`Target ${config.label} by following islands`} onClick={() => setMode('follow')}>Follow islands</button>
-      <button type="button" aria-pressed={state.intent.kind === 'residences'} aria-label={`Target ${config.label} by residences`} onClick={() => setMode('residences')}>By residences</button>
-      <button type="button" aria-pressed={state.intent.kind === 'population'} aria-label={`Target ${config.label} by population`} onClick={() => setMode('population')}>By population</button>
-      <button type="button" aria-pressed={state.intent.kind === 'unitLimit'} aria-label={`Target ${config.label} by unit limit`} onClick={() => setMode('unitLimit')}>By unit limit</button>
+      <button type="button" aria-pressed={state.intent.kind === 'follow'} aria-label={`Target ${config.label} by following islands`} onClick={() => setMode('follow')}>{t('followIslands')}</button>
+      <button type="button" aria-pressed={state.intent.kind === 'residences'} aria-label={`Target ${config.label} by residences`} onClick={() => setMode('residences')}>{t('byResidences')}</button>
+      <button type="button" aria-pressed={state.intent.kind === 'population'} aria-label={`Target ${config.label} by population`} onClick={() => setMode('population')}>{t('byPopulation')}</button>
+      <button type="button" aria-pressed={state.intent.kind === 'unitLimit'} aria-label={`Target ${config.label} by unit limit`} onClick={() => setMode('unitLimit')}>{t('byUnitLimit')}</button>
     </div>
     {state.intent.kind === 'follow' && <div className="growth-target__follow-modes">
-      <button type="button" aria-pressed={state.intent.tierMode === 'mirror'} aria-label={`Mirror ${config.label} actual tiers`} onClick={() => onChange({ ...state, intent: { kind: 'follow', tierMode: 'mirror' } })}>Mirror actual tiers</button>
-      <button type="button" aria-pressed={state.intent.tierMode === 'unrestricted'} aria-label={`Project ${config.label} through unrestricted ascension`} onClick={() => onChange({ ...state, intent: { kind: 'follow', tierMode: 'unrestricted' } })}>Unrestricted ascension</button>
+      <button type="button" aria-pressed={state.intent.tierMode === 'mirror'} aria-label={`Mirror ${config.label} actual tiers`} onClick={() => onChange({ ...state, intent: { kind: 'follow', tierMode: 'mirror' } })}>{t('mirrorActualTiers')}</button>
+      <button type="button" aria-pressed={state.intent.tierMode === 'unrestricted'} aria-label={`Project ${config.label} through unrestricted ascension`} onClick={() => onChange({ ...state, intent: { kind: 'follow', tierMode: 'unrestricted' } })}>{t('unrestrictedAscension')}</button>
     </div>}
     {residenceIntent !== null && <div className="growth-target__residences"><NumericInput id={`growth-${faction}-houses`} label={`${config.label} target residences`} raw={residenceIntent.houses.raw} valid={residenceIntent.houses.value !== null} onChange={(raw) => onChange({ ...state, intent: { ...residenceIntent, houses: entry(raw) } })} /><div className="growth-target__stepper"><button type="button" aria-label={`Decrease ${config.label} target residences by 10`} disabled={residenceIntent.houses.value === null} onClick={() => stepResidences(-10)}>−10</button><button type="button" aria-label={`Increase ${config.label} target residences by 10`} disabled={residenceIntent.houses.value === null} onClick={() => stepResidences(10)}>+10</button></div></div>}
-    {state.intent.kind !== 'follow' && <fieldset className="tier-cap"><legend>{state.intent.kind === 'population' ? 'Target tier' : 'Highest population tier'}</legend><div className="tier-cap__options">{config.tierLabels.map((label, index) => <button key={label} type="button" aria-label={`${config.label} ${label}${state.intent.kind === 'population' ? ' target tier' : ''}`} aria-pressed={tier === index + 1} onClick={() => selectTier(index + 1)}><img src={config.tierImages[index]} alt="" width="30" height="30" /></button>)}</div></fieldset>}
+    {state.intent.kind !== 'follow' && <fieldset className="tier-cap"><legend>{state.intent.kind === 'population' ? t('targetTier') : t('highestTier')}</legend><div className="tier-cap__options">{config.tierLabels.map((label, index) => <button key={label} type="button" aria-label={`${config.label} ${label}${state.intent.kind === 'population' ? ' target tier' : ''}`} aria-pressed={tier === index + 1} onClick={() => selectTier(index + 1)}><img src={config.tierImages[index]} alt="" width="30" height="30" /></button>)}</div></fieldset>}
     {populationIntent !== null && <NumericInput id={`growth-${faction}-population-target`} label={`${config.label} minimum ${config.tierLabels[populationIntent.tier - 1]}`} raw={populationIntent.count.raw} valid={populationIntent.count.value !== null} onChange={(raw) => onChange({ ...state, intent: { ...populationIntent, count: entry(raw) } })} />}
     {unitLimitIntent !== null && <NumericInput id={`growth-${faction}-unit-limit-target`} label={`${config.label} total unit limit target`} raw={unitLimitIntent.limit.raw} valid={unitLimitIntent.limit.value !== null} onChange={(raw) => onChange({ ...state, intent: { ...unitLimitIntent, limit: entry(raw) } })} />}
-    {state.intent.kind !== 'follow' && <details className="growth-target__advanced"><summary>Advanced population overrides</summary>{config.tierLabels.map((label, index) => {
+    {state.intent.kind !== 'follow' && <details className="growth-target__advanced"><summary>{t('advancedOverrides')}</summary>{config.tierLabels.map((label, index) => {
       const override = state.overrides[index];
       return <div key={label} data-testid={`growth-${faction}-override-${index}`}><NumericInput id={`growth-${faction}-population-${index}`} label={`${config.label} ${label} override`} raw={override?.raw ?? ''} valid={override === null || override.value !== null} placeholder="Auto" onChange={(raw) => onChange({ ...state, overrides: state.overrides.map((current, tierIndex) => tierIndex === index ? entry(raw) : current) })} />{override !== null && <button type="button" aria-label={`Use automatic ${config.label} ${label} population`} onClick={() => onChange({ ...state, overrides: state.overrides.map((current, tierIndex) => tierIndex === index ? null : current) })}>Auto</button>}</div>;
     })}</details>}
     <div className="growth-target__derived" data-testid={`growth-${faction}-derived`}>
-      {resolved === null ? <p>Target unavailable</p> : <>
+      {resolved === null ? <p>{t('targetUnavailable')}</p> : <>
         <p>{resolved.houses} residences · {resolved.effectivePopulations.map((value, index) => `${value} ${localizedTierLabel(faction, index, language)}`).join(' · ')}</p>
         {resolved.requested !== null && <p>Requested {resolved.requested} {state.intent.kind === 'unitLimit' ? 'unit limit' : localizedTierLabel(faction, resolved.maxTier - 1, language)} · Achieved {resolved.achieved} · Overshoot {resolved.overshoot}</p>}
-        {!resolved.targetMetAfterOverrides && <p className="growth-target__warning" role="status">Target not met after overrides</p>}
+        {!resolved.targetMetAfterOverrides && <p className="growth-target__warning" role="status">{t('targetNotMetAfterOverrides')}</p>}
       </>}
     </div>
   </details>;

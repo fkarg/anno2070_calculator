@@ -10,7 +10,7 @@ type FertilityPickerProps = {
 };
 
 export function FertilityPicker({ islandName, underwater, fertilities, onToggle }: FertilityPickerProps) {
-  const { language } = useGameLanguage();
+  const { language, t } = useGameLanguage();
   const applicable = ISLAND_REQUIREMENTS.filter((requirement) =>
     requirement.placement === (underwater ? 'underwater' : 'land'));
   const slotOpen = fertilities.includes(OPEN_FERTILITY_SLOT);
@@ -36,7 +36,7 @@ export function FertilityPicker({ islandName, underwater, fertilities, onToggle 
   return (
     <>
       <fieldset className="fertility-picker">
-        <legend>Fertilities (click what the island has)</legend>
+        <legend>{t('fertilitiesLegend')}</legend>
         <div className="fertility-picker__options">
           {applicable.filter((requirement) => requirement.kind === 'fertility').map(option)}
           {!underwater && (
@@ -54,7 +54,7 @@ export function FertilityPicker({ islandName, underwater, fertilities, onToggle 
         </div>
       </fieldset>
       <fieldset className="fertility-picker">
-        <legend>Deposits &amp; build sites</legend>
+        <legend>{t('depositsLegend')}</legend>
         <div className="fertility-picker__options">
           {applicable.filter((requirement) => requirement.kind === 'deposit').map(option)}
         </div>

@@ -38,7 +38,7 @@ function militaryTooltip(military: SaveMilitaryStats | undefined): string {
 
 // Military points come from the same actual inhabitants shown here.
 export function PopulationSection({ actualHouses, actualPopulations, targets, factionStates, ignoredDemands, islands, military, onBonusChange, onManageIgnoredDemands }: Props) {
-  const { language } = useGameLanguage();
+  const { language, t } = useGameLanguage();
   const actualLimit = unitLimit(actualPopulations);
   const targetLimit = unitLimit({
     eco: targets.eco?.effectivePopulations ?? null,
@@ -49,12 +49,12 @@ export function PopulationSection({ actualHouses, actualPopulations, targets, fa
 
   return <section className="calculator-section population-section">
     <div className="calculator-section__heading">
-      <h2>Residences &amp; inhabitants</h2>
-      <p>Actual, Growth target, and headroom</p>
+      <h2>{t('residencesHeading')}</h2>
+      <p>{t('residencesSubtitle')}</p>
       <p className="population-section__units" data-testid="unit-limit" title={militaryTooltip(military)}>
-        Unit limit{' '}
+        {t('unitLimit')}{' '}
         <strong>{military !== undefined ? `${military.pointsUsed} / ${actualLimit ?? '—'}` : (actualLimit ?? '—')}</strong>
-        {showTargetLimit && <> · Target <strong>{targetLimit}</strong></>}
+        {showTargetLimit && <> · {t('target')} <strong>{targetLimit}</strong></>}
       </p>
       {ignoredDemands.length > 0 && <button type="button" className="ignored-demand-status" aria-label={`Manage ${ignoredDemands.length} ignored ${ignoredDemands.length === 1 ? 'demand' : 'demands'}`} onClick={onManageIgnoredDemands}>{ignoredDemands.length} {ignoredDemands.length === 1 ? 'demand' : 'demands'} ignored</button>}
     </div>
@@ -65,16 +65,17 @@ export function PopulationSection({ actualHouses, actualPopulations, targets, fa
       const factionState = factionStates[faction];
       const mirror = factionState.intent.kind === 'follow' && factionState.intent.tierMode === 'mirror';
       const modeLabel = mirror
-        ? 'Following actual tiers'
+        ? t('followingActualTiers')
         : factionState.intent.kind === 'follow'
-          ? 'Following houses · unrestricted ascension'
-          : 'Growth target';
+          ? t('followingHousesUnrestricted')
+          : t('growthTargetMode');
+      const senateLabel = faction === 'tech' ? t('senateBonusGeniuses') : t('senateBonusExecutives');
       return <section key={faction} className={`population-faction population-faction--${faction}`} data-target-layout={mirror ? 'mirror' : 'target'}>
         <header className="population-faction__identity"><img src={config.houseImage} alt="" width="38" height="38" /><h3>{config.label}</h3><span className="population-faction__mode">{modeLabel}</span></header>
-        <fieldset className="population-faction__bonuses"><legend>Global bonuses</legend><label><input id={`overview-${faction}-living-space`} type="checkbox" checked={factionState.livingSpace} onChange={(event) => onBonusChange(faction, 'livingSpace', event.target.checked)} />{config.livingSpaceLabel}</label><label><input id={`overview-${faction}-senate`} type="checkbox" checked={factionState.senate} onChange={(event) => onBonusChange(faction, 'senate', event.target.checked)} />{config.senateLabel}</label></fieldset>
-        <div className="population-overview-columns" aria-hidden="true"><span /><span>Actual</span><span>Headroom / limit</span>{!mirror && <span>Target</span>}</div>
+        <fieldset className="population-faction__bonuses"><legend>{t('globalBonuses')}</legend><label><input id={`overview-${faction}-living-space`} type="checkbox" checked={factionState.livingSpace} onChange={(event) => onBonusChange(faction, 'livingSpace', event.target.checked)} />{t('livingSpaceBonus')}</label><label><input id={`overview-${faction}-senate`} type="checkbox" checked={factionState.senate} onChange={(event) => onBonusChange(faction, 'senate', event.target.checked)} />{senateLabel}</label></fieldset>
+        <div className="population-overview-columns" aria-hidden="true"><span /><span>{t('actual')}</span><span>{t('headroomLimit')}</span>{!mirror && <span>{t('target')}</span>}</div>
         <ul className="pop-rows pop-rows--overview">
-          <li className="pop-row"><img src={config.houseImage} alt="" width="28" height="28" /><div className="pop-row__label"><span>Houses</span></div><output aria-label={`${config.label} actual residences`}>{actualHouses[faction] ?? '—'}</output><span className="population-overview__not-applicable">—</span>{!mirror && <output aria-label={`${config.label} target residences`} data-testid={`overview-${faction}-target`}>{target?.houses ?? '—'}</output>}</li>
+          <li className="pop-row"><img src={config.houseImage} alt="" width="28" height="28" /><div className="pop-row__label"><span>{t('houses')}</span></div><output aria-label={`${config.label} actual residences`}>{actualHouses[faction] ?? '—'}</output><span className="population-overview__not-applicable">—</span>{!mirror && <output aria-label={`${config.label} target residences`} data-testid={`overview-${faction}-target`}>{target?.houses ?? '—'}</output>}</li>
           {config.tierLabels.map((label, tier) => {
             const headroom = tierHeadroom(islands, faction, tier, ignoredDemands);
             const displayTier = localizedTierLabel(faction, tier, language);

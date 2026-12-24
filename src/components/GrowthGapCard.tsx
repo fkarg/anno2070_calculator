@@ -21,7 +21,7 @@ type Props = {
 
 
 export function GrowthGapCard({ gap, islands, subtitle, testId, onApplyBuilding, onIgnoreDemand }: Props) {
-  const { language } = useGameLanguage();
+  const { language, t } = useGameLanguage();
   const sources = gap.chains.map((chain) => chain.source).filter((source, index, entries) => (
     entries.findIndex((candidate) => sameDemandSource(candidate, source)) === index
   ));
@@ -30,13 +30,13 @@ export function GrowthGapCard({ gap, islands, subtitle, testId, onApplyBuilding,
       <img src={`/assets/${BUILDINGS[gap.goodId].image}`} alt="" width="36" height="36" />
       <div><h4>{localizedBuildingLabel(gap.goodId, language)}</h4><small>{subtitle}</small></div>
       <dl>
-        <div><dt>Required</dt><dd>{formatRequirement(gap.required)}</dd></div>
-        <div><dt>Made now</dt><dd data-testid="growth-gap-capacity">{formatRequirement(gap.capacity)}</dd></div>
-        <div><dt>Short</dt><dd data-testid="growth-gap-remaining">{formatRequirement(gap.remaining)}</dd></div>
+        <div><dt>{t('required')}</dt><dd>{formatRequirement(gap.required)}</dd></div>
+        <div><dt>{t('madeNow')}</dt><dd data-testid="growth-gap-capacity">{formatRequirement(gap.capacity)}</dd></div>
+        <div><dt>{t('short')}</dt><dd data-testid="growth-gap-remaining">{formatRequirement(gap.remaining)}</dd></div>
       </dl>
     </header>
     <details className="growth-gap__why">
-      <summary>Why needed?</summary>
+      <summary>{t('whyNeeded')}</summary>
       <ul>
         {gap.chains.map((chain) => <li key={`${chain.source.faction}-${chain.source.tier}-${chain.source.goodId}-${chain.pathNodeIds.join('-')}`}>
           <span>{FACTION_CONFIGS[chain.faction].label} · {chain.pathNodeIds

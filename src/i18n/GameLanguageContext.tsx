@@ -6,17 +6,20 @@ import {
   isGameLanguage,
   type GameLanguage,
 } from './game-terms';
+import { uiText, type UiStringKey } from './ui-strings';
 
 export const GAME_LANGUAGE_STORAGE_KEY = 'anno2070-game-language';
 
 type GameLanguageContextValue = Readonly<{
   language: GameLanguage;
   setLanguage: (language: GameLanguage) => void;
+  t: (key: UiStringKey) => string;
 }>;
 
 const GameLanguageContext = createContext<GameLanguageContextValue>({
   language: DEFAULT_GAME_LANGUAGE,
   setLanguage: () => {},
+  t: (key) => uiText(key, DEFAULT_GAME_LANGUAGE),
 });
 
 function loadStoredLanguage(storage: Pick<Storage, 'getItem'>): GameLanguage {
@@ -53,7 +56,8 @@ export function GameLanguageProvider({
     saveStoredLanguage(storage, next);
   }, [storage]);
 
-  const value = useMemo(() => ({ language, setLanguage }), [language, setLanguage]);
+  const t = useCallback((key: UiStringKey) => uiText(key, language), [language]);
+  const value = useMemo(() => ({ language, setLanguage, t }), [language, setLanguage, t]);
 
   return (
     <GameLanguageContext.Provider value={value}>

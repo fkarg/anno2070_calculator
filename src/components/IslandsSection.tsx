@@ -194,12 +194,12 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, loadMo
   onToggleEdit: () => void;
   onToggleCollapse: () => void;
 }) {
-  const { language } = useGameLanguage();
+  const { language, t } = useGameLanguage();
   const residentFactions = island.settled
     ? FACTIONS.filter((faction) => canHouse(island, faction) && (island.factions[faction].houses?.value ?? 0) > 0)
     : [];
-  const editAction = editing ? 'Finish configuring' : 'Configure';
-  const collapseAction = collapsed ? 'Expand' : 'Collapse';
+  const editAction = editing ? t('finishConfiguring') : t('configure');
+  const collapseAction = collapsed ? t('expand') : t('collapse');
   const trade = [...transfers.values()].flatMap((need) => {
     if (need.surpluses.length === 0) return [];
     const shipment = islandShipment(need, island.id);
@@ -217,8 +217,8 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, loadMo
       {reorderControl}
       <div className="island-card__plaque-name">
         <h3>{island.name}</h3>
-        {island.underwater && <span className="island-card__badge">underwater</span>}
-        {!island.settled && <span className="island-card__badge island-card__badge--unsettled">unsettled</span>}
+        {island.underwater && <span className="island-card__badge">{t('underwater')}</span>}
+        {!island.settled && <span className="island-card__badge island-card__badge--unsettled">{t('unsettled')}</span>}
       </div>
       <div className="island-card__plaque-fertilities" data-testid={`island-${index}-fertilities`}>
         {(['fertility', 'deposit'] as const).map((kind) => {
@@ -626,7 +626,7 @@ function BuildingLedger({
   const [expandedChain, setExpandedChain] = useState<BuildingId | null>(null);
   // Only buildings physically on this island; the chips and the add-list are
   // the entry points for everything else. Stable chain/tier order: no jumping.
-  const { language } = useGameLanguage();
+  const { language, t } = useGameLanguage();
   const rows = (Object.keys(island.owned) as BuildingId[])
     .filter((buildingId) => {
       const entry = island.owned[buildingId];
@@ -678,7 +678,7 @@ function BuildingLedger({
 
       {suggestions.length > 0 && (
         <div className="island-card__suggestions" data-testid={`${idPrefix}suggestions`}>
-          <span>Build next: <HelpTip topic="buildNext" /></span>
+          <span>{t('buildNext')} <HelpTip topic="buildNext" /></span>
           {suggestions.map(({ buildingId, reason }) => (
             <button
               key={buildingId}
@@ -704,7 +704,7 @@ function BuildingLedger({
 
       {rows.length === 0 && (
         <p className="island-card__ledger-empty">
-          No buildings recorded yet.
+          {t('noBuildingsYet')}
         </p>
       )}
       {rows.length > 0 && (
@@ -712,9 +712,9 @@ function BuildingLedger({
           <table>
             <thead>
               <tr>
-                <th>Building</th>
-                <th>Owned here</th>
-                <th title="Productivity on this island">Prod % <HelpTip topic="prodPercent" /></th>
+                <th>{t('building')}</th>
+                <th>{t('ownedHere')}</th>
+                <th title="Productivity on this island">{t('prodPct')} <HelpTip topic="prodPercent" /></th>
               </tr>
             </thead>
             <tbody>

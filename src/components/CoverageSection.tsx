@@ -110,7 +110,7 @@ function milestoneSummary(milestone: GrowthMilestone): string {
 }
 
 export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDemand, onApplyBuilding }: CoverageSectionProps) {
-  const { language } = useGameLanguage();
+  const { language, t } = useGameLanguage();
   const [selected, setSelected] = useState<'current' | Faction>('current');
   const activeMilestones = Object.fromEntries(FACTIONS.map((faction) => [
     faction,
@@ -175,9 +175,9 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
     <section className="calculator-section coverage-section">
       <div className="calculator-section__heading">
         <div>
-          <h2>Coverage &amp; bottlenecks</h2> <HelpTip topic="bottlenecks" />
+          <h2>{t('coverageHeading')}</h2> <HelpTip topic="bottlenecks" />
         </div>
-        <p>Current bottlenecks and gaps at growth milestones</p>
+        <p>{t('coverageSubtitle')}</p>
       </div>
 
       <div className="coverage-contexts" role="tablist" aria-label="Coverage context">
@@ -192,7 +192,7 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
           className={`coverage-context-tab${effectiveSelection === 'current' ? ' coverage-context-tab--active' : ''}`}
           onClick={() => setSelected('current')}
           onKeyDown={(event) => onContextKeyDown(event, 'current')}
-        >Current</button>
+        >{t('current')}</button>
         {FACTIONS.map((faction) => {
           const milestone = activeMilestones[faction];
           if (milestone === null) return null;
@@ -220,13 +220,13 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
         className="coverage-section__scenario"
         data-testid="coverage-scenario-summary"
       >
-        <strong>{growthMilestoneTitle(selectedMilestone)}</strong>
+        <strong>{growthMilestoneTitle(selectedMilestone, language)}</strong>
         <span>{milestoneSummary(selectedMilestone)}</span>
       </div>}
 
       {effectiveSelection === 'current' && headroom.length > 0 && (
         <div className="coverage-section__headroom-wrap">
-          <strong>Headroom</strong> <HelpTip topic="headroom" />
+          <strong>{t('headroom')}</strong> <HelpTip topic="headroom" />
         <ul className="coverage-section__headroom" data-testid="coverage-headroom">
           {headroom.map((row) => (
             <li key={row.faction} className={`coverage-headroom coverage-headroom--${row.faction}`}>
@@ -286,11 +286,11 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
       )}
       {effectiveSelection === 'current' && unbuilt.length > 0 && (
         <div className="coverage-section__unbuilt" data-testid="coverage-unbuilt">
-          <span>Chains not built yet:</span>
+          <span>{t('chainsNotBuiltYet')}</span>
           {unbuilt.map((constraint) => (
             <div key={constraint.goodId} className="coverage-section__unbuilt-chip">
               <img src={`/assets/${BUILDINGS[constraint.goodId].image}`} alt="" width="18" height="18" />
-              <span>{localizedBuildingLabel(constraint.goodId, language)} ({formatRequirement(constraint.finalDemand + constraint.intermediateDemand)} needed)</span>
+              <span>{localizedBuildingLabel(constraint.goodId, language)} ({formatRequirement(constraint.finalDemand + constraint.intermediateDemand)} {t('needed')})</span>
               <DemandSourceActions sources={activeSources(constraint.goodId, populations, ignoredDemands)} onIgnore={onIgnoreDemand} />
             </div>
           ))}

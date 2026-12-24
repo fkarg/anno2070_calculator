@@ -111,8 +111,16 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
   bought: readonly GoodId[];
   onToggleBought: (goodId: GoodId) => void;
 }) {
-  const { language } = useGameLanguage();
+  const { language, t } = useGameLanguage();
   const storage = useContext(PreferenceStorage);
+  const groupLabel = (group: Group) => {
+    if (group === 'short') return t('short')[0]!.toUpperCase() + t('short').slice(1);
+    if (group === 'imported') return t('imported');
+    if (group === 'bought') return t('bought');
+    if (group === 'surplus') return t('spare')[0]!.toUpperCase() + t('spare').slice(1);
+    if (group === 'covered') return t('covered');
+    return t('stockpile');
+  };
   const [hidden, setHidden] = useState<ReadonlySet<Group>>(() => loadHidden(storage, islandId));
   // The last wood consumer can disappear before the player stops buying wood.
   const balances = bought.includes('sawmill') && !islandBalances.sawmill
@@ -147,7 +155,7 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
         className={`island-card__coverage-filter island-card__coverage-filter--${group}`}
         aria-pressed={!hidden.has(group)}
         onClick={() => toggle(group)}
-      >{GROUPS[group]} <span>{members.length}</span></button>)}
+      >{groupLabel(group)} <span>{members.length}</span></button>)}
     </div>
     <table className="island-card__balance-table">
       <thead>
@@ -156,7 +164,7 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
       <tbody>
         {groups.filter(({ group }) => !hidden.has(group)).map(({ group, rows: members }) => <Fragment key={group}>
           <tr className="island-card__coverage-group" data-testid={`${idPrefix}coverage-group-${group}`}>
-            <th colSpan={3}>{GROUPS[group]}</th>
+            <th colSpan={3}>{groupLabel(group)}</th>
           </tr>
           {members.map((row) => {
             const { goodId, balance, imported, missing, ratio } = row;
@@ -171,7 +179,7 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
               aria-label={`Buy ${goodLabel(goodId)} from traders on ${islandName}`}
               title={isBought ? 'Bought from traders: whatever this island is short counts as covered. Click to stop.' : 'Buy from traders: whatever this island is short counts as covered.'}
               onClick={() => onToggleBought(goodId)}
-            >{isBought ? 'Bought' : 'Buy'}</button></>;
+            >{isBought ? t('bought') : t('buy')}</button></>;
             return (
               <tr key={goodId} data-testid={`${idPrefix}balance-${goodId}`}>
                 <th scope="row">

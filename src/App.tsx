@@ -20,7 +20,8 @@ import { ProductionSection } from './components/ProductionSection';
 import { ownedProductivity, stepOwnedBuilding, sumIslandHouses, sumIslandPopulations, type AppState } from './island';
 import { type CalculatorState, type PlanFactionState } from './model';
 import { loadGameLibrary, type GameLibrary } from './game-storage';
-import { GameLanguageProvider, GameLanguageSelect } from './i18n/GameLanguageContext';
+import { GameLanguageProvider, GameLanguageSelect, useGameLanguage } from './i18n/GameLanguageContext';
+import type { UiStringKey } from './i18n/ui-strings';
 import { isSwwFile, parseSwwSave, type SwwSyncSummary } from './savegame/import-sww';
 import { applySwwToLibrary } from './savegame/sync-library';
 import {
@@ -44,6 +45,15 @@ function AutosaveToast() {
 }
 
 export function App() {
+  return (
+    <GameLanguageProvider>
+      <AppContent />
+    </GameLanguageProvider>
+  );
+}
+
+function AppContent() {
+  const { t } = useGameLanguage();
   const [initial] = useState(loadGameLibrary);
   const [library, setLibrary] = useState(initial.library);
   const currentLibrary = useRef(library);
@@ -280,8 +290,13 @@ export function App() {
     document.getElementById(`tab-${next}`)?.focus();
   };
 
+  const workspaceLabelKey: Record<typeof workspaces[number], UiStringKey> = {
+    islands: 'tabIslands',
+    production: 'tabProduction',
+    growth: 'tabGrowth',
+  };
+
   return (
-    <GameLanguageProvider>
     <main
       onDragEnter={onDragEnter}
       onDragOver={onDragOver}
@@ -299,17 +314,17 @@ export function App() {
       <header>
         <div>
           <h1>Anno 2070 Deep Ocean{state.arrc && ' · ARRC 2.11'}</h1>
-          <p>Supply &amp; demand calculator</p>
+          <p>{t('appSubtitle')}</p>
         </div>
         <div className="app-header__actions">
           <GameLanguageSelect className="app-header__language" />
-          <a className="app-header__guide" href="/guide.html" target="_blank" rel="noopener">Guide</a>
+          <a className="app-header__guide" href="/guide.html" target="_blank" rel="noopener">{t('guide')}</a>
           <button
             type="button"
             className={`app-header__modifiers${globalModifierCount > 0 ? ' app-header__modifiers--set' : ''}`}
             title="Item and boon modifiers that apply on every island"
             onClick={() => setModifiersOpen(true)}
-          >Modifiers{globalModifierCount > 0 && <span className="app-header__modifiers-count">{globalModifierCount}</span>}</button>
+          >{t('modifiers')}{globalModifierCount > 0 && <span className="app-header__modifiers-count">{globalModifierCount}</span>}</button>
           <GameManager
             library={library}
             active={active}
@@ -340,7 +355,7 @@ export function App() {
                     changeLibrary(lastSwwSync.previousLibrary, 'manual');
                     setLastSwwSync(null);
                   }}
-                >Undo sync</button>
+                >{t('undoSync')}</button>
                 <button type="button" aria-label="Dismiss sync notice" onClick={() => setLastSwwSync(null)}>×</button>
               </div>
             </div>
@@ -348,7 +363,7 @@ export function App() {
           {watchingDir && (
             <div className="sww-sync-bar__item">
               <span>Watching savegames folder <strong>{watchingDir.name}</strong> (checks every 3 s)</span>
-              <button type="button" onClick={stopFolderWatch}>Stop watching</button>
+              <button type="button" onClick={stopFolderWatch}>{t('stopWatching')}</button>
             </div>
           )}
           {swwError && <p className="sww-sync-bar__error" role="alert">{swwError}</p>}
@@ -390,7 +405,7 @@ export function App() {
             tabIndex={workspace === item ? 0 : -1}
             onClick={() => setWorkspace(item)}
             onKeyDown={(event) => onWorkspaceKeyDown(event, item)}
-          >{item[0].toUpperCase() + item.slice(1)}</button>
+          >{t(workspaceLabelKey[item])}</button>
         ))}
       </nav>
 
@@ -477,6 +492,5 @@ export function App() {
         </div>
       </footer>
     </main>
-    </GameLanguageProvider>
   );
 }

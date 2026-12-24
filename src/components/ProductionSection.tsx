@@ -372,7 +372,7 @@ function ProductionFaction({
                     <strong>{variant.label} (rounded buildings)</strong>
                     {variant.roundedBuildings?.map(({ nodeId, count }) => (
                       <span key={nodeId}>
-                        {BUILDINGS[nodeById.get(nodeId)!.buildingId].label} ×{count}
+                        {localizedBuildingLabel(nodeById.get(nodeId)!.buildingId, language)} ×{count}
                       </span>
                     ))}
                   </span>
@@ -391,7 +391,7 @@ function ProductionFaction({
 }
 
 export function ProductionSection(props: ProductionSectionProps) {
-  const { language } = useGameLanguage();
+  const { language, t } = useGameLanguage();
   const owned = ownedByBuilding(props.islands);
   const demandByGood = demandRequirementByGood(props);
   const islandNames = new Map(props.islands.map((island) => [island.id, island.name]));
@@ -401,11 +401,11 @@ export function ProductionSection(props: ProductionSectionProps) {
       <div className="calculator-section__heading">
         <div>
           <img src="/assets/calculations_Qoor.png" alt="" />
-          <h2>Production chains</h2>
+          <h2>{t('productionHeading')}</h2>
         </div>
-        <p className="production-section__derived">Calculated from your islands: change residents, buildings and Prod % on the Islands tab.</p>
+        <p className="production-section__derived">{t('productionSubtitle')}</p>
         <div className="production-section__owned-impact" data-testid="owned-operating-impact">
-          <span>Actual operating impact (owned buildings): </span>
+          <span>{t('actualOperatingImpact')} </span>
           {props.ownedImpact === null
             ? <span><span className="visually-hidden">unavailable:</span>—</span>
             : <OperatingImpactValues impact={props.ownedImpact} />}
@@ -416,14 +416,14 @@ export function ProductionSection(props: ProductionSectionProps) {
         Each alternative shows the full amount needed. Use one route per good when comparing totals.
       </p>}
       <div className="production-options" role="group" aria-label="View options">
-        <span className="production-options__label">View options</span>
+        <span className="production-options__label">{t('viewOptions')}</span>
         <label>
           <input
             type="checkbox"
             checked={props.state.wholeBuildings}
             onChange={(event) => props.onWholeBuildingsChange(event.target.checked)}
           />
-          <span>Round up to whole buildings</span>
+          <span>{t('roundUpWholeBuildings')}</span>
         </label>
         <label>
           <img src="/assets/channel_eco_3_Qoor.png" alt="" />
@@ -449,7 +449,7 @@ export function ProductionSection(props: ProductionSectionProps) {
       </div>
 
       <section className="transfer-needs" aria-label="Transfer needs">
-        <div className="transfer-needs__heading"><h3>Transfer needs</h3> <HelpTip topic="transferNeeds" /></div>
+        <div className="transfer-needs__heading"><h3>{t('transferNeeds')}</h3> <HelpTip topic="transferNeeds" /></div>
         {props.needs.length === 0
           ? <p>No cross-island imbalances.</p>
           : (
