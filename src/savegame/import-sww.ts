@@ -399,14 +399,14 @@ function buildFactionState(
     overrides: Array.from({ length: tierCount }, () => null),
   };
 
-  // If the save's exact tier populations differ from the default auto-distribution
-  // (e.g. partial fill, ascension caps, or Ark bonuses), set exact overrides so
-  // calculator demand matches the savegame to the single resident.
+  // Only set manual overrides for the specific tiers that differ from the
+  // automatic full-occupancy distribution (e.g. partially filled houses or
+  // ascension caps), leaving matching tiers in Auto mode.
   const auto = effectivePopulation(faction, base);
-  const matchesAuto = auto !== null
-    && auto.every((count, index) => count === (actualResidents[index] ?? 0));
-  if (!matchesAuto && actualResidents.some((count) => count > 0)) {
-    base.overrides = actualResidents.slice(0, tierCount).map((count) => editable(count));
+  if (auto !== null && actualResidents.some((count) => count > 0)) {
+    base.overrides = actualResidents.slice(0, tierCount).map((count, index) => (
+      count === auto[index] ? null : editable(count)
+    ));
   }
   return base;
 }

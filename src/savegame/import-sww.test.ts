@@ -438,5 +438,27 @@ describe('parseSwwSave and mergeImportedSave', () => {
     const merged = mergeImportedSave(empty, parseSwwSave(buildSyntheticSave(), 'fresh.sww'));
     expect(merged.islandsAdded).toBe(2);
     expect(merged.state.islands[0]!.factions.eco.houses?.value).toBe(10);
+    // 10 Eco worker houses = 80 Workers automatically -> no manual overrides needed.
+    expect(merged.state.islands[0]!.factions.eco.overrides).toEqual([null, null, null, null]);
+  });
+
+  it('only sets manual population overrides on the specific tiers that differ from Auto', () => {
+    const parsed = parseSwwSave(buildSyntheticSave(), 'partial.sww');
+    // 10 Eco houses at tier 2 auto-distributes to [16, 120, 0, 0] (2 Worker + 8 Employee houses).
+    // If Workers match (16) but Employees are only partially filled (90), only tier 2 gets an override.
+    const partial = {
+      ...parsed,
+      islands: [{
+        ...parsed.islands[0]!,
+        residents: { ...parsed.islands[0]!.residents, eco: [16, 90, 0, 0] },
+      }],
+    };
+    const merged = mergeImportedSave(null, partial);
+    expect(merged.state.islands[0]!.factions.eco.overrides).toEqual([
+      null,
+      { raw: '90', value: 90 },
+      null,
+      null,
+    ]);
   });
 });
