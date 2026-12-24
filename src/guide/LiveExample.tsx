@@ -7,6 +7,7 @@ import { CoverageSection } from '../components/CoverageSection';
 import { IslandsSection } from '../components/IslandsSection';
 import { stepOwnedBuilding, type IslandState } from '../island';
 import { memoryStorage, PreferenceStorage } from '../preference-storage';
+import { useGuideLocale } from './GuideLocaleContext';
 
 const NO_MODIFIERS = createModifiers();
 
@@ -17,6 +18,7 @@ export function LiveExample({ seed, coverage = false, children }: {
   coverage?: boolean;
   children: ReactNode;
 }) {
+  const locale = useGuideLocale();
   const [islands, setIslands] = useState(seed);
   const [ignored, setIgnored] = useState<readonly IgnoredDemandSource[]>([]);
   const [storage] = useState(memoryStorage);
@@ -27,11 +29,11 @@ export function LiveExample({ seed, coverage = false, children }: {
   return (
     <figure className="guide-live">
       <figcaption className="guide-live__caption">
-        <span className="guide-live__badge">Live example</span>
+        <span className="guide-live__badge">{locale?.chrome.liveBadge ?? 'Live example'}</span>
         <span>{children}</span>
-        <button type="button" onClick={() => { setIslands(seed()); setIgnored([]); }}>Reset example</button>
+        <button type="button" onClick={() => { setIslands(seed()); setIgnored([]); }}>{locale?.chrome.liveReset ?? 'Reset example'}</button>
       </figcaption>
-      <p className="guide-live__note">Changes here stay in this example and never touch your calculator.</p>
+      <p className="guide-live__note">{locale?.chrome.liveNote ?? 'Changes here stay in this example and never touch your calculator.'}</p>
       <PreferenceStorage.Provider value={storage}>
         {coverage && <CoverageSection
           islands={islands}

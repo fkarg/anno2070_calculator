@@ -58,21 +58,24 @@ describe('Guide page', () => {
     expect(tea()).toHaveValue('1');
   });
 
-  test('language selector updates live examples and adds the localized column to the Glossary', () => {
+  test('language selector updates live examples, lazy-loads guide prose, and adds the localized column to the Glossary', async () => {
     window.location.hash = '#local-coverage';
     render(<Guide />);
     const select = screen.getByLabelText('Game terminology language');
     fireEvent.change(select, { target: { value: 'de' } });
 
+    expect(await screen.findByRole('heading', { level: 1, name: 'Anleitung zum Rechner' })).toBeInTheDocument();
     const example = document.getElementById('local-coverage')!.querySelector('figure.guide-live') as HTMLElement;
     expect(within(example).getByText('Teeplantage')).toBeInTheDocument();
+    expect(within(example).getByRole('button', { name: 'Beispiel zurücksetzen' })).toBeInTheDocument();
 
     act(() => {
       window.location.hash = '#glossary';
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
+    expect(screen.getByRole('heading', { level: 2, name: 'Glossar' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /Deutsch/ })).toBeInTheDocument();
     expect(screen.getByText('Spielraum')).toBeInTheDocument();
-    expect(screen.getByText('Glossary terms across all UI languages')).toBeInTheDocument();
+    expect(screen.getByText('Glossarbegriffe in allen UI-Sprachen')).toBeInTheDocument();
   });
 });

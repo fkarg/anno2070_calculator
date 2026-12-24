@@ -5,6 +5,7 @@ import { useGameLanguage } from '../i18n/GameLanguageContext';
 import { uiText, type UiStringKey } from '../i18n/ui-strings';
 import { uiFormat, type UiTemplateKey } from '../i18n/ui-templates';
 import { Term, type TermKind } from './blocks';
+import { useGuideLocale } from './GuideLocaleContext';
 
 export type GlossaryEntry = Readonly<{
   word: string;
@@ -23,6 +24,7 @@ function localizedGlossaryWord(entry: GlossaryEntry, language: GameLanguage): st
 
 export function GlossaryTable({ entries }: { entries: readonly GlossaryEntry[] }) {
   const { language } = useGameLanguage();
+  const locale = useGuideLocale();
   const [matrixOpen, setMatrixOpen] = useState(false);
   const activeLanguage = GAME_LANGUAGES.find((item) => item.code === language);
   const translatedEntries = entries.filter((entry) => entry.uiKey || entry.templateKey);
@@ -32,25 +34,26 @@ export function GlossaryTable({ entries }: { entries: readonly GlossaryEntry[] }
       <table className="guide__glossary">
         <thead>
           <tr>
-            <th>Word</th>
+            <th>{locale?.chrome.glossaryWordCol ?? 'Word'}</th>
             {language !== 'en' && activeLanguage && (
               <th>{activeLanguage.flag} {activeLanguage.label}</th>
             )}
-            <th>Meaning</th>
-            <th>Also seen as</th>
+            <th>{locale?.chrome.glossaryMeaningCol ?? 'Meaning'}</th>
+            <th>{locale?.chrome.glossaryAliasesCol ?? 'Also seen as'}</th>
           </tr>
         </thead>
         <tbody>
           {entries.map((entry) => {
             const localized = language !== 'en' ? localizedGlossaryWord(entry, language) : null;
+            const localizedEntry = locale?.glossary[entry.word];
             return (
               <tr key={entry.word}>
                 <th scope="row">{entry.kind ? <Term kind={entry.kind}>{entry.word}</Term> : entry.word}</th>
                 {language !== 'en' && (
                   <td>{localized ? (entry.kind ? <Term kind={entry.kind}>{localized}</Term> : <strong>{localized}</strong>) : '—'}</td>
                 )}
-                <td>{entry.meaning}</td>
-                <td>{entry.aliases}</td>
+                <td>{localizedEntry?.meaning ?? entry.meaning}</td>
+                <td>{localizedEntry?.aliases ?? entry.aliases}</td>
               </tr>
             );
           })}
@@ -61,7 +64,7 @@ export function GlossaryTable({ entries }: { entries: readonly GlossaryEntry[] }
         open={matrixOpen}
         onToggle={(event) => setMatrixOpen(event.currentTarget.open)}
       >
-        <summary>Glossary terms across all UI languages</summary>
+        <summary>{locale?.chrome.glossaryAllLanguages ?? 'Glossary terms across all UI languages'}</summary>
         {matrixOpen && (
           <div className="guide__glossary-scroll">
             <table className="guide__glossary guide__glossary--matrix">

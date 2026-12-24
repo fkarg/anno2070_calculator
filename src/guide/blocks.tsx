@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { useGuideLocale } from './GuideLocaleContext';
+
 // Building blocks for guide pages.
 
 export type TermKind = 'short' | 'spare' | 'import' | 'export' | 'bought' | 'covered' | 'stockpile' | 'needed' | 'made';
@@ -10,16 +12,29 @@ export function Term({ kind, children }: { kind: TermKind; children?: ReactNode 
 }
 
 export function Shot({ name, children }: { name: string; children: ReactNode }) {
+  const locale = useGuideLocale();
+  const badge = locale?.chrome.shotBadge ?? 'Screenshot';
+  const englishHint = locale?.chrome.shotEnglishHint;
+  const clickFullSize = locale?.chrome.shotClickFullSize ?? 'Click to open full size.';
   return <figure className="guide-shot">
-    <a href={`/guide/${name}.png`} target="_blank" rel="noopener" title="Open full size">
-      <img src={`/guide/${name}.png`} alt={`Screenshot: ${children}`} loading="lazy" />
+    <a href={`/guide/${name}.png`} target="_blank" rel="noopener" title={clickFullSize}>
+      <img src={`/guide/${name}.png`} alt={`${badge}: ${children}`} loading="lazy" />
     </a>
-    <figcaption><span className="guide-shot__badge">Screenshot</span> {children} <span className="guide-shot__hint">Click to open full size.</span></figcaption>
+    <figcaption>
+      <span className="guide-shot__badge">{badge}</span>{' '}
+      {children}{' '}
+      <span className="guide-shot__hint">{englishHint ? `${englishHint} · ` : ''}{clickFullSize}</span>
+    </figcaption>
   </figure>;
 }
 
 export function Callout({ kind, children }: { kind: 'try' | 'tip' | 'note'; children: ReactNode }) {
-  const label = { try: 'Try it', tip: 'Tip', note: 'Good to know' }[kind];
+  const locale = useGuideLocale();
+  const label = {
+    try: locale?.chrome.calloutTry ?? 'Try it',
+    tip: locale?.chrome.calloutTip ?? 'Tip',
+    note: locale?.chrome.calloutNote ?? 'Good to know',
+  }[kind];
   return <aside className={`guide-callout guide-callout--${kind}`}><strong>{label}</strong> {children}</aside>;
 }
 

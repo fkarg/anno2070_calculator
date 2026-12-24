@@ -1,6 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 
 import { HELP_TOPICS, type HelpTopicId } from '../help-topics';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
+import { localizedHelpTopic, moreInGuideLabel } from '../i18n/help-topics-i18n';
 
 const MARGIN = 8;
 
@@ -15,9 +17,11 @@ export function HelpTip({ topic }: { topic: HelpTopicId }) {
   const button = useRef<HTMLButtonElement>(null);
   const note = useRef<HTMLSpanElement>(null);
   const leaveTimer = useRef<number | undefined>(undefined);
+  const { language } = useGameLanguage();
   const id = useId();
   const open = pinned || hovered;
-  const { title, text, guide } = HELP_TOPICS[topic];
+  const baseTitle = HELP_TOPICS[topic].title;
+  const { title, text, guide } = localizedHelpTopic(topic, language);
 
   // Below the button, shifted left as needed to stay inside the window;
   // above it when there is no room below.
@@ -67,7 +71,7 @@ export function HelpTip({ topic }: { topic: HelpTopicId }) {
         ref={button}
         type="button"
         className="help-tip__button"
-        aria-label={`Help: ${title}`}
+        aria-label={`Help: ${baseTitle}`}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setPinned((current) => !current)}
@@ -78,7 +82,7 @@ export function HelpTip({ topic }: { topic: HelpTopicId }) {
         <span id={id} ref={note} role="note" className="help-tip__note" style={position}>
           <strong>{title}</strong>
           <span>{text}</span>
-          <a href={`/guide.html#${guide}`} target="_blank" rel="noopener">More in the guide</a>
+          <a href={`/guide.html#${guide}`} target="_blank" rel="noopener">{moreInGuideLabel(language)}</a>
         </span>
       )}
     </span>
