@@ -20,13 +20,40 @@ export default defineConfig({
     },
   },
   test: {
-    environment: 'jsdom',
     globals: true,
-    setupFiles: ['./src/test/setup.ts'],
     // Node 25+ enables experimental webstorage by default without a backing file,
     // which shadows jsdom's window.localStorage with undefined unless disabled.
     execArgv: process.allowedNodeEnvironmentFlags.has('--no-experimental-webstorage')
       ? ['--no-experimental-webstorage']
       : [],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          environment: 'node',
+          include: ['src/**/*.test.ts'],
+          exclude: [
+            'src/storage.test.ts',
+            'src/game-storage.test.ts',
+            'src/i18n/game-terms.test.ts',
+          ],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'jsdom',
+          environment: 'jsdom',
+          setupFiles: ['./src/test/setup.ts'],
+          include: [
+            'src/**/*.test.tsx',
+            'src/storage.test.ts',
+            'src/game-storage.test.ts',
+            'src/i18n/game-terms.test.ts',
+          ],
+        },
+      },
+    ],
   },
 });
