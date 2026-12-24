@@ -154,4 +154,12 @@ describe('Anno 2070 .sww savegame import and undo', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(/Drop an Anno 2070 \.sww savegame/i);
     });
   });
+
+  it('shows a Chromium auto-update hint in Games when showDirectoryPicker is unavailable', () => {
+    render(<App />);
+    const games = document.querySelector('.game-manager')!;
+    fireEvent.click(games.querySelector('summary')!);
+
+    expect(games).toHaveTextContent(/Automatic game-state updates from your savegames folder are available in Chromium browsers/i);
+  });
 });

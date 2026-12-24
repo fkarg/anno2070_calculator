@@ -1713,6 +1713,31 @@ main > footer a { color: #8fc9f6; }
 .game-manager__last-saved time, .game-manager__last-saved span { display: block; color: var(--text-primary); }
 .game-manager__last-saved time small { margin-inline-start: .4rem; color: var(--text-muted); }
 .game-manager__panel label { display: grid; gap: .25rem; }
+.game-manager__sww { display: grid; gap: .5rem; }
+.game-manager__sww-row,
+.game-manager__arrc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+}
+.game-manager__sww-row p,
+.game-manager__arrc p { margin: .15rem 0 0; }
+.game-manager__sww-watch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  padding-top: .45rem;
+  border-top: 1px solid var(--line-soft);
+}
+.game-manager__hint {
+  margin: 0;
+  font-size: .78rem;
+  color: var(--text-muted);
+}
 .game-manager__panel textarea {
   width: 100%;
   resize: vertical;

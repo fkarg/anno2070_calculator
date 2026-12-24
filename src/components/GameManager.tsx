@@ -177,54 +177,6 @@ export function GameManager({
           Export a game to back it up or to open it in another browser.
         </p>
         <LastSaved game={active} label="Active game last saved" now={now} />
-        {onImportSww && <div className="game-manager__storage">
-          <strong>Anno 2070 savegame (.sww)</strong>
-          <p>
-            Import islands, houses, buildings, and productivity from a save file (or drag &amp; drop any <code>.sww</code> onto the page).
-            Your growth plan and bought goods are kept on re-import.
-          </p>
-          <div className="game-manager__actions">
-            <label className="game-manager__file">
-              <span>Import .sww save…</span>
-              <input
-                type="file"
-                accept=".sww"
-                aria-label="Import an Anno 2070 .sww savegame"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = '';
-                  if (file) onImportSww(file);
-                }}
-              />
-            </label>
-            {watchingFolderName ? (
-              <button type="button" onClick={onStopFolderWatch}>
-                Stop watching ({watchingFolderName})
-              </button>
-            ) : (
-              supportsFolderWatch() && onStartFolderWatch && (
-                <button type="button" onClick={onStartFolderWatch}>
-                  Watch savegames folder…
-                </button>
-              )
-            )}
-          </div>
-        </div>}
-        <div className="game-manager__storage">
-          <strong>ARRC 2.11 · {arrc ? 'Enabled' : 'Disabled'}</strong>
-          <p>Adds 20 producers and underwater Tech residences. Changes power and ecobalance buildings.</p>
-          <button type="button" disabled={blocked} onClick={changeArrc}
-            aria-describedby={blocked ? 'arrc-blockers' : undefined}>
-            {arrc ? 'Disable ARRC…' : 'Enable ARRC…'}
-          </button>
-          {blocked && <details key={active.id} id="arrc-blockers" className="game-manager__blockers"
-            open={blockers.length <= 3}>
-            <summary><strong>{blockers.length > 3
-              ? `${blockers.length} steps before you can disable ARRC`
-              : 'Before you can disable ARRC'}</strong></summary>
-            <ul>{blockers.map((step, index) => <li key={index}>{step}</li>)}</ul>
-          </details>}
-        </div>
         <div className="game-manager__actions">
           <button type="button" onClick={() => {
             setError('');
@@ -262,10 +214,65 @@ export function GameManager({
           }}>Load game</button>
         </div>
         {selected && <LastSaved game={selected} label="Selected game last saved" now={now} />}
+        {onImportSww && <div className="game-manager__storage game-manager__sww">
+          <div className="game-manager__sww-row">
+            <div>
+              <strong>Anno 2070 save (.sww)</strong>
+              <p>Import a save file or drag &amp; drop one onto the page; your plan is kept on re-import.</p>
+            </div>
+            <label className="game-manager__file">
+              <span>Import .sww save…</span>
+              <input
+                type="file"
+                accept=".sww"
+                aria-label="Import an Anno 2070 .sww savegame"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (file) onImportSww(file);
+                }}
+              />
+            </label>
+          </div>
+          <div className="game-manager__sww-watch">
+            {watchingFolderName ? (
+              <>
+                <span>Auto-updating from <strong>{watchingFolderName}</strong></span>
+                <button type="button" onClick={onStopFolderWatch}>Stop watching</button>
+              </>
+            ) : supportsFolderWatch() && onStartFolderWatch ? (
+              <>
+                <span>Auto-update on quicksave / autosave:</span>
+                <button type="button" onClick={onStartFolderWatch}>Watch savegames folder…</button>
+              </>
+            ) : (
+              <p className="game-manager__hint">
+                Automatic game-state updates from your savegames folder are available in Chromium browsers (Chrome, Edge, Brave).
+              </p>
+            )}
+          </div>
+        </div>}
+        <div className="game-manager__storage game-manager__arrc">
+          <div className="game-manager__arrc-row">
+            <strong>ARRC 2.11 · {arrc ? 'Enabled' : 'Disabled'}</strong>
+            <button type="button" disabled={blocked} onClick={changeArrc}
+              aria-describedby={blocked ? 'arrc-blockers' : undefined}>
+              {arrc ? 'Disable ARRC…' : 'Enable ARRC…'}
+            </button>
+          </div>
+          <p>Adds 20 producers and underwater Tech residences. Changes power and ecobalance buildings.</p>
+          {blocked && <details key={active.id} id="arrc-blockers" className="game-manager__blockers"
+            open={blockers.length <= 3}>
+            <summary><strong>{blockers.length > 3
+              ? `${blockers.length} steps before you can disable ARRC`
+              : 'Before you can disable ARRC'}</strong></summary>
+            <ul>{blockers.map((step, index) => <li key={index}>{step}</li>)}</ul>
+          </details>}
+        </div>
         <label>
           Game export / import text
           <textarea
-            rows={4}
+            rows={2}
             placeholder="Export to copy text, or paste a game export here."
             value={transferText}
             onChange={(event) => setTransferText(event.target.value)}
@@ -283,8 +290,6 @@ export function GameManager({
             <img src="/assets/ui/import-game.png" alt="" width="18" height="18" />
             Import game
           </button>
-        </div>
-        <div className="game-manager__actions">
           <button type="button" onClick={() => {
             setError('');
             // The export text is JSON; a file is the same text, saved by the browser.
