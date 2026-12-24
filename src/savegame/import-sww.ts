@@ -6,6 +6,7 @@ import {
   type AppState,
   type IslandFactionState,
   type IslandState,
+  type SaveMilitaryStats,
 } from '../island';
 import { effectivePopulation, FACTIONS, FACTION_CONFIGS, type EditableNumber } from '../model';
 import {
@@ -42,6 +43,7 @@ export type ParsedSwwSave = Readonly<{
   playingTimeMs: number | null;
   totalResidents: number;
   arrc: boolean;
+  military?: SaveMilitaryStats;
   islands: ParsedIsland[];
 }>;
 
@@ -208,6 +210,34 @@ function extractGuidCounts(islandNode: BinNode, playerId: number): Map<number, n
   return counts;
 }
 
+function extractMilitaryStats(saveGame: BinNode, playerId: number): SaveMilitaryStats | undefined {
+  const players = findChild(findChild(saveGame, 'm_GameEngine'), 'm_Players');
+  const player = players?.children[playerId];
+  const counter = findChild(findChild(player, 'm_Stats'), 'm_PlayerCounter');
+  if (!counter) return undefined;
+  const readInt = (tag: string): number | undefined => {
+    const raw = findChild(counter, tag)?.text;
+    if (raw === undefined) return undefined;
+    const n = Number(raw);
+    return Number.isInteger(n) && n >= 0 ? n : undefined;
+  };
+  const pointsUsed = readInt('MilitaryPointsUsed');
+  if (pointsUsed === undefined) return undefined;
+  const vehicles = readInt('Vehicles');
+  const warVehicles = readInt('WarVehicles');
+  const ships = readInt('Ships');
+  const tradingShips = readInt('TradingShips');
+  const airships = readInt('Airships');
+  return {
+    pointsUsed,
+    ...(vehicles !== undefined ? { vehicles } : {}),
+    ...(warVehicles !== undefined ? { warVehicles } : {}),
+    ...(ships !== undefined ? { ships } : {}),
+    ...(tradingShips !== undefined ? { tradingShips } : {}),
+    ...(airships !== undefined ? { airships } : {}),
+  };
+}
+
 function defaultGameName(filename: string): string {
   const stripped = filename.replace(/\.sww$/i, '').trim();
   return stripped || 'Imported Anno 2070 save';
@@ -321,6 +351,7 @@ export function parseSwwSave(bytes: Uint8Array, filename = 'save.sww'): ParsedSw
   const sessionId = asyncLogName
     ? `anno2070:${asyncLogName}`
     : `anno2070-map:${mapSignatureParts.join('|')}`;
+  const military = extractMilitaryStats(saveGame, humanPlayerId);
 
   return {
     filename,
@@ -330,6 +361,7 @@ export function parseSwwSave(bytes: Uint8Array, filename = 'save.sww'): ParsedSw
     playingTimeMs,
     totalResidents,
     arrc,
+    ...(military !== undefined ? { military } : {}),
     islands,
   };
 }
@@ -413,6 +445,7 @@ export function mergeImportedSave(
       state: {
         ...base,
         ...(parsed.arrc ? { arrc: true } : {}),
+        ...(parsed.military !== undefined ? { military: parsed.military } : {}),
         islands: parsed.islands.map((island) => toIslandState(island)),
       },
       islandsUpdated: 0,
@@ -447,10 +480,12 @@ export function mergeImportedSave(
   );
 
   const arrc = Boolean(existing.arrc || parsed.arrc);
+  const military = parsed.military ?? existing.military;
   return {
     state: {
       ...existing,
       ...(arrc ? { arrc: true } : {}),
+      ...(military !== undefined ? { military } : {}),
       islands: [...importedIslands, ...preservedPlaceholders],
     },
     islandsUpdated,

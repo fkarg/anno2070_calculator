@@ -25,7 +25,8 @@ export type FollowTierMode = 'mirror' | 'unrestricted';
 export type TargetIntent =
   | Readonly<{ kind: 'follow'; tierMode: FollowTierMode }>
   | Readonly<{ kind: 'residences'; houses: EditableNumber; maxTier: number }>
-  | Readonly<{ kind: 'population'; tier: number; count: EditableNumber }>;
+  | Readonly<{ kind: 'population'; tier: number; count: EditableNumber }>
+  | Readonly<{ kind: 'unitLimit'; maxTier: number; limit: EditableNumber }>;
 
 export type PlanFactionState = PopulationSettings & { intent: TargetIntent };
 

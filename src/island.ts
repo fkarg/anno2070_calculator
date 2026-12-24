@@ -100,7 +100,21 @@ export function seedsOpenSlot(island: IslandState, buildingId: BuildingId): bool
     && canBuildOn(island, buildingId) && (ownedCount(island, buildingId) ?? 0) === 0;
 }
 
-export type AppState = { arrc?: boolean; plan: CalculatorState; islands: IslandState[] };
+export type SaveMilitaryStats = Readonly<{
+  pointsUsed: number;
+  vehicles?: number;
+  warVehicles?: number;
+  ships?: number;
+  tradingShips?: number;
+  airships?: number;
+}>;
+
+export type AppState = {
+  arrc?: boolean;
+  plan: CalculatorState;
+  islands: IslandState[];
+  military?: SaveMilitaryStats;
+};
 
 export function createInitialAppState(): AppState {
   return { plan: createInitialState(), islands: [] };

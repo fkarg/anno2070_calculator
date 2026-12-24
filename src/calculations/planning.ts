@@ -3,7 +3,7 @@ import { sumIslandHouses, sumIslandPopulations, type IslandState } from '../isla
 import { FACTIONS, type CalculatorState } from '../model';
 import { CONSUMERS, producedGood, type GoodId } from './goods';
 import { calculateGrowthRequirements, growthPaths, type GrowthDemandChain } from './growth-requirements';
-import { resolvePopulationTarget, type ResolvedPopulationTarget } from './population-target';
+import { resolveAllPopulationTargets, type ResolvedPopulationTarget } from './population-target';
 import {
   applyPopulationOverrides,
   calculatePopulation,
@@ -337,17 +337,9 @@ export function calculateGrowthPlanning(
   const islandPopulations = sumIslandPopulations(islands);
   if (FACTIONS.some((faction) => islandPopulations[faction] === null)) return null;
 
-  const resolved = FACTIONS.map((faction) => [
-    faction,
-    resolvePopulationTarget(
-      faction,
-      state.factions[faction],
-      islandHouses[faction],
-      islandPopulations[faction],
-    ),
-  ] as const);
-  if (resolved.some(([, target]) => target === null)) return null;
-  const targets = Object.fromEntries(resolved) as Record<Faction, ResolvedPopulationTarget>;
+  const resolvedTargets = resolveAllPopulationTargets(state.factions, islandHouses, islandPopulations);
+  if (FACTIONS.some((faction) => resolvedTargets[faction] === null)) return null;
+  const targets = resolvedTargets as Record<Faction, ResolvedPopulationTarget>;
   const actual = islandPopulations as Record<Faction, readonly number[]>;
   const actualHouses = islandHouses as Record<Faction, number>;
   const capacities = effectiveCapacities(islands, state.ignoredDemands);

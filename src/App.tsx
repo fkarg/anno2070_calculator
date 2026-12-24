@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type DragEvent, type Keyboard
 
 import licenseUrl from '../LICENSE.txt?url&no-inline';
 import type { Faction } from './calculations/population';
-import { resolvePopulationTarget } from './calculations/population-target';
+import { resolveAllPopulationTargets } from './calculations/population-target';
 import { calculateAvailableProduction } from './calculations/calculate-production';
 import { calculateGrowthPlanning } from './calculations/planning';
 import type { BuildingId } from './calculations/building-data';
@@ -187,11 +187,7 @@ export function App() {
 
   const islandHouses = sumIslandHouses(islands);
   const islandPopulations = sumIslandPopulations(islands);
-  const targets = {
-    eco: resolvePopulationTarget('eco', state.plan.factions.eco, islandHouses.eco, islandPopulations.eco),
-    tycoon: resolvePopulationTarget('tycoon', state.plan.factions.tycoon, islandHouses.tycoon, islandPopulations.tycoon),
-    tech: resolvePopulationTarget('tech', state.plan.factions.tech, islandHouses.tech, islandPopulations.tech),
-  };
+  const targets = resolveAllPopulationTargets(state.plan.factions, islandHouses, islandPopulations);
   const planning = calculateGrowthPlanning(state.plan, islands);
   // Production runs at what the owned buildings run at; it is not edited there.
   const arrc = state.arrc ?? false;
@@ -375,6 +371,7 @@ export function App() {
         factionStates={state.plan.factions}
         ignoredDemands={state.plan.ignoredDemands}
         islands={islands}
+        military={state.military}
         onBonusChange={updateBonus}
         onManageIgnoredDemands={manageIgnoredDemands}
       />

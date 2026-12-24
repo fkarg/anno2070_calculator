@@ -4,7 +4,7 @@ import { tierHeadroom } from '../calculations/coverage';
 import type { IgnoredDemandSource } from '../calculations/demand-policy';
 import type { Faction } from '../calculations/population';
 import type { ResolvedPopulationTarget } from '../calculations/population-target';
-import type { IslandState } from '../island';
+import type { IslandState, SaveMilitaryStats } from '../island';
 import { FACTIONS, FACTION_CONFIGS, type CalculatorState, type FactionHouses } from '../model';
 
 type Props = {
@@ -15,13 +15,47 @@ type Props = {
   ignoredDemands: readonly IgnoredDemandSource[];
   onManageIgnoredDemands: () => void;
   islands: readonly IslandState[];
+  military?: SaveMilitaryStats;
   onBonusChange: (faction: Faction, bonus: 'livingSpace' | 'senate', checked: boolean) => void;
 };
 
+function militaryTooltip(military: SaveMilitaryStats | undefined): string {
+  const base = 'Military unit limit: 10 plus points from inhabitants (Eco and Tycoon counted separately)';
+  if (!military) return base;
+  const parts: string[] = [];
+  if (military.ships !== undefined) {
+    parts.push(
+      military.tradingShips !== undefined
+        ? `${military.ships} ships (${military.tradingShips} trading)`
+        : `${military.ships} ships`,
+    );
+  }
+  if (military.warVehicles !== undefined) parts.push(`${military.warVehicles} war vehicles`);
+  if (military.airships !== undefined && military.airships > 0) parts.push(`${military.airships} airships`);
+  return parts.length > 0 ? `${base}. From save: ${parts.join(', ')}.` : base;
+}
+
 // Military points come from the same actual inhabitants shown here.
-export function PopulationSection({ actualHouses, actualPopulations, targets, factionStates, ignoredDemands, islands, onBonusChange, onManageIgnoredDemands }: Props) {
+export function PopulationSection({ actualHouses, actualPopulations, targets, factionStates, ignoredDemands, islands, military, onBonusChange, onManageIgnoredDemands }: Props) {
+  const actualLimit = unitLimit(actualPopulations);
+  const targetLimit = unitLimit({
+    eco: targets.eco?.effectivePopulations ?? null,
+    tycoon: targets.tycoon?.effectivePopulations ?? null,
+    tech: targets.tech?.effectivePopulations ?? null,
+  });
+  const showTargetLimit = targetLimit !== null && actualLimit !== null && targetLimit !== actualLimit;
+
   return <section className="calculator-section population-section">
-    <div className="calculator-section__heading"><h2>Residences &amp; inhabitants</h2><p>Actual, Growth target, and headroom</p><p className="population-section__units" data-testid="unit-limit" title="Military unit limit: 10 plus points from inhabitants (Eco and Tycoon counted separately)">Unit limit <strong>{unitLimit(actualPopulations) ?? '—'}</strong></p>{ignoredDemands.length > 0 && <button type="button" className="ignored-demand-status" aria-label={`Manage ${ignoredDemands.length} ignored ${ignoredDemands.length === 1 ? 'demand' : 'demands'}`} onClick={onManageIgnoredDemands}>{ignoredDemands.length} {ignoredDemands.length === 1 ? 'demand' : 'demands'} ignored</button>}</div>
+    <div className="calculator-section__heading">
+      <h2>Residences &amp; inhabitants</h2>
+      <p>Actual, Growth target, and headroom</p>
+      <p className="population-section__units" data-testid="unit-limit" title={militaryTooltip(military)}>
+        Unit limit{' '}
+        <strong>{military !== undefined ? `${military.pointsUsed} / ${actualLimit ?? '—'}` : (actualLimit ?? '—')}</strong>
+        {showTargetLimit && <> · Target <strong>{targetLimit}</strong></>}
+      </p>
+      {ignoredDemands.length > 0 && <button type="button" className="ignored-demand-status" aria-label={`Manage ${ignoredDemands.length} ignored ${ignoredDemands.length === 1 ? 'demand' : 'demands'}`} onClick={onManageIgnoredDemands}>{ignoredDemands.length} {ignoredDemands.length === 1 ? 'demand' : 'demands'} ignored</button>}
+    </div>
     <div className="population-section__factions">{FACTIONS.map((faction) => {
       const config = FACTION_CONFIGS[faction];
       const actual = actualPopulations[faction];

@@ -8,6 +8,7 @@ import {
   type AppState,
   type IslandFactionState,
   type IslandState,
+  type SaveMilitaryStats,
 } from './island';
 import {
   createFactionState,
@@ -102,7 +103,10 @@ function sanitizeTargetIntent(
   faction: typeof FACTIONS[number],
   loss: Loss,
 ): TargetIntent {
-  if (!isRecord(value) || (value.kind !== 'follow' && value.kind !== 'residences' && value.kind !== 'population')) {
+  if (
+    !isRecord(value)
+    || (value.kind !== 'follow' && value.kind !== 'residences' && value.kind !== 'population' && value.kind !== 'unitLimit')
+  ) {
     loss.markUnless(false);
     return { kind: 'follow', tierMode: 'mirror' };
   }
@@ -112,17 +116,17 @@ function sanitizeTargetIntent(
   };
 
   const tierCount = FACTION_CONFIGS[faction].tierLabels.length;
-  const tierKey = value.kind === 'residences' ? 'maxTier' : 'tier';
+  const tierKey = value.kind === 'population' ? 'tier' : 'maxTier';
   const storedTier = value[tierKey];
   const tier = loss.markUnless(
     Number.isInteger(storedTier) && Number(storedTier) >= 1 && Number(storedTier) <= tierCount,
   ) ? Number(storedTier) : tierCount;
-  const entryKey = value.kind === 'residences' ? 'houses' : 'count';
+  const entryKey = value.kind === 'residences' ? 'houses' : value.kind === 'population' ? 'count' : 'limit';
   const entry = sanitizeEntry(value[entryKey], parseNonNegativeInteger, loss);
   if (entry === null) return { kind: 'follow', tierMode: 'mirror' };
-  return value.kind === 'residences'
-    ? { kind: 'residences', houses: entry, maxTier: tier }
-    : { kind: 'population', count: entry, tier };
+  if (value.kind === 'residences') return { kind: 'residences', houses: entry, maxTier: tier };
+  if (value.kind === 'population') return { kind: 'population', count: entry, tier };
+  return { kind: 'unitLimit', limit: entry, maxTier: tier };
 }
 
 function sanitizePlanFaction(
@@ -330,10 +334,37 @@ export function loadAppState(): LoadResult {
   }
 }
 
+function sanitizeMilitary(value: unknown, loss: Loss): SaveMilitaryStats | undefined {
+  if (value === undefined) return undefined;
+  if (!isRecord(value) || typeof value.pointsUsed !== 'number' || !Number.isInteger(value.pointsUsed) || value.pointsUsed < 0) {
+    loss.markUnless(false);
+    return undefined;
+  }
+  const optionalInt = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : undefined);
+  const vehicles = optionalInt(value.vehicles);
+  const warVehicles = optionalInt(value.warVehicles);
+  const ships = optionalInt(value.ships);
+  const tradingShips = optionalInt(value.tradingShips);
+  const airships = optionalInt(value.airships);
+  return {
+    pointsUsed: value.pointsUsed,
+    ...(vehicles !== undefined ? { vehicles } : {}),
+    ...(warVehicles !== undefined ? { warVehicles } : {}),
+    ...(ships !== undefined ? { ships } : {}),
+    ...(tradingShips !== undefined ? { tradingShips } : {}),
+    ...(airships !== undefined ? { airships } : {}),
+  };
+}
+
 export function encodeAppState(state: AppState) {
   // Older calculators must reject modded saves instead of silently dropping the mod.
   const format = state.arrc ? { version: 5, ruleset: 'arrc-2.11' } : { version: 4 };
-  return { ...format, plan: state.plan, islands: state.islands };
+  return {
+    ...format,
+    plan: state.plan,
+    islands: state.islands,
+    ...(state.military !== undefined ? { military: state.military } : {}),
+  };
 }
 
 export function decodeAppState(saved: unknown): LoadResult {
@@ -358,7 +389,16 @@ export function decodeAppState(saved: unknown): LoadResult {
     const islands = Array.isArray(saved.islands)
       ? saved.islands.map((island) => sanitizeIsland(island, loss)).filter((island): island is IslandState => island !== null)
       : (loss.markUnless(false), []);
-    return { state: { plan, islands, ...(arrc && { arrc }) }, storable: !loss.lossy };
+    const military = sanitizeMilitary(saved.military, loss);
+    return {
+      state: {
+        plan,
+        islands,
+        ...(arrc && { arrc }),
+        ...(military !== undefined && { military }),
+      },
+      storable: !loss.lossy,
+    };
   }
   return { state: createInitialAppState(), storable: false };
 }

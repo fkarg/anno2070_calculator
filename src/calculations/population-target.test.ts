@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { createPlanFactionState } from '../model';
-import { resolvePopulationTarget } from './population-target';
+import { resolveAllPopulationTargets, resolvePopulationTarget } from './population-target';
 
 const editable = (value: number) => ({ raw: String(value), value });
 
@@ -133,5 +133,42 @@ describe('resolvePopulationTarget', () => {
     };
 
     expect(resolvePopulationTarget('eco', state, 0, [0, 0, 0, 0])).toBeNull();
+  });
+
+  test('solves By unit limit for the fewest houses reaching the total unit limit', () => {
+    // Eco Workers give 8 residents/house and 1 unit point per 30 Workers.
+    // Base is 10; reaching total 15 needs 5 points = 150 Workers = ceil(150/8) = 19 houses (152 Workers -> 5 pts).
+    const state = {
+      ...createPlanFactionState('eco'),
+      intent: { kind: 'unitLimit' as const, maxTier: 1, limit: editable(15) },
+    };
+
+    const result = resolvePopulationTarget('eco', state, 0, [0, 0, 0, 0]);
+    expect(result).toMatchObject({
+      houses: 19,
+      requested: 15,
+      achieved: 15,
+      overshoot: 0,
+      targetMetAfterOverrides: true,
+    });
+  });
+
+  test('accounts for other factions when resolving By unit limit across the empire', () => {
+    // Tycoon has 60 Workers (= 2 unit points), plus base 10 = 12 points already.
+    // Targeting total 15 on Eco Workers only needs 3 more points = 90 Workers = 12 houses (96 Workers -> 3 pts).
+    const factions = {
+      eco: {
+        ...createPlanFactionState('eco'),
+        intent: { kind: 'unitLimit' as const, maxTier: 1, limit: editable(15) },
+      },
+      tycoon: createPlanFactionState('tycoon'),
+      tech: createPlanFactionState('tech'),
+    };
+    const targets = resolveAllPopulationTargets(
+      factions,
+      { eco: 0, tycoon: 8, tech: 0 },
+      { eco: [0, 0, 0, 0], tycoon: [60, 0, 0, 0], tech: [0, 0, 0] },
+    );
+    expect(targets.eco).toMatchObject({ houses: 12, requested: 15, achieved: 15 });
   });
 });

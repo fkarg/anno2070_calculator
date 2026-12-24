@@ -274,6 +274,35 @@ function buildSyntheticSave(options?: {
         ],
       },
       {
+        tag: 'm_GameEngine',
+        children: [
+          {
+            tag: 'm_Players',
+            children: [
+              {
+                tag: 'i',
+                children: [
+                  {
+                    tag: 'm_Stats',
+                    children: [
+                      {
+                        tag: 'm_PlayerCounter',
+                        children: [
+                          { tag: 'MilitaryPointsUsed', text: '42' },
+                          { tag: 'Ships', text: '8' },
+                          { tag: 'TradingShips', text: '3' },
+                          { tag: 'WarVehicles', text: '5' },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
         tag: 'm_GOPManager',
         children: [
           {
@@ -325,6 +354,12 @@ describe('parseSwwSave and mergeImportedSave', () => {
     expect(parsed.playingTimeMs).toBe(123456);
     expect(parsed.totalResidents).toBe(80);
     expect(parsed.arrc).toBe(false);
+    expect(parsed.military).toEqual({
+      pointsUsed: 42,
+      ships: 8,
+      tradingShips: 3,
+      warVehicles: 5,
+    });
     expect(parsed.islands).toHaveLength(2);
 
     const eden = parsed.islands[0]!;

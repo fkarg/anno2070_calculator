@@ -46,23 +46,44 @@ function buildMinimalSww(cityName: string, fisheries: number): Uint8Array {
   };
   write({
     t: 'SaveGame',
-    c: [{
-      t: 'WorldConfig',
-      c: [{
-        t: 'Islands',
-        c: [
-          { t: 'k', s: '4' },
-          {
-            t: 'v',
-            c: [
-              { t: 'IslandConfig', c: [{ t: 'IslandID', s: '4' }, { t: 'Name', s: 'N_L13' }, { t: 'Type', s: '2' }] },
-              { t: 'm_CityName', c: [{ t: 'k', s: '0' }, { t: 'v', b: encodeUtf16Le(cityName) }] },
-              { t: 'm_GuidCount', c: [{ t: 'i', c: [{ t: 'k', s: '10045' }, { t: 'v', s: String(fisheries) }] }] },
-            ],
-          },
-        ],
-      }],
-    }],
+    c: [
+      {
+        t: 'm_GameEngine',
+        c: [{
+          t: 'm_Players',
+          c: [{
+            t: 'i',
+            c: [{
+              t: 'm_Stats',
+              c: [{
+                t: 'm_PlayerCounter',
+                c: [
+                  { t: 'MilitaryPointsUsed', s: '27' },
+                  { t: 'Ships', s: '6' },
+                ],
+              }],
+            }],
+          }],
+        }],
+      },
+      {
+        t: 'WorldConfig',
+        c: [{
+          t: 'Islands',
+          c: [
+            { t: 'k', s: '4' },
+            {
+              t: 'v',
+              c: [
+                { t: 'IslandConfig', c: [{ t: 'IslandID', s: '4' }, { t: 'Name', s: 'N_L13' }, { t: 'Type', s: '2' }] },
+                { t: 'm_CityName', c: [{ t: 'k', s: '0' }, { t: 'v', b: encodeUtf16Le(cityName) }] },
+                { t: 'm_GuidCount', c: [{ t: 'i', c: [{ t: 'k', s: '10045' }, { t: 'v', s: String(fisheries) }] }] },
+              ],
+            },
+          ],
+        }],
+      },
+    ],
   });
   const dictOff = chunks.reduce((s, c) => s + c.length, 0);
   chunks.push(new TextEncoder().encode('MAP '));
@@ -134,11 +155,23 @@ describe('Anno 2070 .sww savegame import and undo', () => {
       expect(screen.getByTestId('sww-sync-bar')).toHaveTextContent('Synced autosave.sww into autosave');
     });
     expect(screen.getByText('Eden Prime')).toBeInTheDocument();
+    expect(screen.getByTestId('unit-limit')).toHaveTextContent('Unit limit 27 / 10');
 
     // Undo restores the pre-sync blank state
     fireEvent.click(screen.getByRole('button', { name: 'Undo sync' }));
     expect(screen.queryByTestId('sww-sync-bar')).not.toBeInTheDocument();
     expect(screen.queryByText('Eden Prime')).not.toBeInTheDocument();
+    expect(screen.getByTestId('unit-limit')).toHaveTextContent('Unit limit 10');
+  });
+
+  it('supports By unit limit growth target and displays target unit limit in the overview', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Growth' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Target Eco by unit limit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Eco Workers' }));
+    fireEvent.change(screen.getByLabelText('Eco total unit limit target'), { target: { value: '25' } });
+
+    expect(screen.getByTestId('unit-limit')).toHaveTextContent('Unit limit 10 · Target 25');
   });
 
   it('shows a clear alert when dropping a non-.sww file', async () => {

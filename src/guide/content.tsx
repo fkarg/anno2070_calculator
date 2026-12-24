@@ -173,6 +173,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       { id: 'target-modes', title: 'I want more residents', body: <>
         <Options items={[
           ['By population', 'a minimum number of inhabitants at a tier; the app finds the fewest houses that reach it, including ascension gates.'],
+          ['By unit limit', 'a target total military unit limit; the app finds the fewest houses of this faction (at your chosen max tier) needed on top of the base 10 and your other factions.'],
           ['By residences', 'a house count and the highest tier.'],
           ['Follow islands', 'mirror what you have, or all your current houses ascended to the top tier.'],
         ]} />
@@ -207,7 +208,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       { id: 'import-savegame', title: 'Importing Anno 2070 savegames (.sww)', body: <>
         <p>Drag and drop any <code>.sww</code> file onto the calculator, or open <strong>Games → Import .sww save…</strong>. The file is read locally in your browser and never uploaded.</p>
         <Options items={[
-          ['What is imported', 'Your settled land and underwater islands, city names, fertilities and deposits, house counts, exact resident counts per tier, owned buildings (including ARRC 2.11), and factory Prod %.'],
+          ['What is imported', 'Your settled land and underwater islands, city names, fertilities and deposits, house counts, exact resident counts per tier, owned buildings (including ARRC 2.11), factory Prod %, and actual military unit points used.'],
           ['Re-importing & diverged edits', 'Saves from the same Anno 2070 session update the matching game in place. In-game actuals are replaced by the save, while your Growth targets, ignored needs, bought goods, and unsettled placeholder islands are kept. Press Undo sync in the top banner to revert.'],
           ['Watch savegames folder (Chrome / Edge / Brave)', 'Click Games → Watch savegames folder… once to auto-sync every time you quicksave (F5) or the game autosaves. Firefox and Safari use drag-and-drop or Import .sww save… instead.'],
         ]} />
