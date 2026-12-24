@@ -215,35 +215,40 @@ export function GameManager({
         </div>
         {selected && <LastSaved game={selected} label="Selected game last saved" now={now} />}
         {onImportSww && <div className="game-manager__storage game-manager__sww">
-          <div className="game-manager__sww-row">
-            <div>
-              <strong>Anno 2070 save (.sww)</strong>
-              <p>Import a save file or drag &amp; drop one onto the page; your plan is kept on re-import.</p>
+          <div className="game-manager__sww-block">
+            <strong>Anno 2070 save (.sww)</strong>
+            <p>Import a save file or drag &amp; drop one onto the page; your plan is kept on re-import.</p>
+            <div className="game-manager__actions">
+              <label className="game-manager__file">
+                <span>Import .sww save…</span>
+                <input
+                  type="file"
+                  accept=".sww"
+                  aria-label="Import an Anno 2070 .sww savegame"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = '';
+                    if (file) onImportSww(file);
+                  }}
+                />
+              </label>
             </div>
-            <label className="game-manager__file">
-              <span>Import .sww save…</span>
-              <input
-                type="file"
-                accept=".sww"
-                aria-label="Import an Anno 2070 .sww savegame"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = '';
-                  if (file) onImportSww(file);
-                }}
-              />
-            </label>
           </div>
-          <div className="game-manager__sww-watch">
+          <div className="game-manager__sww-block game-manager__sww-watch">
+            <strong>Auto-update from folder</strong>
             {watchingFolderName ? (
               <>
-                <span>Auto-updating from <strong>{watchingFolderName}</strong></span>
-                <button type="button" onClick={onStopFolderWatch}>Stop watching</button>
+                <p>Checking <strong>{watchingFolderName}</strong> every 3 s for newer <code>.sww</code> saves.</p>
+                <div className="game-manager__actions">
+                  <button type="button" onClick={onStopFolderWatch}>Stop watching</button>
+                </div>
               </>
             ) : supportsFolderWatch() && onStartFolderWatch ? (
               <>
-                <span>Auto-update on quicksave / autosave:</span>
-                <button type="button" onClick={onStartFolderWatch}>Watch savegames folder…</button>
+                <p>Pick your Anno 2070 <code>savegames</code> folder once to re-import automatically on quicksave or autosave.</p>
+                <div className="game-manager__actions">
+                  <button type="button" onClick={onStartFolderWatch}>Watch savegames folder…</button>
+                </div>
               </>
             ) : (
               <p className="game-manager__hint">
