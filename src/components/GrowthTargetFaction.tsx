@@ -1,12 +1,15 @@
 import type { Faction } from '../calculations/population';
 import type { ResolvedPopulationTarget } from '../calculations/population-target';
 import { FACTION_CONFIGS, parseNonNegativeInteger, type PlanFactionState } from '../model';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
+import { localizedTierLabel } from '../i18n/game-terms';
 import { NumericInput } from './NumericInput';
 
 type Props = { faction: Faction; state: PlanFactionState; resolved: ResolvedPopulationTarget | null; onChange: (state: PlanFactionState) => void };
 const entry = (raw: string) => ({ raw, value: parseNonNegativeInteger(raw) });
 
 export function GrowthTargetFaction({ faction, state, resolved, onChange }: Props) {
+  const { language } = useGameLanguage();
   const config = FACTION_CONFIGS[faction];
   const tier = state.intent.kind === 'population'
     ? state.intent.tier
@@ -68,8 +71,8 @@ export function GrowthTargetFaction({ faction, state, resolved, onChange }: Prop
     })}</details>}
     <div className="growth-target__derived" data-testid={`growth-${faction}-derived`}>
       {resolved === null ? <p>Target unavailable</p> : <>
-        <p>{resolved.houses} residences · {resolved.effectivePopulations.map((value, index) => `${value} ${config.tierLabels[index]}`).join(' · ')}</p>
-        {resolved.requested !== null && <p>Requested {resolved.requested} {state.intent.kind === 'unitLimit' ? 'unit limit' : config.tierLabels[resolved.maxTier - 1]} · Achieved {resolved.achieved} · Overshoot {resolved.overshoot}</p>}
+        <p>{resolved.houses} residences · {resolved.effectivePopulations.map((value, index) => `${value} ${localizedTierLabel(faction, index, language)}`).join(' · ')}</p>
+        {resolved.requested !== null && <p>Requested {resolved.requested} {state.intent.kind === 'unitLimit' ? 'unit limit' : localizedTierLabel(faction, resolved.maxTier - 1, language)} · Achieved {resolved.achieved} · Overshoot {resolved.overshoot}</p>}
         {!resolved.targetMetAfterOverrides && <p className="growth-target__warning" role="status">Target not met after overrides</p>}
       </>}
     </div>

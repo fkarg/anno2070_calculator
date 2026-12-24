@@ -4,6 +4,8 @@ import { CONSUMERS, CONSUMPTION, FUEL_CONSUMPTION, GOODS, producedGood, type Goo
 import type { IslandBalances } from '../calculations/island-balance';
 import { formatRequirement } from '../calculations/production';
 import { canBuildOn, seedsOpenSlot, SEEDS_OPEN_SLOT, type IslandState } from '../island';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
+import { localizedBuildingLabel } from '../i18n/game-terms';
 
 const icon = (id: BuildingId) => <img src={`/assets/${BUILDINGS[id].image}`} alt="" width="16" height="16" />;
 
@@ -17,6 +19,7 @@ type Props = {
 };
 
 export function IslandChainDetails({ island, buildingId, balances, empire, availableBuildings, onAdd }: Props) {
+  const { language } = useGameLanguage();
   const output = producedGood(buildingId);
   const consumers = output === null ? [] : CONSUMERS.get(output)?.filter((id) => island.arrc || !isArrcBuilding(id)) ?? [];
   const amount = (value: number | null | undefined) => value === null ? '—' : formatRequirement(value ?? 0);
@@ -34,14 +37,14 @@ export function IslandChainDetails({ island, buildingId, balances, empire, avail
   };
 
   const addAction = (id: BuildingId, showName = true) => {
-    const label = BUILDINGS[id].label;
+    const label = localizedBuildingLabel(id, language);
     const owned = (island.owned[id]?.value ?? 0) > 0;
     const name = showName ? `${label} · ` : '';
     if (!canBuildOn(island, id)) return <small>{name}Check placement or resources in Configure</small>;
     if (!owned && availableBuildings !== null && !availableBuildings.has(id)) {
       return <small>{name}Locked or unverified</small>;
     }
-    return <button type="button" aria-label={`Add one ${label} on ${island.name}`} onClick={() => onAdd(id)}>
+    return <button type="button" aria-label={`Add one ${BUILDINGS[id].label} on ${island.name}`} onClick={() => onAdd(id)}>
       {icon(id)}+1 {label}{seedsOpenSlot(island, id) && ` · ${SEEDS_OPEN_SLOT}`}
     </button>;
   };
@@ -79,7 +82,7 @@ export function IslandChainDetails({ island, buildingId, balances, empire, avail
         const consumerOutput = producedGood(consumer);
         return <div className="island-chain__consumer" key={consumer}>
           <div className="island-chain__consumer-heading">
-            <strong>{icon(consumer)}{BUILDINGS[consumer].label}</strong>
+            <strong>{icon(consumer)}{localizedBuildingLabel(consumer, language)}</strong>
             {addAction(consumer, false)}
             {consumerOutput !== null && <>
               {localSupply(consumerOutput)}

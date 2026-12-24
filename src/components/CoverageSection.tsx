@@ -20,7 +20,7 @@ import {
 } from '../calculations/planning';
 import type { IslandState } from '../island';
 import { useGameLanguage } from '../i18n/GameLanguageContext';
-import { localizedBuildingLabel, localizedTierLabel } from '../i18n/game-terms';
+import { localizedBuildingLabel, localizedTierLabel, type GameLanguage } from '../i18n/game-terms';
 import { CoverageBottleneckCard } from './CoverageBottleneckCard';
 import { DemandSourceActions } from './DemandSourceActions';
 import { HelpTip } from './HelpTip';
@@ -76,6 +76,7 @@ type HeadroomRow = Readonly<{
 function headroomRows(
   islands: readonly IslandState[],
   ignoredDemands: readonly IgnoredDemandSource[],
+  language: GameLanguage,
 ): HeadroomRow[] {
   const populations = sumIslandPopulations(islands);
   return FACTIONS.flatMap((faction) => {
@@ -89,7 +90,7 @@ function headroomRows(
     const perHouse = tierCapacities(faction, livingSpace)[top];
     return [{
       faction,
-      tierLabel: FACTION_CONFIGS[faction].tierLabels[top],
+      tierLabel: localizedTierLabel(faction, top, language),
       additional: Math.floor(headroom.additional + 1e-9),
       houses: Math.floor(headroom.additional / perHouse + 1e-9),
       limitingGood: headroom.limitingGood,
@@ -149,12 +150,12 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
     document.getElementById(`coverage-context-${next}`)?.focus();
   };
 
-  const { cards, unbuilt, available } = currentCoverageView(islands, planning, ignoredDemands);
+  const { cards, unbuilt, available } = currentCoverageView(islands, planning, ignoredDemands, language);
   const populations = sumIslandPopulations(islands);
-  const headroom = headroomRows(islands, ignoredDemands);
-  const milestoneCards = selectedMilestone ? milestoneCoverageCards(selectedMilestone) : [];
+  const headroom = headroomRows(islands, ignoredDemands, language);
+  const milestoneCards = selectedMilestone ? milestoneCoverageCards(selectedMilestone, language) : [];
   const housesCard = effectiveSelection !== 'current' && selectedMilestone
-    ? milestoneHousesCard(selectedMilestone)
+    ? milestoneHousesCard(selectedMilestone, language)
     : null;
   const displayedCards = effectiveSelection === 'current' ? cards : milestoneCards;
   const laterCards: typeof milestoneCards = [];

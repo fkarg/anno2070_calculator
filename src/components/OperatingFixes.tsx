@@ -1,5 +1,7 @@
 import { BUILDINGS, type BuildingId } from '../calculations/building-data';
 import type { OperatingFix } from '../calculations/operating-fixes';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
+import { localizedBuildingLabel } from '../i18n/game-terms';
 import { OperatingImpactValues } from './OperatingImpactValues';
 
 type Props = {
@@ -11,6 +13,7 @@ type Props = {
 };
 
 function FixButtons({ islandName, fixes, onBuild }: Pick<Props, 'islandName' | 'onBuild'> & { fixes: readonly OperatingFix[] }) {
+  const { language } = useGameLanguage();
   return fixes.map(({ buildingId, count, change }) => (
     <button
       key={buildingId}
@@ -19,7 +22,7 @@ function FixButtons({ islandName, fixes, onBuild }: Pick<Props, 'islandName' | '
       onClick={() => onBuild(buildingId, count)}
     >
       <img src={`/assets/${BUILDINGS[buildingId].image}`} alt="" width="20" height="20" />
-      <span>+{count} {BUILDINGS[buildingId].label}</span>
+      <span>+{count} {localizedBuildingLabel(buildingId, language)}</span>
       <small><OperatingImpactValues impact={change} /></small>
     </button>
   ));
