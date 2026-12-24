@@ -60,7 +60,7 @@ import { LocalCoverageTable } from './LocalCoverageTable';
 import { FertilityPicker } from './FertilityPicker';
 import { ModifiersDialog } from './ModifiersDialog';
 import { useGameLanguage } from '../i18n/GameLanguageContext';
-import { localizedBuildingLabel } from '../i18n/game-terms';
+import { localizedBuildingLabel, localizedTierLabel } from '../i18n/game-terms';
 import { NumericInput } from './NumericInput';
 import { OperatingFixes } from './OperatingFixes';
 import { OperatingImpactValues } from './OperatingImpactValues';
@@ -353,9 +353,16 @@ function FactionSummaryRow({ island, faction, idPrefix, ascension, onChange }: {
   ascension: AscensionContext;
   onChange: IslandChange;
 }) {
+  const { language } = useGameLanguage();
   const config = FACTION_CONFIGS[faction];
   const state = island.factions[faction];
   const nextTier = state.maxTier < config.tierLabels.length ? config.tierLabels[state.maxTier] : null;
+  const nextTierDisplay = state.maxTier < config.tierLabels.length
+    ? localizedTierLabel(faction, state.maxTier, language)
+    : null;
+  const prevTierDisplay = state.maxTier > 1
+    ? localizedTierLabel(faction, state.maxTier - 2, language)
+    : null;
   const blocked = nextTier === null ? null : ascensionBlock(faction, state.maxTier, ascension);
   const houses = resolveHouses(state, 0);
   const population = islandPopulation(island, faction);
@@ -427,7 +434,7 @@ function FactionSummaryRow({ island, faction, idPrefix, ascension, onChange }: {
         {state.maxTier > 1 && <button
           type="button"
           aria-label={`Lower ${island.name} ${config.label} to ${config.tierLabels[state.maxTier - 2]}`}
-          title={`Back to ${config.tierLabels[state.maxTier - 2]}`}
+          title={`Back to ${prevTierDisplay}`}
           onClick={() => updateFactionState((current) => ({ ...current, maxTier: current.maxTier - 1 }))}
         >▼</button>}
         {nextTier !== null && <button
@@ -435,11 +442,11 @@ function FactionSummaryRow({ island, faction, idPrefix, ascension, onChange }: {
           className="island-card__ascend"
           aria-label={`Ascend ${island.name} ${config.label} to ${nextTier}`}
           aria-disabled={blocked !== null}
-          title={blocked ?? `Raise the highest tier to ${nextTier}`}
+          title={blocked ?? `Raise the highest tier to ${nextTierDisplay}`}
           onClick={() => {
             if (blocked === null) updateFactionState((current) => ({ ...current, maxTier: current.maxTier + 1 }));
           }}
-        >▲ {nextTier}</button>}
+        >▲ {nextTierDisplay}</button>}
       </span>
     </li>
   );

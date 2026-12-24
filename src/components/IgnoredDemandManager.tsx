@@ -1,6 +1,7 @@
 import { isDemandUnlocked, type IgnoredDemandSource } from '../calculations/demand-policy';
 import { GOODS } from '../calculations/goods';
 import type { Faction } from '../calculations/population';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
 import { demandSourceLabel } from './demand-source-label';
 
 type Props = {
@@ -11,6 +12,7 @@ type Props = {
 };
 
 export function IgnoredDemandManager({ ignored, actualPopulations, onRestore, onRestoreAll }: Props) {
+  const { language } = useGameLanguage();
   if (ignored.length === 0) return null;
   return <details id="ignored-demands" className="ignored-demands" data-testid="ignored-demand-manager">
     <summary aria-label={`Show ${ignored.length} ignored ${ignored.length === 1 ? 'demand' : 'demands'}`}>
@@ -18,7 +20,8 @@ export function IgnoredDemandManager({ ignored, actualPopulations, onRestore, on
     </summary>
     <ul>
       {ignored.map((source) => {
-        const label = demandSourceLabel(source);
+        const label = demandSourceLabel(source, language);
+        const englishLabel = demandSourceLabel(source);
         const population = actualPopulations[source.faction];
         const demand = GOODS.get(source.goodId)?.finalDemands
           .find((candidate) => candidate.faction === source.faction);
@@ -29,7 +32,7 @@ export function IgnoredDemandManager({ ignored, actualPopulations, onRestore, on
         return <li key={`${source.faction}-${source.tier}-${source.goodId}`}>
           <span>{label}</span>
           <small>{active ? 'Currently applicable' : 'Not currently applicable'}</small>
-          <button type="button" aria-label={`Restore ${label}`} onClick={() => onRestore(source)}>Restore</button>
+          <button type="button" aria-label={`Restore ${englishLabel}`} onClick={() => onRestore(source)}>Restore</button>
         </li>;
       })}
     </ul>
