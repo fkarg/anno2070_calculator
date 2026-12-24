@@ -1,4 +1,6 @@
 import { isArrcBuilding } from '../calculations/building-data';
+import { FERTILITY_PRODUCTIVITY_BUILDINGS } from '../calculations/eco-fertility';
+import { createModifiers, type BuildingModifiers, type ModifierKind } from '../calculations/modifiers';
 import { type Faction } from '../calculations/population';
 import {
   createInitialAppState,
@@ -22,7 +24,10 @@ import {
   RESIDENCE_GUID_MAP,
   RESOURCE_NAME_MAP,
 } from './guid-map';
+import { getItemModifier } from './item-modifiers';
 import { decompressZzzz, unpackRda2 } from './rda2';
+
+export type ParsedBuildingModifiers = Readonly<Record<ModifierKind, Readonly<Record<string, number>>>>;
 
 export type ParsedIsland = Readonly<{
   saveIslandId: number;
@@ -33,6 +38,7 @@ export type ParsedIsland = Readonly<{
   residents: Record<Faction, number[]>;
   owned: Record<string, number>;
   productivity: Record<string, number>;
+  modifiers: ParsedBuildingModifiers;
 }>;
 
 export type ParsedSwwSave = Readonly<{
@@ -44,6 +50,7 @@ export type ParsedSwwSave = Readonly<{
   totalResidents: number;
   arrc: boolean;
   military?: SaveMilitaryStats;
+  globalModifiers: ParsedBuildingModifiers;
   islands: ParsedIsland[];
 }>;
 
@@ -213,6 +220,89 @@ function extractGuidCounts(islandNode: BinNode, playerId: number): Map<number, n
   return counts;
 }
 
+function emptyParsedModifiers(): { maintenance: Record<string, number>; energy: Record<string, number>; ecoBalance: Record<string, number> } {
+  return { maintenance: {}, energy: {}, ecoBalance: {} };
+}
+
+function accumulateSocketItems(
+  socketItems: BinNode | undefined,
+  requireActivated: boolean,
+): {
+  modifiers: { maintenance: Record<string, number>; energy: Record<string, number>; ecoBalance: Record<string, number> };
+  productivityDelta: Record<string, number>;
+} {
+  const modifiers = emptyParsedModifiers();
+  const productivityDelta: Record<string, number> = {};
+  if (!socketItems) return { modifiers, productivityDelta };
+
+  for (const slot of socketItems.children) {
+    const guidText = findChild(slot, 'm_GUID')?.text;
+    if (!guidText) continue;
+    if (requireActivated && findChild(slot, 'm_IsActivated')?.text !== '1') continue;
+    const def = getItemModifier(Number(guidText));
+    if (!def) continue;
+    for (const target of def.targets) {
+      if (def.productivity !== undefined) {
+        productivityDelta[target] = (productivityDelta[target] ?? 0) + def.productivity;
+      }
+      if (def.maintenance !== undefined) {
+        modifiers.maintenance[target] = (modifiers.maintenance[target] ?? 0) + def.maintenance;
+      }
+      if (def.energy !== undefined) {
+        modifiers.energy[target] = (modifiers.energy[target] ?? 0) + def.energy;
+      }
+      if (def.ecoBalance !== undefined) {
+        modifiers.ecoBalance[target] = (modifiers.ecoBalance[target] ?? 0) + def.ecoBalance;
+      }
+    }
+  }
+  return { modifiers, productivityDelta };
+}
+
+function extractArkSocketModifiers(saveGame: BinNode, playerId: number) {
+  const gop = findChild(saveGame, 'm_GOPManager');
+  const objects = findChild(findChild(findChild(gop, 'Objects'), 'Handle'), 'Objects');
+  if (!objects) return { modifiers: emptyParsedModifiers(), productivityDelta: {} as Record<string, number> };
+
+  for (const obj of objects.children) {
+    const guidText = findChild(obj, 'm_GUID')?.text;
+    if (guidText !== '10034' && guidText !== '10264') continue;
+    const sc = findChild(findChild(obj, 'ItemContainer'), 'SocketContainer');
+    if (!sc) continue;
+    const ownerText = findChild(sc, 'm_PlayerID')?.text;
+    if (ownerText !== undefined && Number(ownerText) !== playerId) continue;
+    return accumulateSocketItems(findChild(sc, 'SocketItems'), false);
+  }
+  return { modifiers: emptyParsedModifiers(), productivityDelta: {} as Record<string, number> };
+}
+
+function extractIslandSocketModifiers(islandNode: BinNode, playerId: number) {
+  const isc = findChild(islandNode, 'm_ItemSocketContainer');
+  if (!isc) return { modifiers: emptyParsedModifiers(), productivityDelta: {} as Record<string, number> };
+  for (let i = 0; i + 1 < isc.children.length; i += 2) {
+    if (isc.children[i]?.text === String(playerId)) {
+      return accumulateSocketItems(findChild(isc.children[i + 1], 'SocketItems'), true);
+    }
+  }
+  return { modifiers: emptyParsedModifiers(), productivityDelta: {} as Record<string, number> };
+}
+
+function extractFertilityProductivity(islandNode: BinNode): Record<string, number> {
+  const result: Record<string, number> = {};
+  const lfp = findChild(findChild(islandNode, 'm_IslandFertility'), 'm_LastFertilityProductivity');
+  if (!lfp) return result;
+  for (const child of lfp.children) {
+    const pct = Number(child.text);
+    if (!Number.isFinite(pct) || pct <= 0 || pct === 100) continue;
+    const buildings = FERTILITY_PRODUCTIVITY_BUILDINGS[child.tag];
+    if (!buildings) continue;
+    for (const buildingId of buildings) {
+      result[buildingId] = pct;
+    }
+  }
+  return result;
+}
+
 function extractMilitaryStats(saveGame: BinNode, playerId: number): SaveMilitaryStats | undefined {
   const players = findChild(findChild(saveGame, 'm_GameEngine'), 'm_Players');
   const player = players?.children[playerId];
@@ -263,6 +353,7 @@ export function parseSwwSave(bytes: Uint8Array, filename = 'save.sww'): ParsedSw
   }
 
   const factoryProductivity = collectFactoryProductivity(saveGame);
+  const arkEffects = extractArkSocketModifiers(saveGame, humanPlayerId);
   const mapSignatureParts: string[] = [];
   const islands: ParsedIsland[] = [];
   let arrc = false;
@@ -325,13 +416,29 @@ export function parseSwwSave(bytes: Uint8Array, filename = 'save.sww'): ParsedSw
 
     const underwater = findChild(islandConfig, 'Type')?.text === '1';
     const fertilities = extractIslandFertilities(islandConfig, underwater);
+    const fertilityProd = underwater ? {} : extractFertilityProductivity(islandNode);
+    const islandEffects = extractIslandSocketModifiers(islandNode, humanPlayerId);
     const productivity: Record<string, number> = {};
     for (const buildingId of Object.keys(owned)) {
       const stats = factoryProductivity.get(`${saveIslandId}:${buildingId}`);
-      if (stats && stats.count > 0) {
-        const average = Math.round(stats.sum / stats.count);
-        if (average > 100) {
-          productivity[buildingId] = average;
+      const factoryBoost = stats && stats.count > 0 ? Math.round(stats.sum / stats.count) : 100;
+      const baseProd = Math.max(fertilityProd[buildingId] ?? 100, factoryBoost > 100 ? factoryBoost : 100);
+      const itemDelta = (islandEffects.productivityDelta[buildingId] ?? 0)
+        + (arkEffects.productivityDelta[buildingId] ?? 0);
+      const totalProd = Math.max(1, baseProd + itemDelta);
+      if (totalProd !== 100) {
+        productivity[buildingId] = totalProd;
+      }
+    }
+
+    // Keep only island modifiers that apply to buildings owned on this island
+    // (or non-category single-building items) so the Modifiers dialog stays clean.
+    const ownedSet = new Set(Object.keys(owned));
+    const islandModifiers = emptyParsedModifiers();
+    for (const kind of ['maintenance', 'energy', 'ecoBalance'] as const) {
+      for (const [bid, val] of Object.entries(islandEffects.modifiers[kind])) {
+        if (val !== 0 && ownedSet.has(bid)) {
+          islandModifiers[kind][bid] = val;
         }
       }
     }
@@ -346,6 +453,7 @@ export function parseSwwSave(bytes: Uint8Array, filename = 'save.sww'): ParsedSw
       residents,
       owned,
       productivity,
+      modifiers: islandModifiers,
     });
   }
 
@@ -356,6 +464,21 @@ export function parseSwwSave(bytes: Uint8Array, filename = 'save.sww'): ParsedSw
     : `anno2070-map:${mapSignatureParts.join('|')}`;
   const military = extractMilitaryStats(saveGame, humanPlayerId);
 
+  // Filter Ark global modifiers to buildings actually owned somewhere in the
+  // empire so broad category Ark items don't flood the Modifiers dialog with 100 unused rows.
+  const empireOwned = new Set<string>();
+  for (const island of islands) {
+    for (const bid of Object.keys(island.owned)) empireOwned.add(bid);
+  }
+  const globalModifiers = emptyParsedModifiers();
+  for (const kind of ['maintenance', 'energy', 'ecoBalance'] as const) {
+    for (const [bid, val] of Object.entries(arkEffects.modifiers[kind])) {
+      if (val !== 0 && empireOwned.has(bid)) {
+        globalModifiers[kind][bid] = val;
+      }
+    }
+  }
+
   return {
     filename,
     suggestedName: defaultGameName(filename),
@@ -365,6 +488,7 @@ export function parseSwwSave(bytes: Uint8Array, filename = 'save.sww'): ParsedSw
     totalResidents,
     arrc,
     ...(military !== undefined ? { military } : {}),
+    globalModifiers,
     islands,
   };
 }
@@ -411,6 +535,25 @@ function buildFactionState(
   return base;
 }
 
+function toBuildingModifiers(
+  parsed: ParsedBuildingModifiers,
+  previous?: BuildingModifiers,
+): BuildingModifiers {
+  const hasParsed = Object.values(parsed).some((record) => Object.keys(record).length > 0);
+  if (!hasParsed) return previous ?? createModifiers();
+  return {
+    maintenance: Object.fromEntries(
+      Object.entries(parsed.maintenance).map(([id, value]) => [id, editable(value)]),
+    ),
+    energy: Object.fromEntries(
+      Object.entries(parsed.energy).map(([id, value]) => [id, editable(value)]),
+    ),
+    ecoBalance: Object.fromEntries(
+      Object.entries(parsed.ecoBalance).map(([id, value]) => [id, editable(value)]),
+    ),
+  };
+}
+
 function toIslandState(parsed: ParsedIsland, previous?: IslandState): IslandState {
   const base = previous ?? createIsland(parsed.name);
   const owned: Record<string, EditableNumber> = {};
@@ -441,6 +584,7 @@ function toIslandState(parsed: ParsedIsland, previous?: IslandState): IslandStat
     },
     owned,
     productivity,
+    modifiers: toBuildingModifiers(parsed.modifiers, previous?.modifiers),
   };
 }
 
@@ -453,6 +597,10 @@ export function mergeImportedSave(
     return {
       state: {
         ...base,
+        plan: {
+          ...base.plan,
+          modifiers: toBuildingModifiers(parsed.globalModifiers),
+        },
         ...(parsed.arrc ? { arrc: true } : {}),
         ...(parsed.military !== undefined ? { military: parsed.military } : {}),
         islands: parsed.islands.map((island) => toIslandState(island)),
@@ -493,6 +641,10 @@ export function mergeImportedSave(
   return {
     state: {
       ...existing,
+      plan: {
+        ...existing.plan,
+        modifiers: toBuildingModifiers(parsed.globalModifiers, existing.plan.modifiers),
+      },
       ...(arrc ? { arrc: true } : {}),
       ...(military !== undefined ? { military } : {}),
       islands: [...importedIslands, ...preservedPlaceholders],

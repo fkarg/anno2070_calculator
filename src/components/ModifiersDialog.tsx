@@ -67,7 +67,7 @@ export function ModifiersDialog({ arrc, title, idPrefix, modifiers, onChange, ec
           <div className="modifiers-dialog__eco">
             <NumericInput
               id={`${idPrefix}eco-bonus`}
-              label="Island ecobalance bonus (flat)"
+              label="Island ecobalance offset / bonus (flat, e.g. −100 for polluted islands)"
               raw={ecoBonus.raw}
               valid={ecoBonus.value !== null}
               inputMode="decimal"

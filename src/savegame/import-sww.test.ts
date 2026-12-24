@@ -176,6 +176,8 @@ function buildSyntheticSave(options?: {
   const guidCountChildren: TestBinNode[] = [
     { tag: 'k', text: '10011' }, { tag: 'v', text: '10' }, // 10 Eco worker houses
     { tag: 'k', text: '10045' }, { tag: 'v', text: String(options?.fisheryCount ?? 2) }, // Fishery
+    { tag: 'k', text: '10048' }, { tag: 'v', text: '1' }, // Tea plantation
+    { tag: 'k', text: '10087' }, { tag: 'v', text: '1' }, // Hydroelectric power plant
   ];
   if (options?.arrcFishFarm) {
     guidCountChildren.push({ tag: 'k', text: '14057' }, { tag: 'v', text: '1' }); // ARRC Fish farm
@@ -233,6 +235,29 @@ function buildSyntheticSave(options?: {
                   {
                     tag: 'm_GuidCount',
                     children: [{ tag: 'i', children: guidCountChildren }],
+                  },
+                  {
+                    tag: 'm_IslandFertility',
+                    children: [{
+                      tag: 'm_LastFertilityProductivity',
+                      children: [{ tag: 'Tea', text: '125' }],
+                    }],
+                  },
+                  {
+                    tag: 'm_ItemSocketContainer',
+                    children: [
+                      { tag: 'k', text: '0' },
+                      {
+                        tag: 'v',
+                        children: [{
+                          tag: 'SocketItems',
+                          children: [
+                            { tag: 'i', children: [{ tag: 'm_GUID', text: '60150' }, { tag: 'm_IsActivated', text: '1' }] }, // Tea plantation +25%
+                            { tag: 'i', children: [{ tag: 'm_GUID', text: '60618' }, { tag: 'm_IsActivated', text: '1' }] }, // Tech energy -20% maintenance
+                          ],
+                        }],
+                      },
+                    ],
                   },
                 ],
               },
@@ -317,6 +342,27 @@ function buildSyntheticSave(options?: {
                       {
                         tag: 'Object',
                         children: [
+                          { tag: 'm_GUID', text: '10034' }, // Ark
+                          {
+                            tag: 'ItemContainer',
+                            children: [{
+                              tag: 'SocketContainer',
+                              children: [
+                                { tag: 'm_PlayerID', text: '0' },
+                                {
+                                  tag: 'SocketItems',
+                                  children: [
+                                    { tag: 'i', children: [{ tag: 'm_GUID', text: '60369' }] }, // ProductivityAll +2%
+                                  ],
+                                },
+                              ],
+                            }],
+                          },
+                        ],
+                      },
+                      {
+                        tag: 'Object',
+                        children: [
                           { tag: 'm_GUID', text: '10045' },
                           { tag: 'islandID', text: '4' },
                           {
@@ -369,12 +415,14 @@ describe('parseSwwSave and mergeImportedSave', () => {
     expect(eden.fertilities).toEqual(expect.arrayContaining(['tea', 'openSlot', 'copperDeposit']));
     expect(eden.houses.eco).toBe(10);
     expect(eden.residents.eco).toEqual([80, 0, 0, 0]);
-    expect(eden.owned).toEqual({ fishery: 2 });
-    // Sub-100% m_Productivity (utilization from full warehouse/starvation) defaults to 100%.
-    expect(eden.productivity).toEqual({});
+    expect(eden.owned).toEqual({ fishery: 2, teaPlantation: 1, hydroelectricPowerPlant: 1 });
+    // Sub-100% m_Productivity (utilization) is ignored, while Ark (+2%),
+    // island fertility ecobalance (Tea 125%), and island socket item (60150: +25%) stack.
+    expect(eden.productivity).toEqual({ fishery: 102, teaPlantation: 152 });
+    expect(eden.modifiers.maintenance).toEqual({ hydroelectricPowerPlant: -20 });
 
     const boosted = parseSwwSave(buildSyntheticSave({ fisheryProd: 125 }), 'boosted.sww');
-    expect(boosted.islands[0]!.productivity).toEqual({ fishery: 125 });
+    expect(boosted.islands[0]!.productivity.fishery).toBe(127);
 
     const deep = parsed.islands[1]!;
     expect(deep.saveIslandId).toBe(17);
@@ -400,7 +448,7 @@ describe('parseSwwSave and mergeImportedSave', () => {
           ...initial.islands[0]!,
           preferredColumn: 'right' as const,
           bought: ['fishery' as const],
-          productivity: { fishery: { raw: '125', value: 125 } },
+          productivity: { hydroelectricPowerPlant: { raw: '125', value: 125 } },
           // Simulate a diverged manual +1 click before the next autosave
           owned: { ...initial.islands[0]!.owned, fishery: { raw: '5', value: 5 } },
         },
@@ -420,9 +468,11 @@ describe('parseSwwSave and mergeImportedSave', () => {
     expect(eden.preferredColumn).toBe('right');
     expect(eden.bought).toEqual(['fishery']);
     // Savegame overwrote the diverged manual count (5) with the actual count (3),
-    // while preserving manually entered Prod % (125%) for still-owned buildings.
+    // applied the Ark +2% boost to fishery (102%), and preserved manual Prod % (125%)
+    // on hydroelectricPowerPlant where the save had no boost.
     expect(eden.owned.fishery?.value).toBe(3);
-    expect(eden.productivity.fishery?.value).toBe(125);
+    expect(eden.productivity.fishery?.value).toBe(102);
+    expect(eden.productivity.hydroelectricPowerPlant?.value).toBe(125);
 
     // Unsettled manual placeholder was preserved.
     expect(updated.state.islands[2]!.id).toBe(placeholder.id);

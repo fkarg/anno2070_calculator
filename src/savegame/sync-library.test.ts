@@ -14,6 +14,7 @@ function sampleParsed(overrides?: Partial<ParsedSwwSave>): ParsedSwwSave {
     playingTimeMs: 60_000,
     totalResidents: 120,
     arrc: false,
+    globalModifiers: { maintenance: {}, energy: {}, ecoBalance: {} },
     islands: [
       {
         saveIslandId: 4,
@@ -24,6 +25,7 @@ function sampleParsed(overrides?: Partial<ParsedSwwSave>): ParsedSwwSave {
         residents: { eco: [80, 0, 0, 0], tycoon: [0, 0, 0, 0], tech: [0, 0, 0] },
         owned: { fishery: 2 },
         productivity: {},
+        modifiers: { maintenance: {}, energy: {}, ecoBalance: {} },
       },
     ],
     ...overrides,
