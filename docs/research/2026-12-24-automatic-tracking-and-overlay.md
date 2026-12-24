@@ -35,9 +35,36 @@ Rewriting the calculator in C++ or hacking Anno 2070's native UI widgets is unne
 2. **Borderless-windowed overlay (Tauri / Electron / WebView2):** Transparent, always-on-top, click-through-by-default window over Anno 2070 in borderless windowed mode. Reuses the React app with a compact HUD mode (shortages, limiting good, next build suggestion) and a hotkey to expand the full view.
 3. **DirectX 11 injected overlay (`Present` hook + ImGui):** Works in exclusive fullscreen and feels native, but requires maintaining a C++ DX11 hook and a separate UI (or embedding WebView2). Likely overkill for a single-person project.
 
+## Verified `.sww` format findings (2026-12-24)
+
+Tested against two publicly shared Anno 2070 savegames (`free game.sww` from 2012 vanilla, 987 KB; and `save.sww` from 2020 Deep Ocean, 627 KB). Both parsed cleanly with zero errors.
+
+### File layers (100% client-side feasible in TypeScript)
+
+1. **Outer `.sww` container:** Standard **RDA 2.0** (`Resource File V2.0` UTF-16LE header, first block header offset at `0x414`). Contains 5 single-file blocks: `game2.xml`, inner `save.sww`, `stats.xml`, `preview.jpg`, and `minimap.jpg`.
+2. **Inner `save.sww` compression:** `ZZZZ` magic (4 bytes) + `uint32` uncompressed size + zlib stream flushed with `Z_SYNC_FLUSH` (so streaming inflate must be used rather than expecting a final Adler-32 trailer). `game2.xml` and `stats.xml` may be either plain XML or `ZZZZ`-compressed.
+3. **World state (`BIN ` binary XML):** Self-describing binary XML:
+   - Starts with `BIN ` (4 bytes), ends with `END ` + `uint32 dict_offset`.
+   - At `dict_offset`: `MAP ` (4 bytes) + `uint32 count` + `count` entries of `[uint8 len_with_null][ascii_name\0][uint32 tag_id]`.
+   - Tree stream from offset `4` to `dict_offset`: `u32 tag_id` (`0xFFFFFFFF` closes current container), then `u32 kind`: `0` opens a container, `0xFFFFFFFF` is a null-terminated UTF-8 string followed by `0xFFFFFFFF`, and any `N > 0` is `N` raw bytes followed by `0xFFFFFFFF`.
+
+### Mapped game-state fields
+
+- **Human player ID:** `game2.xml -> FactionInfos` lists `PlayerId` and `Type/PlayerType` (`Human` vs AI).
+- **Islands (`SaveGame -> WorldConfig -> Islands`, `k`/`v` pairs):**
+  - `IslandConfig`: `IslandID`, `Type` (`0`/`2` surface, `1` underwater plateau, `3` NPC/special — verify exact enum), `m_FertilityV3` (`m_Fertility` + `m_NativeFertility`), `m_Resources` (`ResourceType`, `Amount`).
+  - `m_CityName`: per-player UTF-16LE city name.
+  - `ResidentLevels`: 32-byte arrays (8 × `uint32`, indexed by `PlayerId`) for `m_ResidentCountPerLevelEcos1..4`, `Tycoons1..4`, `Techs1..3` (Deep Ocean includes `Techs3`), and `TotalResidents` (verified exact match against `stats.xml -> Inhabitants`).
+  - `m_GuidCount`: per-player map of `assetGUID -> count` on that island.
+  - `m_ItemSocketContainer` & `m_PlayerGUIDUpgrades`: active island socket items and per-GUID upgrades (e.g. productivity/maintenance modifiers).
+  - `m_EnergyMonitor`: per-player `m_EnergyConsume` and `m_EnergyProduction`.
+- **Individual production buildings (`SaveGame -> m_GOPManager -> Objects -> Handle -> Objects`):**
+  - Each `Object` has `m_GUID`, `islandID`, `Building`, and (for factories) `Factory` with `m_ProductionTime`, `m_Productivity` (present when != 100%, e.g. `50`), and `m_ProductionHistoryGood`.
+
 ## Next steps for a future session
 
-1. Grab 1–2 real Anno 2070 `.sww` savegames (ideally one vanilla Deep Ocean and one ARRC 2.11, with known island names, house counts, factories, fertilities, and productivity items).
-2. Inspect the `.sww` container using an RDA / zlib unpacker (similar to the `RDAExplorer` layout used in `2026-12-19-arrc.md`) to see what sub-files exist and how readable the island/building/fertility/modifier records are.
-3. If the format is reasonably parseable, prototype a standalone JS/TS parser that maps a `.sww` file to the calculator's `src/storage.ts` / `src/island.ts` model and test round-trip accuracy against the known save state.
-4. Decide separately whether live memory reading + borderless overlay is worth the native Windows effort.
+1. Build a small standalone TypeScript parser (`rda2` + `ZZZZ` inflate + `BIN ` XML reader) and test it against a Deep Ocean savegame and an ARRC 2.11 savegame with known empire state.
+2. Map Anno 2070 asset GUIDs (from `assets.xml` / `addon_01_assets.xml` / `buildings_arrc.xml`) to the calculator's building IDs, fertility enum values, and residence house counts.
+3. Verify how productivity modifiers (island items, Ark items, `m_PlayerGUIDUpgrades`, ecobalance, and `Factory.m_Productivity`) combine so imported `Prod %` matches in-game values.
+4. Wire up an **Import `.sww` save…** action under **Games** in the web app, and optionally evaluate a local save-folder watcher bridge later.
+5. Decide separately whether live memory reading + borderless overlay is worth the native Windows effort.
