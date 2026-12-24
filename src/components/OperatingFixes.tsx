@@ -31,17 +31,18 @@ function FixButtons({ islandName, fixes, onBuild }: Pick<Props, 'islandName' | '
 // Power below 0 shows its options outright; ecobalance below 0 is often
 // accepted, so its options wait behind a collapsed section.
 export function OperatingFixes({ islandName, power, ecoBalance, testIdPrefix, onBuild }: Props) {
+  const { tf } = useGameLanguage();
   const short = (value: number) => Math.ceil(value - 1e-9);
   return <>
     {power.fixes.length > 0 && (
       <div className="island-card__suggestions" data-testid={`${testIdPrefix}power-fixes`}>
-        <span>Power {short(power.short)} short:</span>
+        <span>{tf('powerShortLabel', { amount: short(power.short) })}</span>
         <FixButtons islandName={islandName} fixes={power.fixes} onBuild={onBuild} />
       </div>
     )}
     {ecoBalance.fixes.length > 0 && (
       <details className="island-card__eco-fixes" data-testid={`${testIdPrefix}eco-fixes`}>
-        <summary>Improve ecobalance · {short(ecoBalance.short)} short</summary>
+        <summary>{tf('improveEcoShortLabel', { amount: short(ecoBalance.short) })}</summary>
         <div className="island-card__suggestions">
           <FixButtons islandName={islandName} fixes={ecoBalance.fixes} onBuild={onBuild} />
         </div>

@@ -21,6 +21,7 @@ import {
 import type { IslandState } from '../island';
 import { useGameLanguage } from '../i18n/GameLanguageContext';
 import { localizedBuildingLabel, localizedTierLabel, type GameLanguage } from '../i18n/game-terms';
+import { uiFormat } from '../i18n/ui-templates';
 import { CoverageBottleneckCard } from './CoverageBottleneckCard';
 import { DemandSourceActions } from './DemandSourceActions';
 import { HelpTip } from './HelpTip';
@@ -103,10 +104,12 @@ function milestoneTierLabel(milestone: GrowthMilestone): string {
   return FACTION_CONFIGS[milestone.faction].tierLabels[milestone.tier - 1];
 }
 
-function milestoneSummary(milestone: GrowthMilestone): string {
+function milestoneSummary(milestone: GrowthMilestone, language: GameLanguage): string {
   const introducedGapCount = milestone.gaps.filter(growthGapIntroducedHere).length;
-  const gapLabel = introducedGapCount === 1 ? 'gap' : 'gaps';
-  return `${growthMilestonePopulationSummary(milestone)} · ${introducedGapCount} ${gapLabel}`;
+  const gapText = introducedGapCount === 1
+    ? uiFormat('milestoneGapOne', language)
+    : uiFormat('milestoneGapsCount', language, { count: introducedGapCount });
+  return `${growthMilestonePopulationSummary(milestone, language)} · ${gapText}`;
 }
 
 export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDemand, onApplyBuilding }: CoverageSectionProps) {
@@ -221,7 +224,7 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
         data-testid="coverage-scenario-summary"
       >
         <strong>{growthMilestoneTitle(selectedMilestone, language)}</strong>
-        <span>{milestoneSummary(selectedMilestone)}</span>
+        <span>{milestoneSummary(selectedMilestone, language)}</span>
       </div>}
 
       {effectiveSelection === 'current' && headroom.length > 0 && (
@@ -283,7 +286,9 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
       )}
       {effectiveSelection !== 'current' && selectedMilestone?.gate?.met === false && (
         <p className="coverage-section__empty">
-          Increase the actual {FACTION_CONFIGS[selectedMilestone.faction].tierLabels[selectedMilestone.tier - 2]} population before planning this ascension. No next-tier supply is included yet.
+          {tf('increaseBeforeAscension', {
+            tier: localizedTierLabel(selectedMilestone.faction, selectedMilestone.tier - 2, language),
+          })}
         </p>
       )}
       {effectiveSelection === 'current' && unbuilt.length > 0 && (

@@ -14,7 +14,8 @@ import { formatRequirement } from '../calculations/production';
 import { sumIslandPopulations, type IslandState } from '../island';
 import { FACTIONS, FACTION_CONFIGS } from '../model';
 import { useGameLanguage } from '../i18n/GameLanguageContext';
-import { localizedGoodLabel } from '../i18n/game-terms';
+import { localizedGoodLabel, localizedTierLabel, type GameLanguage } from '../i18n/game-terms';
+import { uiFormat } from '../i18n/ui-templates';
 import { GrowthGapCard } from './GrowthGapCard';
 import {
   growthMilestonePopulationSummary,
@@ -49,6 +50,7 @@ type MilestoneDetailsProps = {
 };
 
 function MilestoneDetails(props: MilestoneDetailsProps) {
+  const { t, tf } = useGameLanguage();
   const changed = props.gaps.filter(growthGapIntroducedHere);
   const carried = props.gaps.filter((gap) => !growthGapIntroducedHere(gap));
   const card = (gap: GrowthGap, subtitle: string) => <GrowthGapCard
@@ -74,21 +76,21 @@ function MilestoneDetails(props: MilestoneDetailsProps) {
       </div>
     ) : (
       <details className="growth-milestone__full-supply">
-        <summary>{props.promotionBlocked ? 'Full supply before promotion' : 'Full supply'}{props.gaps.length > 0 ? ` · ${props.gaps.length} gaps` : ' · covered'}</summary>
+        <summary>{props.promotionBlocked ? tf('fullSupplyBeforePromotion') : t('fullSupply')}{props.gaps.length > 0 ? ` · ${tf('milestoneGapsCount', { count: props.gaps.length })}` : ` · ${t('covered').toLowerCase()}`}</summary>
         <div className="growth-milestone__gaps">
           {changed.length > 0 && <section>
-            <h5 className="growth-milestone__group-title">Changed in this step</h5>
+            <h5 className="growth-milestone__group-title">{t('changedInThisStep')}</h5>
             {changed.map((gap) => card(
               gap,
-              `New demand sources add +${formatRequirement(growthGapIntroducedAmount(gap))} needed`,
+              tf('newDemandSourcesAdd', { amount: formatRequirement(growthGapIntroducedAmount(gap)) }),
             ))}
           </section>}
           {carried.length > 0 && <details className="growth-milestone__carried">
-            <summary>Carried gaps ({carried.length})</summary>
+            <summary>{t('carriedGaps')} ({carried.length})</summary>
             {carried.map((gap) => card(
               gap,
               Math.abs(gap.required - gap.baselineRequired) <= EPSILON
-                ? 'Already required by current population'
+                ? tf('alreadyRequiredCurrent')
                 : props.carriedSubtitle,
             ))}
           </details>}
@@ -103,9 +105,10 @@ function MilestoneProgression({ milestone, actualPopulation, engineerHousingCapa
   actualPopulation: readonly number[] | null;
   engineerHousingCapacity: number | null;
 }) {
-  const { language } = useGameLanguage();
+  const { language, t, tf } = useGameLanguage();
   const { faction, tier, gate } = milestone;
-  const labels = FACTION_CONFIGS[faction].tierLabels;
+  const prevTierLabel = tier >= 2 ? localizedTierLabel(faction, tier - 2, language) : '';
+  const currentTierLabel = localizedTierLabel(faction, tier - 1, language);
   const tycoonEngineers = faction === 'tycoon' && tier === 3;
   const population = milestone.populationAfter[faction][tier - 1];
   const moveInGoods = tycoonEngineers ? demandUnlocks(faction, tier)
@@ -113,32 +116,32 @@ function MilestoneProgression({ milestone, actualPopulation, engineerHousingCapa
     .map(({ goodId }) => localizedGoodLabel(goodId, language)) : [];
 
   return <section className="growth-milestone__progression">
-    <h5>Progression</h5>
+    <h5>{t('progression')}</h5>
     {gate && <>
-      <p><strong>Population gate</strong> · {gate.required.toLocaleString('en-US')} {labels[tier - 2]} required</p>
-      <p>{actualPopulation?.[tier - 2].toLocaleString('en-US') ?? '—'} {labels[tier - 2]} recorded now · {gate.available.toLocaleString('en-US')} planned before promotion</p>
-      <p><strong>Before promoting</strong> · Check {tycoonEngineers
-        ? 'Employee needs, including Convenience Food and Plastics, and Ministry of Truth coverage'
-        : 'current-tier needs and civic coverage'}. Check taxes, ascension rights, and upgrade materials in game.</p>
+      <p><strong>{tf('populationGate')}</strong> · {tf('populationGateReq', { required: gate.required.toLocaleString('en-US'), tier: prevTierLabel })}</p>
+      <p>{tf('populationGateRecorded', { actual: actualPopulation?.[tier - 2].toLocaleString('en-US') ?? '—', tier: prevTierLabel, available: gate.available.toLocaleString('en-US') })}</p>
+      <p><strong>{tf('beforePromoting')}</strong> · {tycoonEngineers
+        ? tf('beforePromotingTycoonEngineers')
+        : tf('beforePromotingDetails')}</p>
     </>}
     {gate?.met !== false && (
-      <p><strong>Planned population</strong> · {population.toLocaleString('en-US')} {labels[tier - 1]}</p>
+      <p><strong>{tf('plannedPopulation')}</strong> · {population.toLocaleString('en-US')} {currentTierLabel}</p>
     )}
     {tycoonEngineers && milestone.checkpointPopulation === null && gate?.met !== false
       && engineerHousingCapacity !== null && (
-      <p><strong>Housing capacity at full occupancy</strong> · {engineerHousingCapacity.toLocaleString('en-US')} Engineers</p>
+      <p><strong>{tf('housingCapacityFull')}</strong> · {engineerHousingCapacity.toLocaleString('en-US')} {currentTierLabel}</p>
     )}
-    {moveInGoods.length > 0 && <p><strong>Move-in requirement unverified</strong> · {moveInGoods.join(', ')}</p>}
+    {moveInGoods.length > 0 && <p><strong>{tf('moveInUnverified')}</strong> · {moveInGoods.join(', ')}</p>}
   </section>;
 }
 
-function milestoneSummary(milestone: GrowthMilestone): string {
+function milestoneSummary(milestone: GrowthMilestone, language: GameLanguage): string {
   const changed = milestone.gaps.filter(growthGapIntroducedHere).length;
   const carried = milestone.gaps.length - changed;
   const coverage = milestone.gaps.length === 0
-    ? 'full supply covered'
-    : `${milestone.gaps.length} gaps · ${changed} changed here · ${carried} carried`;
-  return `${growthMilestonePopulationSummary(milestone)} · ${coverage}`;
+    ? uiFormat('milestoneFullSupplyCovered', language)
+    : uiFormat('milestoneGapsDetail', language, { total: milestone.gaps.length, changed, carried });
+  return `${growthMilestonePopulationSummary(milestone, language)} · ${coverage}`;
 }
 
 function milestoneState(milestone: GrowthMilestone): 'current' | 'future' | 'complete' {
@@ -147,8 +150,9 @@ function milestoneState(milestone: GrowthMilestone): 'current' | 'future' | 'com
 }
 
 export function GrowthMilestones({ planning, islands, engineerHousingCapacity, onApplyBuilding, onIgnoreDemand }: Props) {
+  const { language, t, tf } = useGameLanguage();
   if (planning === null) {
-    return <section className="growth-milestones"><h3>Growth milestones</h3><p>Planning unavailable while a target or actual value is invalid.</p></section>;
+    return <section className="growth-milestones"><h3>{tf('growthMilestonesHeading')}</h3><p>{tf('planningUnavailable')}</p></section>;
   }
   const hasMilestones = FACTIONS.some((faction) => planning.sequences[faction].length > 0);
   const actualPopulations = sumIslandPopulations(islands);
@@ -166,21 +170,24 @@ export function GrowthMilestones({ planning, islands, engineerHousingCapacity, o
     }];
   });
   if (planning.baseline.complete && !hasMilestones) {
-    return <section className="growth-milestones"><h3>Growth milestones</h3><p>No population growth steps remain for these targets.</p></section>;
+    return <section className="growth-milestones"><h3>{tf('growthMilestonesHeading')}</h3><p>{tf('noGrowthStepsRemain')}</p></section>;
   }
 
   return <section className="growth-milestones">
     <header>
-      <h3>Growth milestones</h3>
-      <p>Population checkpoints and full supply for each faction</p>
+      <h3>{tf('growthMilestonesHeading')}</h3>
+      <p>{tf('growthMilestonesSubtitle')}</p>
     </header>
     {baselineFactions.map(({ faction, tier, gaps }) => <MilestoneDetails
       key={faction}
       testId={`growth-baseline-${faction}`}
-      title={`Complete current ${FACTION_CONFIGS[faction].label} ${FACTION_CONFIGS[faction].tierLabels[tier - 1]}`}
-      summary={gaps.length === 0 ? 'covered' : `${gaps.length} short`}
+      title={tf('completeCurrentBaseline', {
+        faction: FACTION_CONFIGS[faction].label,
+        tier: localizedTierLabel(faction, tier - 1, language),
+      })}
+      summary={gaps.length === 0 ? t('covered').toLowerCase() : `${gaps.length} ${t('short')}`}
       gaps={gaps}
-      carriedSubtitle={`Required by current ${FACTION_CONFIGS[faction].label} population`}
+      carriedSubtitle={tf('requiredByCurrentFaction', { faction: FACTION_CONFIGS[faction].label })}
       baseline
       open={gaps.length > 0}
       state={gaps.length === 0 ? 'complete' : 'current'}
@@ -198,8 +205,8 @@ export function GrowthMilestones({ planning, islands, engineerHousingCapacity, o
         {planning.sequences[faction].map((milestone, index) => <MilestoneDetails
           key={milestone.id}
           testId={`growth-milestone-${milestone.id}`}
-          title={growthMilestoneTitle(milestone)}
-          summary={milestoneSummary(milestone)}
+          title={growthMilestoneTitle(milestone, language)}
+          summary={milestoneSummary(milestone, language)}
           gaps={milestone.gaps}
           progression={<MilestoneProgression
             milestone={milestone}
@@ -208,8 +215,8 @@ export function GrowthMilestones({ planning, islands, engineerHousingCapacity, o
           />}
           promotionBlocked={milestone.gate?.met === false}
           carriedSubtitle={index === 0
-            ? 'Already required by current population'
-            : `Still required from the previous ${FACTION_CONFIGS[faction].label} step`}
+            ? tf('alreadyRequiredCurrent')
+            : tf('stillRequiredPrevious', { faction: FACTION_CONFIGS[faction].label })}
           open={milestone.current}
           state={milestoneState(milestone)}
           islands={islands}

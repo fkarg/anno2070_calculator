@@ -2,7 +2,7 @@ import { BUILDINGS, isArrcBuilding, type BuildingId } from '../calculations/buil
 import { CONSUMERS, CONSUMPTION, FUEL_CONSUMPTION, GOODS, producedGood, type GoodId } from '../calculations/goods';
 import type { IslandBalances } from '../calculations/island-balance';
 import { formatRequirement } from '../calculations/production';
-import { canBuildOn, seedsOpenSlot, SEEDS_OPEN_SLOT, type IslandState } from '../island';
+import { canBuildOn, seedsOpenSlot, type IslandState } from '../island';
 import { useGameLanguage } from '../i18n/GameLanguageContext';
 import { localizedBuildingLabel, localizedGoodLabel } from '../i18n/game-terms';
 
@@ -18,33 +18,33 @@ type Props = {
 };
 
 export function IslandChainDetails({ island, buildingId, balances, empire, availableBuildings, onAdd }: Props) {
-  const { language, t } = useGameLanguage();
+  const { language, t, tf } = useGameLanguage();
   const output = producedGood(buildingId);
   const consumers = output === null ? [] : CONSUMERS.get(output)?.filter((id) => island.arrc || !isArrcBuilding(id)) ?? [];
   const amount = (value: number | null | undefined) => value === null ? '—' : formatRequirement(value ?? 0);
   const localSupply = (goodId: GoodId) => {
     const bought = balances[goodId]?.bought;
     return <small>
-      {amount(balances[goodId]?.capacity)} made · {bought !== 0 && bought !== undefined && <>{amount(bought)} bought · </>}
-      {amount(balances[goodId]?.demand)} needed here
+      {tf('chainMadeHere', { amount: amount(balances[goodId]?.capacity) })} · {bought !== 0 && bought !== undefined && <>{tf('chainBought', { amount: amount(bought) })} · </>}
+      {tf('chainNeededHere', { amount: amount(balances[goodId]?.demand) })}
     </small>;
   };
   const empireDemand = (goodId: GoodId) => {
     const demand = empire[goodId] === undefined ? 0 : empire[goodId].demand;
     const localDemand = balances[goodId] === undefined ? 0 : balances[goodId].demand;
-    return demand !== localDemand && <small>{amount(demand)} needed overall</small>;
+    return demand !== localDemand && <small>{tf('chainNeededOverall', { amount: amount(demand) })}</small>;
   };
 
   const addAction = (id: BuildingId, showName = true) => {
     const label = localizedBuildingLabel(id, language);
     const owned = (island.owned[id]?.value ?? 0) > 0;
     const name = showName ? `${label} · ` : '';
-    if (!canBuildOn(island, id)) return <small>{name}Check placement or resources in Configure</small>;
+    if (!canBuildOn(island, id)) return <small>{name}{tf('chainCheckConfigure')}</small>;
     if (!owned && availableBuildings !== null && !availableBuildings.has(id)) {
-      return <small>{name}Locked or unverified</small>;
+      return <small>{name}{tf('chainLocked')}</small>;
     }
     return <button type="button" aria-label={`Add one ${BUILDINGS[id].label} on ${island.name}`} onClick={() => onAdd(id)}>
-      {icon(id)}+1 {label}{seedsOpenSlot(island, id) && ` · ${SEEDS_OPEN_SLOT}`}
+      {icon(id)}+1 {label}{seedsOpenSlot(island, id) && ` · ${tf('seedsOpenSlot')}`}
     </button>;
   };
 
@@ -54,7 +54,7 @@ export function IslandChainDetails({ island, buildingId, balances, empire, avail
     return <ul>
       {inputs.map(({ goodId, rate }) => <li key={goodId}>
         <strong>{icon(goodId)}{localizedGoodLabel(goodId, language)}</strong>
-        <small>{formatRequirement(rate)} producer equivalents per building at 100%</small>
+        <small>{tf('chainRatePerBuilding', { rate: formatRequirement(rate) })}</small>
         {goodId !== omitActionsFor && <>
           {localSupply(goodId)}
           {GOODS.get(goodId)?.producers.filter(({ buildingId }) => island.arrc || !isArrcBuilding(buildingId)).map((producer) => <span className="island-chain__action" key={producer.buildingId}>

@@ -38,7 +38,7 @@ function militaryTooltip(military: SaveMilitaryStats | undefined): string {
 
 // Military points come from the same actual inhabitants shown here.
 export function PopulationSection({ actualHouses, actualPopulations, targets, factionStates, ignoredDemands, islands, military, onBonusChange, onManageIgnoredDemands }: Props) {
-  const { language, t } = useGameLanguage();
+  const { language, t, tf } = useGameLanguage();
   const actualLimit = unitLimit(actualPopulations);
   const targetLimit = unitLimit({
     eco: targets.eco?.effectivePopulations ?? null,
@@ -56,7 +56,7 @@ export function PopulationSection({ actualHouses, actualPopulations, targets, fa
         <strong>{military !== undefined ? `${military.pointsUsed} / ${actualLimit ?? '—'}` : (actualLimit ?? '—')}</strong>
         {showTargetLimit && <> · {t('target')} <strong>{targetLimit}</strong></>}
       </p>
-      {ignoredDemands.length > 0 && <button type="button" className="ignored-demand-status" aria-label={`Manage ${ignoredDemands.length} ignored ${ignoredDemands.length === 1 ? 'demand' : 'demands'}`} onClick={onManageIgnoredDemands}>{ignoredDemands.length} {ignoredDemands.length === 1 ? 'demand' : 'demands'} ignored</button>}
+      {ignoredDemands.length > 0 && <button type="button" className="ignored-demand-status" aria-label={`Manage ${ignoredDemands.length} ignored ${ignoredDemands.length === 1 ? 'demand' : 'demands'}`} onClick={onManageIgnoredDemands}>{ignoredDemands.length === 1 ? tf('demandsIgnoredOne') : tf('demandsIgnoredMany', { count: ignoredDemands.length })}</button>}
     </div>
     <div className="population-section__factions">{FACTIONS.map((faction) => {
       const config = FACTION_CONFIGS[faction];

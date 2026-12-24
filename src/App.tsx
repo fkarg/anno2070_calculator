@@ -21,6 +21,7 @@ import { ownedProductivity, stepOwnedBuilding, sumIslandHouses, sumIslandPopulat
 import { type CalculatorState, type PlanFactionState } from './model';
 import { loadGameLibrary, type GameLibrary } from './game-storage';
 import { GameLanguageProvider, GameLanguageSelect, useGameLanguage } from './i18n/GameLanguageContext';
+import { localizedBuildingLabel } from './i18n/game-terms';
 import type { UiStringKey } from './i18n/ui-strings';
 import { isSwwFile, parseSwwSave, type SwwSyncSummary } from './savegame/import-sww';
 import { applySwwToLibrary } from './savegame/sync-library';
@@ -32,6 +33,7 @@ import {
 } from './savegame/folder-watcher';
 
 function AutosaveToast() {
+  const { tf } = useGameLanguage();
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const timer = window.setInterval(() => setSeconds((elapsed) => elapsed + 1), 1_000);
@@ -39,8 +41,8 @@ function AutosaveToast() {
   }, []);
 
   return <span className="autosave-toast">
-    Autosaved in this browser only
-    <small aria-hidden="true">{seconds === 0 ? 'just now' : `${seconds} sec ago`}</small>
+    {tf('autosavedInBrowser')}
+    <small aria-hidden="true">{seconds === 0 ? tf('justNow') : tf('secAgo', { seconds })}</small>
   </span>;
 }
 
@@ -53,7 +55,7 @@ export function App() {
 }
 
 function AppContent() {
-  const { t } = useGameLanguage();
+  const { language, t, tf } = useGameLanguage();
   const [initial] = useState(loadGameLibrary);
   const [library, setLibrary] = useState(initial.library);
   const currentLibrary = useRef(library);
@@ -306,8 +308,8 @@ function AppContent() {
       {dragActive && (
         <div className="sww-drop-overlay" aria-hidden="true">
           <div>
-            <strong>Drop Anno 2070 .sww savegame to import</strong>
-            <p>Islands, houses, buildings, and productivity update locally in your browser.</p>
+            <strong>{tf('dropSwwTitle')}</strong>
+            <p>{tf('dropSwwSubtitle')}</p>
           </div>
         </div>
       )}
@@ -362,7 +364,7 @@ function AppContent() {
           )}
           {watchingDir && (
             <div className="sww-sync-bar__item">
-              <span>Watching savegames folder <strong>{watchingDir.name}</strong> (checks every 3 s)</span>
+              <span>{tf('watchingFolderStatus', { folder: watchingDir.name })}</span>
               <button type="button" onClick={stopFolderWatch}>{t('stopWatching')}</button>
             </div>
           )}
@@ -371,7 +373,7 @@ function AppContent() {
       )}
       {modifiersOpen && <ModifiersDialog
         arrc={state.arrc}
-        title="Global modifiers · every island"
+        title={tf('modifiersGlobalTitle')}
         idPrefix="global-"
         modifiers={state.plan.modifiers}
         onChange={(modifiers) => updatePlan((current) => ({ ...current, modifiers }))}
@@ -461,18 +463,18 @@ function AppContent() {
 
       <aside className="calculator-section page-notes" aria-label="Calculator guidance">
         <details open>
-          <summary>How to use it</summary>
+          <summary>{tf('howToUseHeading')}</summary>
           <ul>
-            <li>Record residences and owned buildings on Islands; the overview and what is needed update immediately.</li>
-            <li>Use Production to inspect current supply chains, productivity, what is made, bottlenecks, and transfers.</li>
-            <li>Use Growth to set residence or population targets, then apply its cumulative full-supply building steps to eligible islands.</li>
-            <li>Everything is saved only in this browser on this device, never on a server. Use Games → Export game for backups or to switch browsers.</li>
+            <li>{tf('howToUse1')}</li>
+            <li>{tf('howToUse2')}</li>
+            <li>{tf('howToUse3')}</li>
+            <li>{tf('howToUse4')}</li>
           </ul>
         </details>
         <section>
-          <h2>Copper tip</h2>
+          <h2>{tf('copperTipHeading')}</h2>
           <div className="copper-tip">
-            <figure><img src="/assets/Copper_Qoor.png" alt="" /><figcaption>1 Copper mine</figcaption></figure>
+            <figure><img src="/assets/Copper_Qoor.png" alt="" /><figcaption>1 {localizedBuildingLabel('copperMine', language)}</figcaption></figure>
             <strong>=</strong>
             <figure><img src="/assets/copper_converter_Qoor.png" alt="" /><figcaption>1 Copper converter</figcaption></figure>
           </div>

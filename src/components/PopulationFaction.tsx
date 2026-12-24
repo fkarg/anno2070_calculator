@@ -7,6 +7,8 @@ import {
   type FactionConfig,
   type FactionState,
 } from '../model';
+import { useGameLanguage } from '../i18n/GameLanguageContext';
+import { localizedTierLabel } from '../i18n/game-terms';
 import { NumericInput } from './NumericInput';
 
 type PopulationFactionProps = {
@@ -54,6 +56,7 @@ function RevealEditRow({
   onClear?: () => void;
   clearLabel?: string;
 }) {
+  const { tf } = useGameLanguage();
   return (
     <li className={`pop-row${manual ? ' pop-row--manual' : ''}`} data-testid={testId}>
       <img src={icon} alt="" width="28" height="28" />
@@ -68,7 +71,7 @@ function RevealEditRow({
           onClick={onClear}
           aria-label={clearLabel}
         >
-          Auto
+          {tf('autoBtn')}
         </button>
       )}
       <div className="reveal-edit">
@@ -102,7 +105,9 @@ export function PopulationFaction({
   onOverrideChange,
   onOverrideClear,
 }: PopulationFactionProps) {
-  const effective = effectivePopulation(config.id as Faction, state, islandHouses, islandPopulation);
+  const { language, t, tf } = useGameLanguage();
+  const faction = config.id as Faction;
+  const effective = effectivePopulation(faction, state, islandHouses, islandPopulation);
   const houses = resolveHouses(state, islandHouses);
   const showTierCap = variant === 'island' || state.houses !== null;
 
@@ -113,7 +118,7 @@ export function PopulationFaction({
         <h3>{config.label}</h3>
         {variant === 'plan' && (
           <span className={`population-faction__mode${state.houses !== null ? ' population-faction__mode--manual' : ''}`}>
-            {state.houses !== null ? 'Manual target' : 'Following islands'}
+            {state.houses !== null ? tf('manualTarget') : t('followIslands')}
           </span>
         )}
       </header>
@@ -121,10 +126,10 @@ export function PopulationFaction({
       <ul className="pop-rows">
         <RevealEditRow
           icon={config.houseImage}
-          label="Houses"
+          label={t('houses')}
           subLabel={variant === 'island'
-            ? 'actual residences'
-            : state.houses !== null ? 'manual target' : 'auto · from islands'}
+            ? tf('actualResidences')
+            : state.houses !== null ? tf('manualTarget') : tf('autoFromIslands')}
           manual={variant === 'plan' && state.houses !== null}
           inputId={`${idPrefix}${config.id}-houses`}
           inputLabel={`${config.label} houses`}
@@ -140,12 +145,13 @@ export function PopulationFaction({
           const manual = override !== null;
           const raw = manual ? override.raw : effective?.[index]?.toString() ?? '';
           const valid = manual ? override.value !== null : effective !== null;
+          const displayTier = localizedTierLabel(faction, index, language);
           return (
             <RevealEditRow
               key={tierLabel}
               icon={config.tierImages[index]}
-              label={tierLabel}
-              subLabel={manual ? 'manual override' : variant === 'island' ? 'Estimated at full occupancy' : 'auto'}
+              label={displayTier}
+              subLabel={manual ? tf('manualOverride') : variant === 'island' ? tf('estimatedFullOccupancy') : tf('autoShort')}
               manual={manual}
               inputId={`${idPrefix}${config.id}-population-${index}`}
               inputLabel={`${config.label} ${tierLabel} population`}
@@ -170,28 +176,31 @@ export function PopulationFaction({
             onClick={() => onHousesChange(houses)}
             aria-label={`Set ${config.label} Growth target manually`}
           >
-            Set target
+            {tf('setTarget')}
           </button>
         </div>
       )}
 
       {showTierCap && (
         <fieldset className="tier-cap">
-          <legend>Highest population tier</legend>
+          <legend>{t('highestTier')}</legend>
           <div className="tier-cap__options">
-            {config.tierLabels.map((tierLabel, index) => (
-              <button
-                key={tierLabel}
-                type="button"
-                className="tier-cap__option"
-                aria-label={`${config.label} ${tierLabel}`}
-                aria-pressed={state.maxTier === index + 1}
-                title={tierLabel}
-                onClick={() => onMaxTierChange(index + 1)}
-              >
-                <img src={config.tierImages[index]} alt="" width="30" height="30" />
-              </button>
-            ))}
+            {config.tierLabels.map((tierLabel, index) => {
+              const displayTier = localizedTierLabel(faction, index, language);
+              return (
+                <button
+                  key={tierLabel}
+                  type="button"
+                  className="tier-cap__option"
+                  aria-label={`${config.label} ${tierLabel}`}
+                  aria-pressed={state.maxTier === index + 1}
+                  title={displayTier}
+                  onClick={() => onMaxTierChange(index + 1)}
+                >
+                  <img src={config.tierImages[index]} alt="" width="30" height="30" />
+                </button>
+              );
+            })}
           </div>
         </fieldset>
       )}

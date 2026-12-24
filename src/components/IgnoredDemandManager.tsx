@@ -12,7 +12,7 @@ type Props = {
 };
 
 export function IgnoredDemandManager({ ignored, actualPopulations, onRestore, onRestoreAll }: Props) {
-  const { language, t } = useGameLanguage();
+  const { language, t, tf } = useGameLanguage();
   if (ignored.length === 0) return null;
   return <details id="ignored-demands" className="ignored-demands" data-testid="ignored-demand-manager">
     <summary aria-label={`Show ${ignored.length} ignored ${ignored.length === 1 ? 'demand' : 'demands'}`}>
@@ -31,7 +31,7 @@ export function IgnoredDemandManager({ ignored, actualPopulations, onRestore, on
           && isDemandUnlocked(demand.satisfaction, demand.unlockAt, population);
         return <li key={`${source.faction}-${source.tier}-${source.goodId}`}>
           <span>{label}</span>
-          <small>{active ? 'Currently applicable' : 'Not currently applicable'}</small>
+          <small>{active ? tf('currentlyApplicable') : tf('notCurrentlyApplicable')}</small>
           <button type="button" aria-label={`Restore ${englishLabel}`} onClick={() => onRestore(source)}>{t('restore')}</button>
         </li>;
       })}

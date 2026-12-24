@@ -31,7 +31,7 @@ type Props = {
 // Item and boon effects, kept off the main pages: a modal list of building
 // types with their % changes to maintenance, energy and ecobalance.
 export function ModifiersDialog({ arrc, title, idPrefix, modifiers, onChange, ecoBonus, onEcoBonusChange, onClose }: Props) {
-  const { language, t } = useGameLanguage();
+  const { language, t, tf } = useGameLanguage();
   const dialog = useRef<HTMLDivElement>(null);
   // Focus once on open; edits re-render with a new onClose, which must not refocus.
   const close = useRef(onClose);
@@ -63,14 +63,13 @@ export function ModifiersDialog({ arrc, title, idPrefix, modifiers, onChange, ec
           <button type="button" onClick={onClose}>{t('close')}</button>
         </header>
         <p className="modifiers-dialog__hint">
-          Enter item or boon effects as % changes to a building's own values: −20 maintenance is 20% less upkeep,
-          +10 energy on a power plant is 10% more output. Global and island modifiers add up. Productivity is the Prod % on each island.
+          {tf('modifiersHint')}
         </p>
         {onEcoBonusChange && ecoBonus && (
           <div className="modifiers-dialog__eco">
             <NumericInput
               id={`${idPrefix}eco-bonus`}
-              label="Island ecobalance offset / bonus (flat, e.g. −100 for polluted islands)"
+              label={tf('islandEcoBonusLabel')}
               raw={ecoBonus.raw}
               valid={ecoBonus.value !== null}
               inputMode="decimal"

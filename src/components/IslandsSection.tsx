@@ -59,7 +59,8 @@ import { LocalCoverageTable } from './LocalCoverageTable';
 import { FertilityPicker } from './FertilityPicker';
 import { ModifiersDialog } from './ModifiersDialog';
 import { useGameLanguage } from '../i18n/GameLanguageContext';
-import { localizedBuildingLabel, localizedGoodLabel, localizedTierLabel } from '../i18n/game-terms';
+import { localizedBuildingLabel, localizedGoodLabel, localizedRequirementLabel, localizedTierLabel, type GameLanguage } from '../i18n/game-terms';
+import { uiFormat, type UiTemplateKey } from '../i18n/ui-templates';
 import { NumericInput } from './NumericInput';
 import { OperatingFixes } from './OperatingFixes';
 import { OperatingImpactValues } from './OperatingImpactValues';
@@ -97,14 +98,14 @@ const BUILDING_TIER: ReadonlyMap<BuildingId, number> = (() => {
 // Supply chains first; power and ecobalance are tracked like civic and
 // logistics, as counts below them.
 const CATEGORY_ORDER = { production: 0, material: 1, power: 2, eco: 3, civic: 4, logistics: 5 } as const;
-const CATEGORY_LABELS = {
-  production: 'Production',
-  material: 'Materials',
-  power: 'Power',
-  eco: 'Ecobalance',
-  civic: 'City & civic',
-  logistics: 'Harbor & logistics',
-} as const;
+const CATEGORY_LABEL_KEYS: Record<keyof typeof CATEGORY_ORDER, UiTemplateKey> = {
+  production: 'catProduction',
+  material: 'catMaterial',
+  power: 'catPower',
+  eco: 'catEco',
+  civic: 'catCivic',
+  logistics: 'catLogistics',
+};
 
 function compareByChainTier(left: BuildingId, right: BuildingId): number {
   const categoryDifference = CATEGORY_ORDER[BUILDINGS[left].category] - CATEGORY_ORDER[BUILDINGS[right].category];
@@ -140,6 +141,8 @@ function buildSuggestions(
   empire: IslandBalances,
   // null: everything counts as unlocked (Include locked or unverified).
   availableBuildings: ReadonlySet<BuildingId> | null,
+  shortWord: string,
+  shortOverallWord: string,
 ): Suggestion[] {
   const shortGoods = new Set<GoodId>();
   for (const balances of islandBalances.values()) {
@@ -159,7 +162,7 @@ function buildSuggestions(
     const localBalance = islandBalances.get(island.id)?.[goodId]?.balance;
     if (typeof localBalance === 'number' && localBalance < -BALANCE_EPSILON && localProducer !== undefined
       && (runningHere !== undefined || !runningAnywhere || !CONSUMPTION.has(localProducer))) {
-      return [{ buildingId: localProducer, shortfall: -localBalance, reason: `${formatRequirement(-localBalance)} short` }];
+      return [{ buildingId: localProducer, shortfall: -localBalance, reason: `${formatRequirement(-localBalance)} ${shortWord}` }];
     }
     if (runningHere === undefined) return [];
     const empireBalance = empire[goodId]?.balance;
@@ -167,7 +170,7 @@ function buildSuggestions(
     return [{
       buildingId: runningHere,
       shortfall: shortfall ?? 0,
-      reason: `${shortfall === null ? '' : `${formatRequirement(shortfall)} `}short overall`,
+      reason: `${shortfall === null ? '' : `${formatRequirement(shortfall)} `}${shortOverallWord}`,
     }];
   })
     .sort((left, right) => right.shortfall - left.shortfall)
@@ -226,16 +229,19 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, loadMo
             .filter((requirement) => requirement.kind === kind
               && requirement.placement === (island.underwater ? 'underwater' : 'land')
               && island.fertilities.includes(requirement.id))
-            .map((requirement) => (
-              <img
-                key={requirement.id}
-                src={`/assets/${requirement.image}`}
-                alt={requirement.label}
-                title={requirement.label}
-                width="22"
-                height="22"
-              />
-            ));
+            .map((requirement) => {
+              const displayLabel = localizedRequirementLabel(requirement.id, language);
+              return (
+                <img
+                  key={requirement.id}
+                  src={`/assets/${requirement.image}`}
+                  alt={requirement.label}
+                  title={displayLabel}
+                  width="22"
+                  height="22"
+                />
+              );
+            });
           if (kind === 'fertility') {
             return (
               <span key={kind} className="island-card__plaque-group">
@@ -334,16 +340,21 @@ type AscensionContext = Readonly<{
 }>;
 
 // Why the faction cannot ascend on this island yet, or null when it can.
-function ascensionBlock(faction: Faction, tier: number, context: AscensionContext): string | null {
-  const config = FACTION_CONFIGS[faction];
+function ascensionBlock(faction: Faction, tier: number, context: AscensionContext, language: GameLanguage): string | null {
   const gate = ascensionGate(faction, tier + 1);
   const have = context.populations[faction]?.[tier - 1] ?? 0;
   if (gate !== null && have < gate.required) {
-    return `Needs ${gate.required.toLocaleString('en-US')} ${config.tierLabels[tier - 1]} overall (${have.toLocaleString('en-US')} now)`;
+    return uiFormat('ascensionNeedsPopulation', language, {
+      required: gate.required.toLocaleString('en-US'),
+      tier: localizedTierLabel(faction, tier - 1, language),
+      have: have.toLocaleString('en-US'),
+    });
   }
   const missing = [...context.unbuilt].filter((goodId) => GOODS.get(goodId)!.finalDemands
     .some((demand) => demand.faction === faction && demand.satisfaction[tier - 1] > 0));
-  return missing.length === 0 ? null : `Build these chains first: ${missing.map((goodId) => BUILDINGS[goodId].label).join(', ')}`;
+  return missing.length === 0 ? null : uiFormat('ascensionBuildFirst', language, {
+    chains: missing.map((goodId) => localizedBuildingLabel(goodId, language)).join(', '),
+  });
 }
 
 function FactionSummaryRow({ island, faction, idPrefix, ascension, onChange }: {
@@ -353,7 +364,7 @@ function FactionSummaryRow({ island, faction, idPrefix, ascension, onChange }: {
   ascension: AscensionContext;
   onChange: IslandChange;
 }) {
-  const { language } = useGameLanguage();
+  const { language, tf } = useGameLanguage();
   const config = FACTION_CONFIGS[faction];
   const state = island.factions[faction];
   const nextTier = state.maxTier < config.tierLabels.length ? config.tierLabels[state.maxTier] : null;
@@ -363,7 +374,7 @@ function FactionSummaryRow({ island, faction, idPrefix, ascension, onChange }: {
   const prevTierDisplay = state.maxTier > 1
     ? localizedTierLabel(faction, state.maxTier - 2, language)
     : null;
-  const blocked = nextTier === null ? null : ascensionBlock(faction, state.maxTier, ascension);
+  const blocked = nextTier === null ? null : ascensionBlock(faction, state.maxTier, ascension, language);
   const houses = resolveHouses(state, 0);
   const population = islandPopulation(island, faction);
   const updateFactionState = (updateState: (current: typeof state) => typeof state) =>
@@ -411,7 +422,7 @@ function FactionSummaryRow({ island, faction, idPrefix, ascension, onChange }: {
               />
               {manual && (
                 <>
-                  <span className="island-card__tier-status" aria-hidden="true">manual</span>
+                  <span className="island-card__tier-status" aria-hidden="true">{tf('manualLabel')}</span>
                   <button
                     type="button"
                     className="island-card__tier-reset"
@@ -554,7 +565,7 @@ function AddBuildingPicker({ island, id, buildings, empire, onAdd }: {
               ref={search}
               type="search"
               aria-label="Filter buildings"
-              placeholder="Filter buildings…"
+              placeholder={tf('filterBuildingsPlaceholder')}
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
@@ -570,7 +581,7 @@ function AddBuildingPicker({ island, id, buildings, empire, onAdd }: {
           if (ids.length === 0) return null;
           return (
             <div key={category} role="group" aria-labelledby={`${id}-${category}`}>
-              <div id={`${id}-${category}`} className="building-picker__category">{CATEGORY_LABELS[category]}</div>
+              <div id={`${id}-${category}`} className="building-picker__category">{tf(CATEGORY_LABEL_KEYS[category])}</div>
               {ids.map((buildingId) => {
                 const building = BUILDINGS[buildingId];
                 const goodId = producedGood(buildingId);
@@ -648,7 +659,7 @@ function BuildingLedger({
   };
   const unlocked = showAllBuildings ? null : availableBuildings;
 
-  const suggestions = buildSuggestions(island, islands, islandBalances, empire, unlocked);
+  const suggestions = buildSuggestions(island, islands, islandBalances, empire, unlocked, t('short'), tf('shortOverall'));
   const mixedCategories = new Set(rows.map((buildingId) => BUILDINGS[buildingId].category)).size > 1;
 
   return (
@@ -672,7 +683,7 @@ function BuildingLedger({
         <HelpTip topic="includeLocked" />
       </div>
       {addable.length === 0 && (
-        <p className="island-card__ledger-empty">No new building types to add. Use + on an existing row or check deposits and build sites in Configure.</p>
+        <p className="island-card__ledger-empty">{tf('noNewBuildingTypes')}</p>
       )}
 
       {suggestions.length > 0 && (
@@ -734,7 +745,7 @@ function BuildingLedger({
                   <Fragment key={buildingId}>
                     {startsGroup && (
                       <tr className="island-card__ledger-group" aria-hidden="true">
-                        <th colSpan={3}>{CATEGORY_LABELS[building.category]}</th>
+                        <th colSpan={3}>{tf(CATEGORY_LABEL_KEYS[building.category])}</th>
                       </tr>
                     )}
                     <tr data-testid={`${idPrefix}ledger-${buildingId}`}>
@@ -750,7 +761,7 @@ function BuildingLedger({
                           aria-expanded={chainOpen}
                           aria-controls={chainOpen ? chainId : undefined}
                           onClick={() => setExpandedChain(chainOpen ? null : buildingId)}
-                        >Chain</button>}
+                        >{t('chain')}</button>}
                       </th>
                       <td className="island-card__stepper">
                         <button
@@ -823,6 +834,7 @@ function IslandConfiguration({ island, index, idPrefix, onChange, onRemove }: {
   onChange: IslandChange;
   onRemove: () => void;
 }) {
+  const { t, tf } = useGameLanguage();
   const updateFaction = (faction: Faction, update: (current: IslandFactionState) => IslandFactionState) =>
     onChange((current) => ({
       ...current,
@@ -847,7 +859,7 @@ function IslandConfiguration({ island, index, idPrefix, onChange, onRemove }: {
             checked={island.settled}
             onChange={(event) => onChange((current) => ({ ...current, settled: event.target.checked }))}
           />
-          <span>Settled (counts toward actual population and totals)</span>
+          <span>{tf('settledCheckbox')}</span>
         </label>
         <label>
           <input
@@ -855,7 +867,7 @@ function IslandConfiguration({ island, index, idPrefix, onChange, onRemove }: {
             checked={island.underwater}
             onChange={(event) => onChange((current) => ({ ...current, underwater: event.target.checked }))}
           />
-          <span>Underwater island</span>
+          <span>{t('underwaterIsland')}</span>
         </label>
         <button
           type="button"
@@ -864,7 +876,7 @@ function IslandConfiguration({ island, index, idPrefix, onChange, onRemove }: {
             if (window.confirm(`Remove island ${island.name}?`)) onRemove();
           }}
         >
-          Remove island
+          {tf('removeIsland')}
         </button>
       </div>
 
@@ -881,7 +893,7 @@ function IslandConfiguration({ island, index, idPrefix, onChange, onRemove }: {
       />
 
       {!canHouse(island, 'tech')
-        ? <p className="island-card__ledger-empty">Underwater plateaus hold no residences.</p>
+        ? <p className="island-card__ledger-empty">{tf('underwaterNoResidences')}</p>
         : <div className="island-card__factions">
         {FACTIONS.filter((faction) => canHouse(island, faction)).map((faction) => (
           <div key={faction} className="island-card__faction">
@@ -913,7 +925,7 @@ function IslandConfiguration({ island, index, idPrefix, onChange, onRemove }: {
                   recyclingCoverage: event.target.checked,
                 }))}
               />
-              <span>Recycling coverage (assumes all {FACTION_CONFIGS[faction].label} residences covered)</span>
+              <span>{tf('recyclingCoverageCheckbox', { faction: FACTION_CONFIGS[faction].label })}</span>
             </label>
           </div>
         ))}
@@ -989,9 +1001,9 @@ export function IslandsSection({ islands, ignoredDemands, globalModifiers, onIsl
     <section className="calculator-section islands-section">
       <div className="calculator-section__heading">
         <div>
-          <h2>Islands (actuals)</h2>
+          <h2>{tf('islandsActualsHeading')}</h2>
         </div>
-        <p>Record what you actually own and compare it with what is needed</p>
+        <p>{tf('islandsActualsSubtitle')}</p>
         <div>
           <button
             type="button"
@@ -1040,10 +1052,10 @@ export function IslandsSection({ islands, ignoredDemands, globalModifiers, onIsl
                   <div>
                     <button type="button" disabled={index === 0} onClick={(event) => moveFromMenu(event, {
                       targetId: islands[index - 1].id, position: 'before',
-                    })}>Move earlier</button>
+                    })}>{tf('moveEarlier')}</button>
                     <button type="button" disabled={index === islands.length - 1} onClick={(event) => moveFromMenu(event, {
                       targetId: islands[index + 1].id, position: 'after',
-                    })}>Move later</button>
+                    })}>{tf('moveLater')}</button>
                     {(['left', 'right', null] as const).map((side) => <button
                       key={side ?? 'automatic'}
                       type="button"
@@ -1051,7 +1063,7 @@ export function IslandsSection({ islands, ignoredDemands, globalModifiers, onIsl
                       onClick={(event) => moveFromMenu(event, {
                         targetId: null, position: 'before', preferredColumn: side,
                       })}
-                    >{side === null ? 'Automatic side' : `Prefer ${side}`}</button>)}
+                    >{side === null ? tf('automaticSide') : side === 'left' ? tf('preferLeft') : tf('preferRight')}</button>)}
                   </div>
                 </details>}
                 onToggleEdit={() => toggleConfigure(island.id)}
@@ -1059,7 +1071,7 @@ export function IslandsSection({ islands, ignoredDemands, globalModifiers, onIsl
               />
               {modifiersOpen && <ModifiersDialog
                 arrc={island.arrc}
-                title={`Modifiers · ${island.name}`}
+                title={tf('modifiersForIslandTitle', { island: island.name })}
                 idPrefix={idPrefix}
                 modifiers={island.modifiers}
                 onChange={(modifiers) => onChange((current) => ({ ...current, modifiers }))}

@@ -21,9 +21,10 @@ function formatSaveAge(savedAt: number, now: number): string {
 }
 
 function LastSaved({ game, label, now }: { game: Game; label: string; now: number }) {
+  const { tf } = useGameLanguage();
   return <p className="game-manager__last-saved">
     {label} {game.lastSavedAt === null
-      ? <span>Unknown</span>
+      ? <span>{tf('unknownTime')}</span>
       : <time dateTime={new Date(game.lastSavedAt).toISOString()}>
         {SAVE_TIME.format(game.lastSavedAt)}
         <small>{formatSaveAge(game.lastSavedAt, now)}</small>
@@ -80,7 +81,7 @@ export function GameManager({
   onStartFolderWatch,
   onStopFolderWatch,
 }: GameManagerProps) {
-  const { t } = useGameLanguage();
+  const { t, tf } = useGameLanguage();
   const [selectedId, setSelectedId] = useState('');
   const [transferText, setTransferText] = useState('');
   const [error, setError] = useState('');
@@ -175,10 +176,9 @@ export function GameManager({
       </summary>
       <div className="game-manager__panel">
         <p className="game-manager__storage">
-          Games are saved only in this browser on this device, never on a server.
-          Export a game to back it up or to open it in another browser.
+          {tf('localBrowserStorageNote')}
         </p>
-        <LastSaved game={active} label="Active game last saved" now={now} />
+        <LastSaved game={active} label={tf('activeGameLastSaved')} now={now} />
         <div className="game-manager__actions">
           <button type="button" onClick={() => {
             setError('');
@@ -215,11 +215,11 @@ export function GameManager({
             }
           }}>{t('loadGame')}</button>
         </div>
-        {selected && <LastSaved game={selected} label="Selected game last saved" now={now} />}
+        {selected && <LastSaved game={selected} label={tf('selectedGameLastSaved')} now={now} />}
         {onImportSww && <div className="game-manager__storage game-manager__sww">
           <div className="game-manager__sww-block">
-            <strong>Anno 2070 save (.sww)</strong>
-            <p>Import a save file or drag &amp; drop one onto the page; your plan is kept on re-import.</p>
+            <strong>{tf('swwSectionTitle')}</strong>
+            <p>{tf('swwSectionDesc')}</p>
             <div className="game-manager__actions">
               <label className="game-manager__file">
                 <span>{t('importSww')}</span>
@@ -237,37 +237,37 @@ export function GameManager({
             </div>
           </div>
           <div className="game-manager__sww-block game-manager__sww-watch">
-            <strong>Auto-update from folder</strong>
+            <strong>{tf('autoUpdateFolderTitle')}</strong>
             {watchingFolderName ? (
               <>
-                <p>Checking <strong>{watchingFolderName}</strong> every 3 s for newer <code>.sww</code> saves.</p>
+                <p>{tf('autoUpdateFolderChecking', { folder: watchingFolderName })}</p>
                 <div className="game-manager__actions">
                   <button type="button" onClick={onStopFolderWatch}>{t('stopWatching')}</button>
                 </div>
               </>
             ) : supportsFolderWatch() && onStartFolderWatch ? (
               <>
-                <p>Pick your Anno 2070 <code>savegames</code> folder once to re-import automatically on quicksave or autosave.</p>
+                <p>{tf('autoUpdateFolderPick')}</p>
                 <div className="game-manager__actions">
                   <button type="button" onClick={onStartFolderWatch}>{t('watchFolder')}</button>
                 </div>
               </>
             ) : (
               <p className="game-manager__hint">
-                Automatic game-state updates from your savegames folder are available in Chromium browsers (Chrome, Edge, Brave).
+                {tf('autoUpdateFolderChromium')}
               </p>
             )}
           </div>
         </div>}
         <div className="game-manager__storage game-manager__arrc">
           <div className="game-manager__arrc-row">
-            <strong>ARRC 2.11 · {arrc ? 'Enabled' : 'Disabled'}</strong>
+            <strong>ARRC 2.11 · {arrc ? tf('arrcEnabled') : tf('arrcDisabled')}</strong>
             <button type="button" disabled={blocked} onClick={changeArrc}
               aria-describedby={blocked ? 'arrc-blockers' : undefined}>
-              {arrc ? 'Disable ARRC…' : 'Enable ARRC…'}
+              {arrc ? tf('disableArrc') : tf('enableArrc')}
             </button>
           </div>
-          <p>Adds 20 producers and underwater Tech residences. Changes power and ecobalance buildings.</p>
+          <p>{tf('arrcDesc')}</p>
           {blocked && <details key={active.id} id="arrc-blockers" className="game-manager__blockers"
             open={blockers.length <= 3}>
             <summary><strong>{blockers.length > 3
@@ -277,10 +277,10 @@ export function GameManager({
           </details>}
         </div>
         <label>
-          Game export / import text
+          {tf('gameExportImportLabel')}
           <textarea
             rows={2}
-            placeholder="Export to copy text, or paste a game export here."
+            placeholder={tf('gameExportImportPlaceholder')}
             value={transferText}
             onChange={(event) => setTransferText(event.target.value)}
           />
