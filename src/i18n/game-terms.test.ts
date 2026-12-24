@@ -14,6 +14,7 @@ import {
   localizedTierLabel,
   type GameLanguage,
 } from './game-terms';
+import { uiText } from './ui-strings';
 import {
   GAME_LANGUAGE_STORAGE_KEY,
   GameLanguageProvider,
@@ -114,6 +115,22 @@ describe('game-terms', () => {
     expect(localizedRequirementLabel('copperDeposit', 'de')).toBe('Kupfervorkommen');
     expect(localizedRequirementLabel('damSlot', 'ru')).toBe('Dam slot');
     expect(localizedRequirementLabel('unknownRequirement', 'de')).toBe('unknownRequirement');
+  });
+
+  it('keeps distinct glossary concepts distinct across all 8 UI languages', () => {
+    for (const { code } of GAME_LANGUAGES) {
+      const core = [
+        uiText('needed', code),
+        uiText('made', code),
+        uiText('short', code),
+        uiText('spare', code),
+        uiText('stockpile', code),
+        uiText('headroom', code),
+        uiText('covered', code),
+      ].map((word) => word.trim().toLowerCase());
+      for (const word of core) expect(word.length).toBeGreaterThan(0);
+      expect(new Set(core).size).toBe(core.length);
+    }
   });
 });
 

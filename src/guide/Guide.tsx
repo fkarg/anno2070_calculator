@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { GameLanguageProvider, GameLanguageSelect } from '../i18n/GameLanguageContext';
 import { GUIDE_TABS, type GuideTab } from './content';
 
 // A hash names a tab or a section inside one, so "?" links can deep-link.
@@ -9,7 +10,7 @@ function tabForHash(hash: string): GuideTab {
     ?? GUIDE_TABS[0];
 }
 
-export function Guide() {
+function GuideContent() {
   const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => {
     const onHashChange = () => setHash(window.location.hash);
@@ -29,7 +30,10 @@ export function Guide() {
           <h1>Calculator guide</h1>
           <p>How the Anno 2070 Deep Ocean calculator works and how to read it</p>
         </div>
-        <a href="/">Back to the calculator</a>
+        <div className="guide__header-actions">
+          <GameLanguageSelect className="guide__language" />
+          <a href="/">Back to the calculator</a>
+        </div>
       </header>
       <nav className="guide__tabs" aria-label="Guide topics">
         {GUIDE_TABS.map((item) => (
@@ -47,5 +51,13 @@ export function Guide() {
         ))}
       </article>
     </main>
+  );
+}
+
+export function Guide() {
+  return (
+    <GameLanguageProvider>
+      <GuideContent />
+    </GameLanguageProvider>
   );
 }

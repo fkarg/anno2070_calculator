@@ -3,6 +3,16 @@ main.guide { width: auto; min-width: 0; max-width: 78rem; margin: 0 auto; paddin
 /* Prose stays at a readable width; figures and live examples use the full column. */
 .guide__section > p, .guide__section > ul, .guide__section > ol, .guide-callout { max-width: 52rem; }
 .guide__header a, .guide__content a { color: #8fc9f6; }
+.guide__header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.guide__language {
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  padding: .25rem .45rem;
+  font: inherit;
+  font-size: .88rem;
+}
 
 .guide__tabs {
   display: flex;
@@ -38,6 +48,10 @@ main.guide { width: auto; min-width: 0; max-width: 78rem; margin: 0 auto; paddin
 .guide__glossary th, .guide__glossary td { padding: .45rem .6rem; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
 .guide__glossary thead th { color: var(--text-muted); font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; }
 .guide__glossary td:last-child { color: var(--text-muted); }
+.guide__glossary-languages { margin-top: 1rem; }
+.guide__glossary-languages summary { cursor: pointer; font-weight: 600; color: var(--text-strong); margin-bottom: .5rem; }
+.guide__glossary-scroll { overflow-x: auto; }
+.guide__glossary--matrix td:last-child { color: inherit; }
 
 /* Vocabulary words in the calculator's own colours. */
 .guide-term { padding: 0 .3rem; border-radius: 3px; font-weight: 600; white-space: nowrap; }

@@ -1,28 +1,29 @@
 import type { ReactNode } from 'react';
 
-import { Callout, Options, Shot, Term, type TermKind } from './blocks';
+import { Callout, Options, Shot, Term } from './blocks';
 import { starvedExample, tradeExample } from './demo-empire';
+import { GlossaryTable, type GlossaryEntry } from './GlossaryTable';
 import { LiveExample } from './LiveExample';
 
 export type GuideSection = Readonly<{ id: string; title: string; body: ReactNode }>;
 export type GuideTab = Readonly<{ id: string; title: string; intro: string; sections: readonly GuideSection[] }>;
 
 // The calculator's vocabulary: one word per idea. Keep UI text to these words.
-export const GLOSSARY: readonly Readonly<{ word: string; kind?: TermKind; meaning: string; aliases: string }>[] = [
+export const GLOSSARY: readonly GlossaryEntry[] = [
   { word: 'ARRC', meaning: 'Optional Anno 2170 mod for Deep Ocean. Enable it separately for each game under Games.', aliases: 'A.R.R.C.' },
-  { word: 'needed', kind: 'needed', meaning: "What an island uses at full supply: its residents' needs plus the inputs its buildings draw.", aliases: 'full demand, current full demand, demand' },
-  { word: 'made', kind: 'made', meaning: 'What your owned buildings produce, at their Prod %.', aliases: 'capacity' },
-  { word: 'short', kind: 'short', meaning: 'What is still uncovered after imports.', aliases: 'missing, shortfall, deficit' },
-  { word: 'spare', kind: 'spare', meaning: 'What is left over after everything is supplied.', aliases: 'available, surplus' },
-  { word: 'import', kind: 'import', meaning: 'What an island receives from islands with spare.', aliases: '—' },
-  { word: 'export', kind: 'export', meaning: 'Spare an island ships to islands that are short.', aliases: '—' },
-  { word: 'bought', kind: 'bought', meaning: 'What traders deliver to an island you set to Buy a good: whatever it is still short of after its own production and imports. Never spare, never exported.', aliases: 'purchased, trade imports' },
-  { word: 'stockpile', kind: 'stockpile', meaning: 'Goods with no ongoing need that you build up for construction: building modules, tools, glass, concrete, steel, carbon and weapons. Wood is a stockpile until an ARRC coal factory needs it.', aliases: '—' },
-  { word: 'covered', kind: 'covered', meaning: 'The share of the need that is met, in percent. On island cards, imports and bought goods count toward it.', aliases: 'via imports' },
-  { word: 'overall', meaning: 'All your settled islands together, as opposed to one island.', aliases: 'empire, empire-wide' },
-  { word: 'headroom', meaning: 'How many more inhabitants your current buildings could support before a good runs out or a new need unlocks.', aliases: 'supply room, built-chain supply room' },
+  { word: 'needed', kind: 'needed', uiKey: 'needed', meaning: "What an island uses at full supply: its residents' needs plus the inputs its buildings draw.", aliases: 'full demand, current full demand, demand' },
+  { word: 'made', kind: 'made', uiKey: 'made', meaning: 'What your owned buildings produce, at their Prod %.', aliases: 'capacity' },
+  { word: 'short', kind: 'short', uiKey: 'short', meaning: 'What is still uncovered after imports.', aliases: 'missing, shortfall, deficit' },
+  { word: 'spare', kind: 'spare', uiKey: 'spare', meaning: 'What is left over after everything is supplied.', aliases: 'available, surplus' },
+  { word: 'import', kind: 'import', uiKey: 'imported', meaning: 'What an island receives from islands with spare.', aliases: '—' },
+  { word: 'export', kind: 'export', templateKey: 'exported', meaning: 'Spare an island ships to islands that are short.', aliases: '—' },
+  { word: 'bought', kind: 'bought', uiKey: 'bought', meaning: 'What traders deliver to an island you set to Buy a good: whatever it is still short of after its own production and imports. Never spare, never exported.', aliases: 'purchased, trade imports' },
+  { word: 'stockpile', kind: 'stockpile', uiKey: 'stockpile', meaning: 'Goods with no ongoing need that you build up for construction: building modules, tools, glass, concrete, steel, carbon and weapons. Wood is a stockpile until an ARRC coal factory needs it.', aliases: '—' },
+  { word: 'covered', kind: 'covered', uiKey: 'covered', meaning: 'The share of the need that is met, in percent. On island cards, imports and bought goods count toward it.', aliases: 'via imports' },
+  { word: 'overall', uiKey: 'overall', meaning: 'All your settled islands together, as opposed to one island.', aliases: 'empire, empire-wide' },
+  { word: 'headroom', uiKey: 'headroom', meaning: 'How many more inhabitants your current buildings could support before a good runs out or a new need unlocks.', aliases: 'supply room, built-chain supply room' },
   { word: 'starved', meaning: 'A chain whose producers could make more, but one of their inputs is short.', aliases: '—' },
-  { word: 'Prod %', meaning: 'Nominal productivity of a building type on an island (100% by default, raised by Ark/island items or ecobalance): it scales what is made and the inputs drawn, so headroom reflects real capacity limits — not historical utilization % (which drops when warehouses are full or inputs are starved). The Production tab shows the average over your owned buildings.', aliases: 'productivity' },
+  { word: 'Prod %', uiKey: 'prodPct', meaning: 'Nominal productivity of a building type on an island (100% by default, raised by Ark/island items or ecobalance): it scales what is made and the inputs drawn, so headroom reflects real capacity limits — not historical utilization % (which drops when warehouses are full or inputs are starved). The Production tab shows the average over your owned buildings.', aliases: 'productivity' },
 ];
 
 export const GUIDE_TABS: readonly GuideTab[] = [
@@ -237,13 +238,8 @@ export const GUIDE_TABS: readonly GuideTab[] = [
     intro: 'Each idea has one word in the calculator.',
     sections: [
       { id: 'words', title: 'Words used in the calculator', body: <>
-        <p>Older text, the game, or other tools may use the aliases.</p>
-        <table className="guide__glossary">
-          <thead><tr><th>Word</th><th>Meaning</th><th>Also seen as</th></tr></thead>
-          <tbody>{GLOSSARY.map(({ word, kind, meaning, aliases }) => (
-            <tr key={word}><th scope="row">{kind ? <Term kind={kind}>{word}</Term> : word}</th><td>{meaning}</td><td>{aliases}</td></tr>
-          ))}</tbody>
-        </table>
+        <p>Older text, the game, or other tools may use the aliases. Switch the language in the header to compare the calculator's localized labels and live examples.</p>
+        <GlossaryTable entries={GLOSSARY} />
       </> },
     ],
   },

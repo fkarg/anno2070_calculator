@@ -57,4 +57,22 @@ describe('Guide page', () => {
     fireEvent.click(within(example).getByRole('button', { name: 'Reset example' }));
     expect(tea()).toHaveValue('1');
   });
+
+  test('language selector updates live examples and adds the localized column to the Glossary', () => {
+    window.location.hash = '#local-coverage';
+    render(<Guide />);
+    const select = screen.getByLabelText('Game terminology language');
+    fireEvent.change(select, { target: { value: 'de' } });
+
+    const example = document.getElementById('local-coverage')!.querySelector('figure.guide-live') as HTMLElement;
+    expect(within(example).getByText('Teeplantage')).toBeInTheDocument();
+
+    act(() => {
+      window.location.hash = '#glossary';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(screen.getByRole('columnheader', { name: /Deutsch/ })).toBeInTheDocument();
+    expect(screen.getByText('Spielraum')).toBeInTheDocument();
+    expect(screen.getByText('Glossary terms across all UI languages')).toBeInTheDocument();
+  });
 });
