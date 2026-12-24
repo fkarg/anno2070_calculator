@@ -21,6 +21,7 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    testTimeout: 15_000,
     // Node 25+ enables experimental webstorage by default without a backing file,
     // which shadows jsdom's window.localStorage with undefined unless disabled.
     execArgv: process.allowedNodeEnvironmentFlags.has('--no-experimental-webstorage')

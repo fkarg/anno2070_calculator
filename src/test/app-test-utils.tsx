@@ -61,6 +61,25 @@ export function addIsland(): void {
   fireEvent.click(requiredElement(button, 'Add island button'));
 }
 
+export function openConfiguration(name: string): void {
+  fireEvent.click(buttonWithLabel(`Configure island ${name}`));
+}
+
+export function flagCheckbox(islandIndex: number, flag: 'settled' | 'underwater'): HTMLInputElement {
+  const checkboxes = byTestId(`island-${islandIndex}`)
+    .querySelectorAll<HTMLInputElement>('.island-card__flags input[type="checkbox"]');
+  return checkboxes[flag === 'settled' ? 0 : 1];
+}
+
+export function addableBuildings(islandIndex: number): string[] {
+  const trigger = buildingPickerTrigger(islandIndex);
+  if (trigger.getAttribute('aria-disabled') === 'true') return [];
+  fireEvent.click(trigger);
+  const options = [...byTestId(`island-${islandIndex}`).querySelectorAll<HTMLButtonElement>('[data-building-id]')];
+  fireEvent.click(trigger);
+  return options.map((option) => option.dataset.buildingId!);
+}
+
 export function buildingPickerTrigger(islandIndex: number): HTMLButtonElement {
   return requiredElement(
     byTestId(`island-${islandIndex}`).querySelector<HTMLButtonElement>('.building-picker__trigger'),
