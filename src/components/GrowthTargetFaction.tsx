@@ -9,7 +9,7 @@ type Props = { faction: Faction; state: PlanFactionState; resolved: ResolvedPopu
 const entry = (raw: string) => ({ raw, value: parseNonNegativeInteger(raw) });
 
 export function GrowthTargetFaction({ faction, state, resolved, onChange }: Props) {
-  const { language, t } = useGameLanguage();
+  const { language, t, tf } = useGameLanguage();
   const config = FACTION_CONFIGS[faction];
   const tier = state.intent.kind === 'population'
     ? state.intent.tier
@@ -71,8 +71,13 @@ export function GrowthTargetFaction({ faction, state, resolved, onChange }: Prop
     })}</details>}
     <div className="growth-target__derived" data-testid={`growth-${faction}-derived`}>
       {resolved === null ? <p>{t('targetUnavailable')}</p> : <>
-        <p>{resolved.houses} residences · {resolved.effectivePopulations.map((value, index) => `${value} ${localizedTierLabel(faction, index, language)}`).join(' · ')}</p>
-        {resolved.requested !== null && <p>Requested {resolved.requested} {state.intent.kind === 'unitLimit' ? 'unit limit' : localizedTierLabel(faction, resolved.maxTier - 1, language)} · Achieved {resolved.achieved} · Overshoot {resolved.overshoot}</p>}
+        <p>{tf('residencesCount', { count: resolved.houses })} · {resolved.effectivePopulations.map((value, index) => `${value} ${localizedTierLabel(faction, index, language)}`).join(' · ')}</p>
+        {resolved.requested !== null && <p>{tf('requestedAchievedOvershoot', {
+          requested: resolved.requested,
+          unit: state.intent.kind === 'unitLimit' ? tf('unitLimitUnit') : localizedTierLabel(faction, resolved.maxTier - 1, language),
+          achieved: resolved.achieved,
+          overshoot: resolved.overshoot,
+        })}</p>}
         {!resolved.targetMetAfterOverrides && <p className="growth-target__warning" role="status">{t('targetNotMetAfterOverrides')}</p>}
       </>}
     </div>

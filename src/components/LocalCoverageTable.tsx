@@ -111,7 +111,7 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
   bought: readonly GoodId[];
   onToggleBought: (goodId: GoodId) => void;
 }) {
-  const { language, t } = useGameLanguage();
+  const { language, t, tf } = useGameLanguage();
   const storage = useContext(PreferenceStorage);
   const groupLabel = (group: Group) => {
     if (group === 'short') return t('short')[0]!.toUpperCase() + t('short').slice(1);
@@ -159,7 +159,7 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
     </div>
     <table className="island-card__balance-table">
       <thead>
-        <tr><th>Good</th><th>Local balance</th><th>Coverage</th></tr>
+        <tr><th>{tf('goodCol')}</th><th>{tf('localBalanceCol')}</th><th>{tf('coverageCol')}</th></tr>
       </thead>
       <tbody>
         {groups.filter(({ group }) => !hidden.has(group)).map(({ group, rows: members }) => <Fragment key={group}>
@@ -188,18 +188,18 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
                     <span>
                       <strong>{localizedGoodLabel(goodId, language)}</strong>
                       {group === 'bought' ? <small>
-                        {(balance.capacity ?? 0) > BALANCE_EPSILON && <><span className="island-card__coverage-capacity">{cell(balance.capacity)}</span> made · </>}
-                        <span className="balance--bought">{formatRequirement(row.bought)} bought</span>
-                        {' · '}<span className="island-card__coverage-demand">{cell(balance.demand)}</span> needed{buy}
+                        {(balance.capacity ?? 0) > BALANCE_EPSILON && <><span className="island-card__coverage-capacity">{cell(balance.capacity)}</span> {t('made')} · </>}
+                        <span className="balance--bought">{formatRequirement(row.bought)} {t('bought').toLowerCase()}</span>
+                        {' · '}<span className="island-card__coverage-demand">{cell(balance.demand)}</span> {t('needed')}{buy}
                       </small> : group === 'short' && valid ? <small>
                         {/* What is missing leads in its own column; this line explains it. */}
-                        {(balance.capacity ?? 0) > BALANCE_EPSILON && <><span className="island-card__coverage-capacity">{cell(balance.capacity)}</span> made · </>}
-                        {imported > 0 && <>{formatRequirement(imported)} imported · </>}
-                        <span className="island-card__coverage-demand">{cell(balance.demand)}</span> needed{buy}
+                        {(balance.capacity ?? 0) > BALANCE_EPSILON && <><span className="island-card__coverage-capacity">{cell(balance.capacity)}</span> {t('made')} · </>}
+                        {imported > 0 && <>{formatRequirement(imported)} {t('imported').toLowerCase()} · </>}
+                        <span className="island-card__coverage-demand">{cell(balance.demand)}</span> {t('needed')}{buy}
                       </small> : <small>
-                        <span className="island-card__coverage-capacity">{cell(balance.capacity)}</span> made here
+                        <span className="island-card__coverage-capacity">{cell(balance.capacity)}</span> {tf('madeHere')}
                         {group !== 'stockpile'
-                          && <> · <span className="island-card__coverage-demand">{cell(balance.demand)}</span> needed</>}
+                          && <> · <span className="island-card__coverage-demand">{cell(balance.demand)}</span> {t('needed')}</>}
                         {buy}
                       </small>}
                     </span>
@@ -207,7 +207,7 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
                 </th>
                 {group === 'short' && valid && <td className="island-card__coverage-balance balance--shortfall">
                   <strong>{formatRequirement(-missing)}</strong>
-                  <small className="island-card__coverage-missing">short</small>
+                  <small className="island-card__coverage-missing">{t('short')}</small>
                 </td>}
                 {(group !== 'short' || !valid) && <td className={`island-card__coverage-balance ${
                   group === 'stockpile' || !valid ? ''
@@ -219,9 +219,9 @@ export function LocalCoverageTable({ balances: islandBalances, idPrefix, islandI
                 <td className={`island-card__coverage-cell island-card__coverage-result${imported > 0 ? ' island-card__coverage-cell--import' : ''}`}>
                   {ratio !== null && <CoverageBar ratio={ratio} imported={imported > 0} bought={group === 'bought'} short={group === 'short'} />}
                   <span className={group === 'short' ? 'balance--shortfall' : imported > 0 ? 'balance--import' : group === 'bought' ? 'balance--bought' : 'balance--surplus'}>
-                    {group === 'stockpile' ? 'stockpile'
+                    {group === 'stockpile' ? t('stockpile').toLowerCase()
                       : !valid ? '—'
-                        : ratio === null ? (row.exported ? 'exported' : 'spare')
+                        : ratio === null ? (row.exported ? tf('exported') : t('spare'))
                             : `${percent(ratio, group === 'short')}%${ratio > 1 ? ' +' : ''}`}
                   </span>
                 </td>

@@ -23,6 +23,7 @@ import {
   localizedTierLabel,
   type GameLanguage,
 } from '../i18n/game-terms';
+import { uiFormat } from '../i18n/ui-templates';
 
 export type CoverageReason = Readonly<{
   label: string;
@@ -114,8 +115,11 @@ export function currentCoverageView(
     const actionGoodId = starved?.goodId ?? constraint.goodId;
     // Same form as milestone cards: an amount missing (or spare), not a multiple.
     const missing = constraint.finalDemand - available;
-    const covered = `${Math.round(constraint.scale * 100)}% covered`;
-    const needed = `${formatRequirement(available)} of ${formatRequirement(constraint.finalDemand)} needed (${covered})`;
+    const needed = uiFormat('cardNeeded', language, {
+      available: formatRequirement(available),
+      demand: formatRequirement(constraint.finalDemand),
+      pct: Math.round(constraint.scale * 100),
+    });
     return {
       id: `demand-${constraint.goodId}`,
       goodId: constraint.goodId,
@@ -127,16 +131,22 @@ export function currentCoverageView(
       status: missing > EPSILON ? 'short' : 'spare',
       amount: Math.abs(missing),
       requirement: starved
-        ? `${needed} — owned buildings could make ${formatRequirement(constraint.nominalCapacity)}, but are starved: ${buildingLabel(actionGoodId, language)} supplies ${formatRequirement(starved.supply)} of the ${formatRequirement(starved.demand)} they need`
+        ? uiFormat('cardStarved', language, {
+          needed,
+          nominal: formatRequirement(constraint.nominalCapacity),
+          good: buildingLabel(actionGoodId, language),
+          supply: formatRequirement(starved.supply),
+          demand: formatRequirement(starved.demand),
+        })
         : needed,
       breadcrumb: chain ? chainPathLabels(chain, language).reverse().concat('current population') : [],
       outcome: starved
-        ? `Adding ${buildingLabel(actionGoodId, language)} feeds this starved chain.`
+        ? uiFormat('outcomeStarved', language, { good: buildingLabel(actionGoodId, language) })
         : constraint.goodId === support.limitingGood && support.scaleAfterNextBuilding !== null
-          ? `Covering this lifts headroom to ${Math.round(support.scaleAfterNextBuilding * 100)}% of the current population.`
+          ? uiFormat('outcomeLiftsHeadroom', language, { pct: Math.round(support.scaleAfterNextBuilding * 100) })
           : successor
-            ? `Covering this moves the headroom limit to ${buildingLabel(successor.goodId, language)}.`
-            : 'Covering this adds headroom for the current population.',
+            ? uiFormat('outcomeMovesLimit', language, { good: buildingLabel(successor.goodId, language) })
+            : uiFormat('outcomeAddsHeadroom', language),
       shortOn: shortOn(constraint.goodId),
       why: baselineGap?.chains.map((item) => ({
         label: reasonLabel(item, language),
@@ -163,7 +173,10 @@ export function milestoneCoverageCards(
       label: buildingLabel(gap.goodId, language),
       status: 'short',
       amount: gap.remaining,
-      requirement: `${formatRequirement(gap.capacity)} made of ${formatRequirement(gap.required)} needed at this milestone`,
+      requirement: uiFormat('cardMilestoneNeeded', language, {
+        capacity: formatRequirement(gap.capacity),
+        required: formatRequirement(gap.required),
+      }),
       breadcrumb: chain
         ? chainPathLabels(chain, language).reverse().concat(milestoneEndpoint(milestone, language))
         : [],
@@ -193,10 +206,15 @@ export function milestoneHousesCard(
   const faction = FACTION_CONFIGS[milestone.faction];
   const delta = milestoneDelta(milestone);
   return {
-    title: `Build ${houses} ${faction.label} ${houses === 1 ? 'house' : 'houses'}`,
+    title: houses === 1
+      ? uiFormat('buildHouseOne', language, { faction: faction.label })
+      : uiFormat('buildHouses', language, { count: houses, faction: faction.label }),
     image: faction.houseImage,
     detail: milestone.kind === 'expand'
-      ? `+${delta} ${localizedTierLabel(milestone.faction, milestone.tier - 1, language)} at full occupancy`
+      ? uiFormat('atFullOccupancy', language, {
+        delta,
+        tier: localizedTierLabel(milestone.faction, milestone.tier - 1, language),
+      })
       : null,
   };
 }

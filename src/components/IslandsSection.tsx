@@ -37,7 +37,6 @@ import {
   canBuildOn,
   canHouse,
   seedsOpenSlot,
-  SEEDS_OPEN_SLOT,
   createIsland,
   islandPopulation,
   ownedCount,
@@ -316,8 +315,8 @@ function IslandPlaque({ island, index, editing, collapsed, operatingLoad, loadMo
               <img src={`/assets/${BUILDINGS[goodId].image}`} alt="" width="20" height="20" />
               <span aria-hidden="true">{localizedGoodLabel(goodId, language)} <strong>{direction === 'Export' ? '+' : '−'}{formatRequirement(amount)}</strong>
                 {rest > DISPLAY_EPSILON && (direction === 'Export'
-                  ? <small> · {formatRequirement(rest)} spare</small>
-                  : <small className="balance--shortfall"> · {formatRequirement(rest)} short</small>)}
+                  ? <small> · {formatRequirement(rest)} {t('spare')}</small>
+                  : <small className="balance--shortfall"> · {formatRequirement(rest)} {t('short')}</small>)}
               </span>
             </li>
           ))}
@@ -460,7 +459,7 @@ function AddBuildingPicker({ island, id, buildings, empire, onAdd }: {
   empire: IslandBalances;
   onAdd: (buildingId: BuildingId) => void;
 }) {
-  const { language } = useGameLanguage();
+  const { language, t, tf } = useGameLanguage();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const search = useRef<HTMLInputElement>(null);
@@ -545,7 +544,7 @@ function AddBuildingPicker({ island, id, buildings, empire, onAdd }: {
           setOpen(!open);
         }}
       >
-        Add new building type…
+        {t('addNewBuilding')}
         <img src="/assets/ui/expand.png" alt="" width="16" height="16" />
       </button>
       <div id={id} ref={panel} className="building-picker__panel" hidden={!open} onClick={pick}>
@@ -565,7 +564,7 @@ function AddBuildingPicker({ island, id, buildings, empire, onAdd }: {
             />
           </div>
         )}
-        {open && matches.length === 0 && <p className="building-picker__empty" role="status">No matching buildings.</p>}
+        {open && matches.length === 0 && <p className="building-picker__empty" role="status">{tf('noMatchingBuildings')}</p>}
         {open && (Object.keys(CATEGORY_ORDER) as (keyof typeof CATEGORY_ORDER)[]).map((category) => {
           const ids = matches.filter((buildingId) => BUILDINGS[buildingId].category === category);
           if (ids.length === 0) return null;
@@ -577,8 +576,8 @@ function AddBuildingPicker({ island, id, buildings, empire, onAdd }: {
                 const goodId = producedGood(buildingId);
                 const balance = goodId === null ? undefined : empire[goodId]?.balance;
                 const suffix = (balance === undefined ? '' : balance === null ? ' · empire —'
-                  : ` · overall ${balance > 0 ? '+' : ''}${formatRequirement(balance)}`)
-                  + (seedsOpenSlot(island, buildingId) ? ` · ${SEEDS_OPEN_SLOT}` : '');
+                  : ` · ${t('overall')} ${balance > 0 ? '+' : ''}${formatRequirement(balance)}`)
+                  + (seedsOpenSlot(island, buildingId) ? ` · ${tf('seedsOpenSlot')}` : '');
                 return (
                   <button
                     key={buildingId}
@@ -626,7 +625,7 @@ function BuildingLedger({
   const [expandedChain, setExpandedChain] = useState<BuildingId | null>(null);
   // Only buildings physically on this island; the chips and the add-list are
   // the entry points for everything else. Stable chain/tier order: no jumping.
-  const { language, t } = useGameLanguage();
+  const { language, t, tf } = useGameLanguage();
   const rows = (Object.keys(island.owned) as BuildingId[])
     .filter((buildingId) => {
       const entry = island.owned[buildingId];
@@ -655,7 +654,7 @@ function BuildingLedger({
   return (
     <div className="island-card__ledger">
       <div className="island-card__ledger-heading">
-        <h4>Owned buildings</h4>
+        <h4>{t('ownedBuildings')}</h4>
         <AddBuildingPicker
           island={island}
           id={`${idPrefix}add-building`}
@@ -668,7 +667,7 @@ function BuildingLedger({
           aria-pressed={showAllBuildings}
           onClick={() => setShowAllBuildings((current) => !current)}
         >
-          Include locked or unverified
+          {t('includeLocked')}
         </button>
         <HelpTip topic="includeLocked" />
       </div>
@@ -688,7 +687,7 @@ function BuildingLedger({
             >
               <img src={`/assets/${BUILDINGS[buildingId].image}`} alt="" width="20" height="20" />
               <span>+1 {localizedBuildingLabel(buildingId, language)}</span>
-              <small>{reason}{seedsOpenSlot(island, buildingId) && ` · ${SEEDS_OPEN_SLOT}`}</small>
+              <small>{reason}{seedsOpenSlot(island, buildingId) && ` · ${tf('seedsOpenSlot')}`}</small>
             </button>
           ))}
         </div>
@@ -924,6 +923,7 @@ function IslandConfiguration({ island, index, idPrefix, onChange, onRemove }: {
 }
 
 export function IslandsSection({ islands, ignoredDemands, globalModifiers, onIslandsChange }: IslandsSectionProps) {
+  const { t, tf } = useGameLanguage();
   const [configuring, setConfiguring] = useState<ReadonlySet<string>>(new Set());
   const [modifiersFor, setModifiersFor] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -997,7 +997,7 @@ export function IslandsSection({ islands, ignoredDemands, globalModifiers, onIsl
             type="button"
             onClick={() => onIslandsChange((current) => [...current, createIsland(`Island ${current.length + 1}`)])}
           >
-            Add island
+            {t('addIsland')}
           </button>
         </div>
       </div>
@@ -1089,7 +1089,7 @@ export function IslandsSection({ islands, ignoredDemands, globalModifiers, onIsl
                 });
                 return populated.length === 0 ? null : (
                   <div>
-                    <p className="island-card__population-note">Automatic population · Estimated at full occupancy</p>
+                    <p className="island-card__population-note">{tf('autoPopulationHint')}</p>
                     <ul className="island-card__faction-rows">
                       {populated.map((faction) => (
                         <FactionSummaryRow
@@ -1122,7 +1122,7 @@ export function IslandsSection({ islands, ignoredDemands, globalModifiers, onIsl
 
                 <section className="island-card__balances" aria-labelledby={`${idPrefix}coverage-heading`}>
                   <div className="island-card__balances-heading">
-                    <h4 id={`${idPrefix}coverage-heading`}>Local coverage</h4> <HelpTip topic="localCoverage" />
+                    <h4 id={`${idPrefix}coverage-heading`}>{t('localCoverage')}</h4> <HelpTip topic="localCoverage" />
                   </div>
                   <LocalCoverageTable
                     balances={balances}

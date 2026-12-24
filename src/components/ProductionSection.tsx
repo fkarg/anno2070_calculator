@@ -135,7 +135,7 @@ function ProductionFaction({
   owned: Map<BuildingId, number | null>;
   demandByGood: Map<GoodId, number | null>;
 }) {
-  const { language } = useGameLanguage();
+  const { language, tf } = useGameLanguage();
   const factionLabel = FACTION_CONFIGS[faction].label;
 
   return (
@@ -369,7 +369,7 @@ function ProductionFaction({
               {operatingImpacts.byRoot[tree.rootId].map((variant) => (
                 <div key={variant.id} data-testid={`variant-${tree.rootId}-${variant.id}`}>
                   <span className="production-tree__variant-label">
-                    <strong>{variant.label} (rounded buildings)</strong>
+                    <strong>{variant.label} ({tf('roundedBuildings')})</strong>
                     {variant.roundedBuildings?.map(({ nodeId, count }) => (
                       <span key={nodeId}>
                         {localizedBuildingLabel(nodeById.get(nodeId)!.buildingId, language)} ×{count}
@@ -391,7 +391,7 @@ function ProductionFaction({
 }
 
 export function ProductionSection(props: ProductionSectionProps) {
-  const { language, t } = useGameLanguage();
+  const { language, t, tf } = useGameLanguage();
   const owned = ownedByBuilding(props.islands);
   const demandByGood = demandRequirementByGood(props);
   const islandNames = new Map(props.islands.map((island) => [island.id, island.name]));
@@ -432,7 +432,7 @@ export function ProductionSection(props: ProductionSectionProps) {
             checked={props.state.recycling}
             onChange={(event) => props.onRecyclingChange(event.target.checked)}
           />
-          <span>Out of the old comes the new: reduce recyclable goods consumption by 15%</span>
+          <span>{tf('recyclingOption')}</span>
         </label>
       </div>
 
@@ -451,7 +451,7 @@ export function ProductionSection(props: ProductionSectionProps) {
       <section className="transfer-needs" aria-label="Transfer needs">
         <div className="transfer-needs__heading"><h3>{t('transferNeeds')}</h3> <HelpTip topic="transferNeeds" /></div>
         {props.needs.length === 0
-          ? <p>No cross-island imbalances.</p>
+          ? <p>{tf('noCrossIslandImbalances')}</p>
           : (
             <ul>
               {props.needs.map((need) => {
@@ -468,13 +468,13 @@ export function ProductionSection(props: ProductionSectionProps) {
                     <img src={`/assets/${BUILDINGS[need.goodId].image}`} alt="" width="24" height="24" />
                     <span className="transfer-need__label">{localizedBuildingLabel(need.goodId, language)}:</span>
                     <span>
-                      {need.surpluses.length > 0 ? `spare ${describe(need.surpluses, '+')}` : 'nothing spare anywhere'}
+                      {need.surpluses.length > 0 ? `${t('spare')} ${describe(need.surpluses, '+')}` : tf('nothingSpareAnywhere')}
                       {' → '}
-                      short {describe(need.deficits, '−')}
+                      {t('short')} {describe(need.deficits, '−')}
                     </span>
                     {empireShortfall && (
                       <strong className="transfer-need__net">
-                        {need.empireNet === null ? 'short overall' : `${formatRequirement(-need.empireNet)} short overall`}
+                        {need.empireNet === null ? tf('shortOverall') : `${formatRequirement(-need.empireNet)} ${tf('shortOverall')}`}
                       </strong>
                     )}
                   </li>

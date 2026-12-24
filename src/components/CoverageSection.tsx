@@ -110,7 +110,7 @@ function milestoneSummary(milestone: GrowthMilestone): string {
 }
 
 export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDemand, onApplyBuilding }: CoverageSectionProps) {
-  const { language, t } = useGameLanguage();
+  const { language, t, tf } = useGameLanguage();
   const [selected, setSelected] = useState<'current' | Faction>('current');
   const activeMilestones = Object.fromEntries(FACTIONS.map((faction) => [
     faction,
@@ -234,18 +234,18 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
               {row.additional > 0
                 ? (
                   <span>
-                    room for +{row.additional} {row.tierLabel} (≈ {row.houses} houses), then{' '}
+                    {tf('headroomRoom', { additional: row.additional, tier: row.tierLabel, houses: row.houses })}
                     <img src={`/assets/${BUILDINGS[row.limitingGood].image}`} alt="" width="16" height="16" />{' '}
                     {row.reason === 'unlock'
-                      ? `${localizedBuildingLabel(row.limitingGood, language)} unlocks`
-                      : `${localizedBuildingLabel(row.limitingGood, language)} runs out`}
+                      ? tf('headroomUnlocks', { good: localizedBuildingLabel(row.limitingGood, language) })
+                      : tf('headroomRunsOut', { good: localizedBuildingLabel(row.limitingGood, language) })}
                   </span>
                 )
                 : (
                   <span>
-                    no headroom —{' '}
+                    {tf('headroomNone')}
                     <img src={`/assets/${BUILDINGS[row.limitingGood].image}`} alt="" width="16" height="16" />{' '}
-                    {localizedBuildingLabel(row.limitingGood, language)} has nothing spare
+                    {tf('headroomNothingSpare', { good: localizedBuildingLabel(row.limitingGood, language) })}
                   </span>
                 )}
             </li>
@@ -254,11 +254,13 @@ export function CoverageSection({ islands, planning, ignoredDemands, onIgnoreDem
         </div>
       )}
       {effectiveSelection === 'current' && !available
-        && <p className="coverage-section__empty">Coverage unavailable while an actual population or building value is invalid.</p>}
+        && <p className="coverage-section__empty">{tf('coverageUnavailable')}</p>}
       {effectiveSelection === 'current' && available && cards.length === 0 && unbuilt.length === 0
         && <p className="coverage-section__empty">{ignoredDemands.length > 0
-          ? `No active bottlenecks · ${ignoredDemands.length} ${ignoredDemands.length === 1 ? 'demand' : 'demands'} ignored`
-          : "Nothing is limiting the current population's built supply chains right now."}</p>}
+          ? (language === 'en'
+            ? `No active bottlenecks · ${ignoredDemands.length} ${ignoredDemands.length === 1 ? 'demand' : 'demands'} ignored`
+            : tf('coverageIgnoredOnly', { count: ignoredDemands.length }))
+          : tf('coverageNothingLimiting')}</p>}
       {(housesCard || displayedCards.length > 0) && (
         <ol className="coverage-section__cards">
           {housesCard && <li className="bottleneck-card bottleneck-card--build" data-testid="bottleneck-houses">

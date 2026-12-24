@@ -17,7 +17,7 @@ type Props = {
 };
 
 export function CoverageBottleneckCard({ card, rank, islands, sources, onIgnoreDemand, onApplyBuilding }: Props) {
-  const { t } = useGameLanguage();
+  const { t, tf } = useGameLanguage();
   // "Fishery → current population" says nothing new; show real chains only.
   const breadcrumb = card.breadcrumb.length === 2 && card.breadcrumb[1] === 'current population' ? [] : card.breadcrumb;
   const paths = Math.max(card.why.length, sources.length);
@@ -31,7 +31,7 @@ export function CoverageBottleneckCard({ card, rank, islands, sources, onIgnoreD
     <p className="bottleneck-card__requirement">
       {card.requirement}
       {card.shortOn.length > 0 && <span className="bottleneck-card__short-on">
-        {' · short on '}{card.shortOn.map(({ islandName, amount }, index) => <span key={islandName}>
+        {` · ${tf('shortOn')} `}{card.shortOn.map(({ islandName, amount }, index) => <span key={islandName}>
           {index > 0 && ', '}<strong>{islandName}</strong> {formatRequirement(amount)}
         </span>)}
       </span>}
@@ -45,7 +45,7 @@ export function CoverageBottleneckCard({ card, rank, islands, sources, onIgnoreD
       onApplyBuilding={onApplyBuilding}
     />
     {paths > 0 && <details className="bottleneck-card__why">
-      <summary>{t('whyNeeded')} · {paths} demand {paths === 1 ? 'path' : 'paths'}</summary>
+      <summary>{t('whyNeeded')} · {paths === 1 ? tf('demandPathOne') : tf('demandPaths', { count: paths })}</summary>
       {card.why.length > 0 && <ul>{card.why.map((reason, index) => <li key={`${reason.label}-${index}`}>
         <span>{reason.label} · {reason.kind}</span>
         <output>{formatRequirement(reason.amount)}</output>
