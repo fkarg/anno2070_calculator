@@ -22,7 +22,7 @@ export const GLOSSARY: readonly Readonly<{ word: string; kind?: TermKind; meanin
   { word: 'overall', meaning: 'All your settled islands together, as opposed to one island.', aliases: 'empire, empire-wide' },
   { word: 'headroom', meaning: 'How many more inhabitants your current buildings could support before a good runs out or a new need unlocks.', aliases: 'supply room, built-chain supply room' },
   { word: 'starved', meaning: 'A chain whose producers could make more, but one of their inputs is short.', aliases: '—' },
-  { word: 'Prod %', meaning: 'Productivity of a building type on an island: it scales what is made and the inputs drawn. The Production tab shows the average over your owned buildings.', aliases: 'productivity' },
+  { word: 'Prod %', meaning: 'Nominal productivity of a building type on an island (100% by default, raised by Ark/island items or ecobalance): it scales what is made and the inputs drawn, so headroom reflects real capacity limits — not historical utilization % (which drops when warehouses are full or inputs are starved). The Production tab shows the average over your owned buildings.', aliases: 'productivity' },
 ];
 
 export const GUIDE_TABS: readonly GuideTab[] = [
@@ -208,7 +208,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       { id: 'import-savegame', title: 'Importing Anno 2070 savegames (.sww)', body: <>
         <p>Drag and drop any <code>.sww</code> file onto the calculator, or open <strong>Games → Import .sww save…</strong>. The file is read locally in your browser and never uploaded.</p>
         <Options items={[
-          ['What is imported', 'Your settled land and underwater islands, city names, fertilities and deposits, house counts, exact resident counts per tier, owned buildings (including ARRC 2.11), factory Prod %, and actual military unit points used.'],
+          ['What is imported', 'Your settled land and underwater islands, city names, fertilities and deposits, house counts, exact resident counts per tier, owned buildings (including ARRC 2.11), and actual military unit points used. Imported Prod % defaults to 100% (ignoring sub-100% historical utilization from full warehouses or starved inputs) and preserves manual Prod % and modifier overrides on re-import.'],
           ['Re-importing & diverged edits', 'Saves from the same Anno 2070 session update the matching game in place. In-game actuals are replaced by the save, while your Growth targets, ignored needs, bought goods, and unsettled placeholder islands are kept. Press Undo sync in the top banner to revert.'],
           ['Watch savegames folder (Chrome / Edge / Brave)', 'Click Games → Watch savegames folder… once to auto-sync every time you quicksave (F5) or the game autosaves. Firefox and Safari use drag-and-drop or Import .sww save… instead.'],
         ]} />
