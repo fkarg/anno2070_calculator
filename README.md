@@ -85,6 +85,7 @@ pnpm lint
 - Model available power-generation options and mixes under faction, scenario, or game-progress restrictions.
 - Add market-sale income, power/ecobalance-to-credit comparison ratios, and full production-chain gain/loss simulation.
 - Extend milestones beyond population targets to balance, monuments, or other scenario goals.
+- Investigate automatic game-state tracking (starting with `.sww` savegame import; see [exploration notes](docs/research/2026-12-24-automatic-tracking-and-overlay.md)) and optional overlay/bridge views.
 - Investigate support for other Anno games after the Anno 2070 model is complete.
 
 ## Necessary incompleteness
