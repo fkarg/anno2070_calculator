@@ -70,5 +70,5 @@ Tested against two publicly shared Anno 2070 savegames (`free game.sww` from 201
 
 ## Future exploration
 
-1. Verify productivity modifiers from island socket items, Ark items, and ecobalance against live Deep Ocean / ARRC 2.11 saves (currently `Factory.m_Productivity` is read per building).
+1. Decode Ark / island item upgrade GUIDs (`m_PlayerGUIDUpgrades`, `m_ItemSocketContainer`) and island ecobalance into building modifiers and `Prod %` (currently imported `Prod %` defaults to 100%, ignores sub-100% utilization from `Factory.m_Productivity`, and preserves manual `Prod %` overrides on re-import).
 2. Decide whether live memory reading + borderless overlay is worth the native Windows effort (and whether it is acceptable for multiplayer).

@@ -147,10 +147,13 @@ function collectFactoryProductivity(
     if (!buildingId) continue;
     const prodText = findChild(factory, 'm_Productivity')?.text;
     const prod = prodText !== undefined ? Number(prodText) : 100;
-    if (!Number.isFinite(prod) || prod <= 0) continue;
+    // Factory.m_Productivity in Anno 2070 is recent utilization % (0–100%),
+    // which drops when warehouses are full or inputs are starved. Only keep
+    // values > 100% (nominal boosts); otherwise default to 100%.
+    const effectiveProd = Number.isFinite(prod) && prod > 100 ? prod : 100;
     const key = `${islandText}:${buildingId}`;
     const entry = result.get(key) ?? { sum: 0, count: 0 };
-    entry.sum += prod;
+    entry.sum += effectiveProd;
     entry.count += 1;
     result.set(key, entry);
   }
@@ -327,7 +330,7 @@ export function parseSwwSave(bytes: Uint8Array, filename = 'save.sww'): ParsedSw
       const stats = factoryProductivity.get(`${saveIslandId}:${buildingId}`);
       if (stats && stats.count > 0) {
         const average = Math.round(stats.sum / stats.count);
-        if (average > 0 && average !== 100) {
+        if (average > 100) {
           productivity[buildingId] = average;
         }
       }
@@ -415,8 +418,14 @@ function toIslandState(parsed: ParsedIsland, previous?: IslandState): IslandStat
     owned[id] = editable(count);
   }
   const productivity: Record<string, EditableNumber> = {};
-  for (const [id, pct] of Object.entries(parsed.productivity)) {
-    productivity[id] = editable(pct);
+  for (const id of Object.keys(parsed.owned)) {
+    const importedPct = parsed.productivity[id];
+    if (importedPct !== undefined) {
+      productivity[id] = editable(importedPct);
+    } else if (previous?.productivity[id] !== undefined) {
+      // Preserve manually entered Prod % (e.g. Ark/eco/item boosts) across re-imports.
+      productivity[id] = previous.productivity[id]!;
+    }
   }
   return {
     ...base,

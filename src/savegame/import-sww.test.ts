@@ -370,7 +370,11 @@ describe('parseSwwSave and mergeImportedSave', () => {
     expect(eden.houses.eco).toBe(10);
     expect(eden.residents.eco).toEqual([80, 0, 0, 0]);
     expect(eden.owned).toEqual({ fishery: 2 });
-    expect(eden.productivity).toEqual({ fishery: 75 });
+    // Sub-100% m_Productivity (utilization from full warehouse/starvation) defaults to 100%.
+    expect(eden.productivity).toEqual({});
+
+    const boosted = parseSwwSave(buildSyntheticSave({ fisheryProd: 125 }), 'boosted.sww');
+    expect(boosted.islands[0]!.productivity).toEqual({ fishery: 125 });
 
     const deep = parsed.islands[1]!;
     expect(deep.saveIslandId).toBe(17);
@@ -396,6 +400,7 @@ describe('parseSwwSave and mergeImportedSave', () => {
           ...initial.islands[0]!,
           preferredColumn: 'right' as const,
           bought: ['fishery' as const],
+          productivity: { fishery: { raw: '125', value: 125 } },
           // Simulate a diverged manual +1 click before the next autosave
           owned: { ...initial.islands[0]!.owned, fishery: { raw: '5', value: 5 } },
         },
@@ -414,8 +419,10 @@ describe('parseSwwSave and mergeImportedSave', () => {
     expect(eden.id).toBe(initial.islands[0]!.id);
     expect(eden.preferredColumn).toBe('right');
     expect(eden.bought).toEqual(['fishery']);
-    // Savegame overwrote the diverged manual count (5) with the actual count (3).
+    // Savegame overwrote the diverged manual count (5) with the actual count (3),
+    // while preserving manually entered Prod % (125%) for still-owned buildings.
     expect(eden.owned.fishery?.value).toBe(3);
+    expect(eden.productivity.fishery?.value).toBe(125);
 
     // Unsettled manual placeholder was preserved.
     expect(updated.state.islands[2]!.id).toBe(placeholder.id);
